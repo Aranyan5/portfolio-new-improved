@@ -23,7 +23,7 @@ const colorPreset = (
 ): DesignPreset => ({
   id, name, blurb,
   theme: {
-    designVersion: 10, colorPreset: id,
+    designVersion: 11, colorPreset: id,
     sectionBg: p.bgSecondary, buttonBg: p.accent, buttonText: p.card,
     hoverColor: p.accent, shadowColor: 'rgba(26,29,33,0.18)',
     gradientAngle: 135, cardRadius: 16, glassOpacity: 0.92, blurIntensity: 6,
@@ -54,7 +54,7 @@ export const DESIGN_PRESETS: DesignPreset[] = [
       grid: { enabled: true, color: '#2A333F', opacity: 0.16 },
       lights: { intensity: 1, shadow: true, reflection: 0.85 },
       camera: { position: [0, 0.15, 7.2], fov: 42, movement: 0.7 } },
-    sound: { enabled: true, theme: 'minecraft', defaultVolume: 0.5, ambient: true, uiSounds: true },
+    sound: { enabled: true, theme: 'minecraft', defaultVolume: 0.65, ambient: true, uiSounds: true },
   }),
   colorPreset('paper-ink', 'Paper & Ink', 'Warm cream paper, ink, vermilion, deep teal and mustard', {
     fontFamily: inter, headingFont: spaceGrotesk, displayFont: spaceGrotesk, navFont: inter, buttonFont: inter,
@@ -122,7 +122,7 @@ export const DESIGN_PRESETS: DesignPreset[] = [
   }),
   {
     id: 'custom', name: 'Custom', blurb: 'Keep your own colours — edit every token by hand',
-    theme: { designVersion: 10, colorPreset: 'custom' },
+    theme: { designVersion: 11, colorPreset: 'custom' },
   },
 ];
 /** Alias: these are the Admin Studio colour presets. */

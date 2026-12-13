@@ -43,7 +43,7 @@ export const DEFAULT_AURA = {
   color1: '#B6C2CE', color2: '#728CA5', color3: '#B18C68',
 };
 export const DEFAULT_SOUND = {
-  enabled: true, theme: 'minecraft', defaultVolume: 0.4, ambient: false, uiSounds: true,
+  enabled: true, theme: 'minecraft', defaultVolume: 0.65, ambient: true, uiSounds: true,
   customUrls: { click: '', hover: '', transition: '', success: '', ambient: '' },
   volumes: { click: 1, hover: 1, transition: 1, success: 1, ambient: 1 },
 };
@@ -130,7 +130,7 @@ export const PAPER_INK_THEME = {
   },
   heroSize: 125, buttonStyle: 'solid', buttonRadius: 10, borderWidth: 1,
   heroAnimation: 'chars',
-  imageBlendEnabled: true, imageBlendOpacity: 0.12, imageBlendPosition: 86, imageBlendSize: 46,
+  imageBlendEnabled: true, imageBlendOpacity: 0.26, imageBlendPosition: 86, imageBlendSize: 46,
   idCardEnabled: true, idCardTilt: 6, photoUrl: '', photoZoom: 1, photoFocalX: 50, photoFocalY: 20, photoGrayscale: 0, photoRotate: 0, photoBrightness: 1, photoContrast: 1, photoSaturation: 1, pageTransitionStyle: 'mask',
   skillsWheelEnabled: true, skillsWheelSpeed: 1, skillsWheelDirection: 'clockwise',
   terminalEnabled: true, marqueeEnabled: true, marqueeSpeed: 1, magneticEnabled: true, scrollProgressEnabled: true,
@@ -145,7 +145,7 @@ export const PAPER_INK_THEME = {
  */
 export const GRAPHITE_THEME = {
   ...PAPER_INK_THEME,
-  designVersion: 10,
+  designVersion: 11,
   colorPreset: 'graphite-3d',
   containerWidth: 1400,
   layout: { ...PAPER_INK_THEME.layout, sectionWidth: 1400, containerWidth: 1400, width: 1400 },
@@ -172,7 +172,7 @@ export const GRAPHITE_THEME = {
     performance: { quality: 'auto', particleMax: 600, textureRes: 1024, shadowQuality: 'medium', fpsCap: 60, pauseInactive: true } },
   sound: { ...DEFAULT_SOUND },
   aura: { ...DEFAULT_AURA },
-  imageBlendEnabled: true,
+  imageBlendEnabled: true, imageBlendOpacity: 0.26, imageBlendPosition: 80, imageBlendSize: 52,
   idCardEnabled: true,
 };
 
@@ -339,10 +339,11 @@ export function normalizeTheme(input: unknown): Record<string, unknown> {
     // designVersion 9: rotating 3D background objects are off by default.
     // A pre-v9 theme (even admin-marked) gets the scene disabled once;
     // an admin who re-enables it in 3D Studio saves at v9 and is preserved.
-    if (version < 10) {
+    if (version < 11) {
       // v10: ID card + blended photo restored, floating aura replaces
       // floating/rotating objects (scene + shapes off once).
-      merged.designVersion = 10;
+      // v11: Minecraft sound preset enabled + visible blended photo once.
+      merged.designVersion = 11;
       merged.idCardEnabled = true;
       merged.imageBlendEnabled = true;
       merged.shapesEnabled = false;
@@ -353,12 +354,14 @@ export function normalizeTheme(input: unknown): Record<string, unknown> {
       const sc = isPlainObject(merged.scene3d) ? merged.scene3d : {};
       merged.scene3d = { ...sc, enabled: false };
       const snd = isPlainObject(merged.sound) ? merged.sound : {};
-      merged.sound = { enabled: true, theme: 'minecraft', ...snd };
-      if (!snd.theme) (merged.sound as Record<string,unknown>).theme = 'minecraft';
+      merged.sound = { ...DEFAULT_SOUND, ...snd, enabled: true, theme: 'minecraft', uiSounds: true, ambient: true,
+        defaultVolume: typeof snd.defaultVolume === 'number' && snd.defaultVolume >= 0.5 ? snd.defaultVolume : 0.65 };
+      const blendOpacity = Number(merged.imageBlendOpacity);
+      if (!Number.isFinite(blendOpacity) || blendOpacity <= 0.15) merged.imageBlendOpacity = 0.26;
     }
     return merged;
   }
-  const migrated: Record<string, unknown> = { ...theme, designVersion: 10, colorPreset: 'graphite-3d' };
+  const migrated: Record<string, unknown> = { ...theme, designVersion: 11, colorPreset: 'graphite-3d' };
   for (const key of PALETTE_REPLACE_KEYS) migrated[key] = graphite[key];
   migrated.containerWidth = 1400;
   const layout = isPlainObject(theme.layout) ? theme.layout : {};
@@ -375,6 +378,11 @@ export function normalizeTheme(input: unknown): Record<string, unknown> {
     ogTitle: 'Aranyan T. — Curious by Nature. Built to Create.',
   };
   delete migrated.themeUpdatedByAdminAt;
+  const mBlend = Number(migrated.imageBlendOpacity);
+  if (!Number.isFinite(mBlend) || mBlend <= 0.15) migrated.imageBlendOpacity = 0.26;
+  const mSnd = isPlainObject(migrated.sound) ? migrated.sound : {};
+  migrated.sound = { ...DEFAULT_SOUND, ...mSnd, enabled: true, theme: 'minecraft', uiSounds: true, ambient: true,
+    defaultVolume: typeof mSnd.defaultVolume === 'number' && mSnd.defaultVolume >= 0.5 ? mSnd.defaultVolume : 0.65 };
   return deepMergeTheme(graphite, migrated);
 }
 
@@ -390,7 +398,7 @@ export function markThemeAdminSaved(
   const theme = migrateFirst ? normalizeTheme(raw) : deepMergeTheme(graphite, raw);
   return {
     ...theme,
-    designVersion: Math.max(10, Number(theme.designVersion) || 10),
+    designVersion: Math.max(11, Number(theme.designVersion) || 11),
     themeUpdatedByAdminAt: now.toISOString(),
   };
 }

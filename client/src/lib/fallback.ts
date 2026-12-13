@@ -2,7 +2,7 @@
 // if the API is unreachable (e.g. static preview). Live data from the API
 // always takes precedence; the contact form requires the API.
 export const fallbackTheme = {
-  designVersion: 10, colorPreset: 'graphite-3d', typographyPreset: 'editorial',
+  designVersion: 11, colorPreset: 'graphite-3d', typographyPreset: 'editorial',
   fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif",
   headingFont: "'Space Grotesk', 'Inter', system-ui, sans-serif",
   displayFont: "'Space Grotesk', 'Inter', system-ui, sans-serif",
@@ -44,14 +44,14 @@ export const fallbackTheme = {
     grid: { enabled: true, color: '#2A333F', opacity: 0.16 },
     lights: { intensity: 1, ambient: { color: '#AEB9C6', intensity: 0.55 }, directional: { color: '#EEF2F6', intensity: 2.1, position: [4, 6, 5] }, point: { color: '#B18C68', intensity: 14, position: [-4.5, 1.5, 3.5] }, shadow: true, shadowIntensity: 0.28, reflection: 0.85 },
     camera: { position: [0, 0.15, 7.2], fov: 42, movement: 0.7 } },
-  sound: { enabled: true, theme: 'minecraft', defaultVolume: 0.5, ambient: true, uiSounds: true },
+  sound: { enabled: true, theme: 'minecraft', defaultVolume: 0.65, ambient: true, uiSounds: true },
   aura: { enabled: true, intensity: 0.65, speed: 1, color1: '#B6C2CE', color2: '#728CA5', color3: '#B18C68' },
   layout: { sectionPadding: 112, sectionMargin: 0, sectionWidth: 1400, containerWidth: 1400, width: 1400, alignment: 'left', cardLayout: 'grid', customSections: [] },
   seo: { title: 'Aranyan T. — Curious by Nature. Built to Create.', description: 'Portfolio of Aranyan T., B.Tech CSE (Big Data Analytics) student at SRM Institute of Science and Technology, Tiruchirappalli.', ogTitle: 'Aranyan T. — Curious by Nature. Built to Create.', ogDescription: 'AI/ML, big data and software development portfolio of Aranyan T. (SRM Tiruchirappalli, expected 2027).', ogImageUrl: '', faviconUrl: '' },
   settings: { siteTitle: 'Aranyan T.', navEnabled: true, footerText: 'Aranyan T. — Curious by nature. Built to create.', reducedMotion: false, performanceMode: false, accessibility: { highContrast: false, largeText: false, focusVisible: true } },
   resume: { url: '/resumes/Aranyan-T-SDE.pdf', buttonText: 'Download Resume PDF', placement: 'footer', enabled: true },
   heroSize: 125, buttonStyle: 'solid', buttonRadius: 10, borderWidth: 1, heroAnimation: 'chars',
-  imageBlendEnabled: true, imageBlendOpacity: 0.12, imageBlendPosition: 86, imageBlendSize: 46,
+  imageBlendEnabled: true, imageBlendOpacity: 0.26, imageBlendPosition: 86, imageBlendSize: 46,
   idCardEnabled: true, idCardTilt: 6, photoUrl: '', photoZoom: 1, photoFocalX: 50, photoFocalY: 20, photoGrayscale: 0, photoRotate: 0, photoBrightness: 1, photoContrast: 1, photoSaturation: 1, pageTransitionStyle: 'mask',
   skillsWheelEnabled: true, skillsWheelSpeed: 1, skillsWheelDirection: 'clockwise',
   terminalEnabled: true, marqueeEnabled: true, marqueeSpeed: 1, magneticEnabled: true, scrollProgressEnabled: true,

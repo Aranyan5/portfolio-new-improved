@@ -32,13 +32,13 @@ export type SoundEvent = 'click' | 'hover' | 'transition' | 'success' | 'ambient
 let config: Required<Pick<SoundConfig, 'enabled' | 'defaultVolume' | 'ambient' | 'uiSounds'>> & {
   theme: SoundTheme; customUrls: Partial<Record<SoundEvent, string>>; volumes: Partial<Record<SoundEvent, number>>;
 } = {
-  enabled: true, defaultVolume: 0.5, ambient: true, uiSounds: true, theme: 'minecraft', customUrls: {}, volumes: {},
+  enabled: true, defaultVolume: 0.65, ambient: true, uiSounds: true, theme: 'minecraft', customUrls: {}, volumes: {},
 };
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let ambientNodes: { stop: () => void } | null = null;
 let on = false;
-let volume = 0.5;
+let volume = 0.65;
 let visibilityBound = false;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0.5));
@@ -202,8 +202,8 @@ const generatedHover = (): void => {
   if (!uiOn()) return;
   if (config.theme === 'minecraft') {
     // Soft blocky pop.
-    tone(vary(660), { type: 'square', dur: 0.045, gain: 0.008, glideTo: vary(520) });
-    noiseTap(vary(1900), { dur: 0.03, gain: 0.012, q: 0.8 });
+    tone(vary(660), { type: 'square', dur: 0.045, gain: 0.03, glideTo: vary(520) });
+    noiseTap(vary(1900), { dur: 0.03, gain: 0.035, q: 0.8 });
   } else if (config.theme === 'ambient') {
     tone(740, { dur: 0.09, gain: 0.005 });
   } else {
@@ -215,9 +215,9 @@ const generatedClick = (): void => {
   if (config.theme === 'minecraft') {
     // Wood/stone tap: noise body + low thock, pitch varies per click.
     const stone = Math.random() > 0.5;
-    noiseTap(vary(stone ? 1350 : 820), { dur: stone ? 0.045 : 0.07, gain: 0.055, q: stone ? 1.6 : 0.9 });
-    tone(vary(stone ? 240 : 175), { type: 'triangle', dur: 0.08, gain: 0.04, glideTo: vary(105) });
-    tone(vary(520), { type: 'square', dur: 0.035, gain: 0.01 });
+    noiseTap(vary(stone ? 1350 : 820), { dur: stone ? 0.045 : 0.07, gain: 0.14, q: stone ? 1.6 : 0.9 });
+    tone(vary(stone ? 240 : 175), { type: 'triangle', dur: 0.08, gain: 0.1, glideTo: vary(105) });
+    tone(vary(520), { type: 'square', dur: 0.035, gain: 0.035 });
   } else if (config.theme === 'ambient') {
     tone(440, { dur: 0.12, gain: 0.014, glideTo: 392 });
   } else {
@@ -229,8 +229,8 @@ const generatedTransition = (): void => {
   if (config.theme === 'minecraft') {
     // Two block-place pops stepping up.
     [0, 0.09].forEach((delay, i) => {
-      noiseTap(vary(950 + i * 320), { dur: 0.05, gain: 0.045, delay });
-      tone(vary(330 + i * 110), { type: 'square', dur: 0.06, gain: 0.018, delay, glideTo: vary(260 + i * 90) });
+      noiseTap(vary(950 + i * 320), { dur: 0.05, gain: 0.11, delay });
+      tone(vary(330 + i * 110), { type: 'square', dur: 0.06, gain: 0.05, delay, glideTo: vary(260 + i * 90) });
     });
   } else if (config.theme === 'ambient') {
     tone(349, { dur: 0.3, gain: 0.012, glideTo: 466 });
@@ -244,10 +244,10 @@ const generatedSuccess = (): void => {
   if (config.theme === 'minecraft') {
     // XP-orb-like ascending chime arpeggio (original synth, no samples).
     [880, 1174.66, 1567.98, 2093].forEach((f, i) => {
-      tone(f, { type: 'sine', dur: 0.34, gain: 0.045, delay: i * 0.075 });
-      tone(f * 2, { type: 'triangle', dur: 0.2, gain: 0.012, delay: i * 0.075 + 0.02 });
+      tone(f, { type: 'sine', dur: 0.34, gain: 0.11, delay: i * 0.075 });
+      tone(f * 2, { type: 'triangle', dur: 0.2, gain: 0.035, delay: i * 0.075 + 0.02 });
     });
-    tone(2637, { dur: 0.42, gain: 0.03, delay: 0.34 });
+    tone(2637, { dur: 0.42, gain: 0.08, delay: 0.34 });
   } else if (config.theme === 'ambient') {
     [523.25, 783.99].forEach((f, i) =>
       tone(f, { dur: 0.5, gain: 0.022, delay: i * 0.16 }));

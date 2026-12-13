@@ -539,7 +539,7 @@ export function Marquee({ items, theme }: { items: string[]; theme: Theme }) {
 
 /** Subtle magnetic pull toward the cursor; fine pointers only. */
 export function Magnetic({ children, theme }: { children: ReactNode; theme?: Theme }) {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLDivElement>(null); // inner (transformed); handlers on static outer
   const reduce = useReducedMotion();
   const td = theme ? asRecord(themeAny(theme).threeD) : {};
   const enabled = !reduce && td.performance !== 'low' && (theme ? theme.animationsEnabled && (theme.magneticEnabled ?? true) : true);
@@ -560,9 +560,9 @@ export function Magnetic({ children, theme }: { children: ReactNode; theme?: The
   const reset = () => { const s = st.current; s.hovering = false; s.tx = 0; s.ty = 0; s.rect = null; kick(); };
   useEffect(() => () => cancelAnimationFrame(st.current.raf), []);
   return (
-    <div ref={ref} onMouseEnter={onEnter} onMouseMove={onMove} onMouseLeave={reset}
+    <div onMouseEnter={onEnter} onMouseMove={onMove} onMouseLeave={reset}
       style={{ display: 'inline-block' }}>
-      {children}
+      <div ref={ref} style={{ display: 'inline-block' }}>{children}</div>
     </div>
   );
 }
@@ -631,7 +631,7 @@ export function CharReveal({ text, theme, animate }: { text: string; theme: Them
  * duration, performance}. Fine pointers only; performance:"low" disables.
  */
 export function Tilt({ children, theme, className }: { children: ReactNode; theme: Theme; className?: string }) {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLDivElement>(null); // inner transformed layer; handlers stay on static outer
   const td = asRecord(themeAny(theme).threeD);
   const perfLow = td.performance === 'low' || td.performanceMode === 'low'
     || (typeof navigator !== 'undefined' && ((navigator as any).hardwareConcurrency || 8) <= 2);
@@ -650,8 +650,12 @@ export function Tilt({ children, theme, className }: { children: ReactNode; them
     if (!el) { s.raf = 0; return; }
     s.cx += (s.tx - s.cx) * 0.14; s.cy += (s.ty - s.cy) * 0.14;
     el.style.transform = `perspective(${perspective}px) rotateX(${s.cx.toFixed(2)}deg) rotateY(${s.cy.toFixed(2)}deg) rotateZ(${rotZ}deg) scale(${scale}) translateZ(0)`;
-    el.style.setProperty('--tilt-x', `${s.px.toFixed(1)}%`);
-    el.style.setProperty('--tilt-y', `${s.py.toFixed(1)}%`);
+    // Sheen vars repaint the gradient: only update on a visible change.
+    if (Math.abs(s.px - ((s as any).sx ?? -99)) > 1.5 || Math.abs(s.py - ((s as any).sy ?? -99)) > 1.5) {
+      (s as any).sx = s.px; (s as any).sy = s.py;
+      el.style.setProperty('--tilt-x', `${s.px.toFixed(1)}%`);
+      el.style.setProperty('--tilt-y', `${s.py.toFixed(1)}%`);
+    }
     if (s.hovering || Math.abs(s.tx - s.cx) > 0.02 || Math.abs(s.ty - s.cy) > 0.02) {
       s.raf = requestAnimationFrame(loop);
     } else {
@@ -679,11 +683,13 @@ export function Tilt({ children, theme, className }: { children: ReactNode; them
   };
   useEffect(() => () => cancelAnimationFrame(st.current.raf), []);
   return (
-    <div ref={ref} onMouseEnter={onEnter} onMouseMove={onMove} onMouseLeave={reset}
+    <div onMouseEnter={onEnter} onMouseMove={onMove} onMouseLeave={reset}
       data-three-d={enabled ? 'tilt' : 'off'} data-performance={perfLow ? 'low' : 'auto'}
-      className={`tilt ${className || ''}`}
-      style={{ ['--tilt-depth' as any]: `${num(td.depth, 0)}px` }}>
-      {children}
+      className={className || ''}>
+      <div ref={ref} className="tilt h-full"
+        style={{ ['--tilt-depth' as any]: `${num(td.depth, 0)}px` }}>
+        {children}
+      </div>
     </div>
   );
 }
@@ -1008,80 +1014,130 @@ export function CustomCursor({ theme }: { theme: Theme }) {
   const outline = mapLegacyColor(str(cfg.outline, str(cfg.outlineColor, '')), theme) || 'var(--cursor-outline, var(--accent-2))';
   const trailIntensity = clamp(num(cfg.trailIntensity, mode === 'trail' ? 0.6 : 0), 0, 1);
   const clickFeedback = cfg.clickFeedback === true;
-  const x = useMotionValue(-100); const y = useMotionValue(-100);
   const speed = clamp(num(cfg.speed, num(theme.cursorSpeed, 1)), 0.2, 3);
-  const ringX = useSpring(x, { stiffness: 260 * speed, damping: 24, mass: 0.5 });
-  const ringY = useSpring(y, { stiffness: 260 * speed, damping: 24, mass: 0.5 });
-  const [hovering, setHovering] = useState(false);
-  const [visible, setVisible] = useState(false);
-  const [trail, setTrail] = useState<Array<{ id: number; x: number; y: number }>>([]);
-  const [pulses, setPulses] = useState<Array<{ id: number; x: number; y: number }>>([]);
-  const lastTrail = useRef(0);
-  const idRef = useRef(0);
+  const hoverScale = clamp(num(cfg.hoverScale, num(theme.cursorHoverScale, 1.55)), 1, 3);
+  const ringRef = useRef<HTMLDivElement>(null);
+  const dotRef = useRef<HTMLDivElement>(null);
+  const crossRef = useRef<HTMLDivElement>(null);
+  const layerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!enabled || !pointerFine()) return;
-    const onMove = (e: globalThis.MouseEvent) => {
-      x.set(e.clientX); y.set(e.clientY); setVisible(true);
-      const target = e.target as HTMLElement | null;
-      setHovering(Boolean(target?.closest('a, button, input, select, textarea, [role="button"], summary, label')));
+    // Single rAF lerp loop, plain DOM writes only — no React state on
+    // pointermove (the old setState-per-move + framer scale animation
+    // re-rendered/flickered whenever the element under the cursor moved).
+    const st = {
+      raf: 0, tx: -100, ty: -100, x: -100, y: -100,
+      scale: 1, targetScale: 1, visible: false, hoverEl: null as Element | null,
+      lastTrail: 0,
+    };
+    const lerpK = clamp(0.24 * speed, 0.08, 0.5);
+    const apply = () => {
+      const ring = ringRef.current; const dot = dotRef.current; const cross = crossRef.current;
+      if (ring) {
+        ring.style.transform = `translate3d(${st.x.toFixed(1)}px, ${st.y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${st.scale.toFixed(3)})`;
+        ring.style.opacity = st.visible ? '1' : '0';
+      }
+      if (dot) {
+        dot.style.transform = `translate3d(${st.tx.toFixed(1)}px, ${st.ty.toFixed(1)}px, 0) translate(-50%, -50%)`;
+        dot.style.opacity = st.visible ? '1' : '0';
+      }
+      if (cross) {
+        cross.style.transform = `translate3d(${st.tx.toFixed(1)}px, ${st.ty.toFixed(1)}px, 0) translate(-50%, -50%)`;
+        cross.style.opacity = st.visible ? '1' : '0';
+      }
+    };
+    const loop = () => {
+      st.x += (st.tx - st.x) * lerpK;
+      st.y += (st.ty - st.y) * lerpK;
+      st.scale += (st.targetScale - st.scale) * 0.18;
+      apply();
+      if (Math.abs(st.tx - st.x) > 0.1 || Math.abs(st.ty - st.y) > 0.1
+        || Math.abs(st.targetScale - st.scale) > 0.002) {
+        st.raf = requestAnimationFrame(loop);
+      } else { st.raf = 0; st.x = st.tx; st.y = st.ty; st.scale = st.targetScale; apply(); }
+    };
+    const kick = () => { if (!st.raf) st.raf = requestAnimationFrame(loop); };
+    const interactiveSel = 'a, button, input, select, textarea, [role="button"], summary, label';
+    const setHover = (el: Element | null) => {
+      if (el === st.hoverEl) return; // stable: no scale jitter within one element
+      st.hoverEl = el;
+      st.targetScale = el ? hoverScale : 1;
+      kick();
+    };
+    const spawn = (cls: string, x: number, y: number, extra: Partial<CSSStyleDeclaration>, life: number) => {
+      const layer = layerRef.current; if (!layer) return;
+      const span = document.createElement('span');
+      span.className = cls; span.setAttribute('aria-hidden', 'true');
+      span.style.left = `${x}px`; span.style.top = `${y}px`;
+      Object.assign(span.style, extra);
+      layer.appendChild(span);
+      window.setTimeout(() => span.remove(), life);
+    };
+    const onMove = (e: globalThis.PointerEvent) => {
+      st.tx = e.clientX; st.ty = e.clientY;
+      if (!st.visible) { st.visible = true; st.x = st.tx; st.y = st.ty; }
+      kick();
       if (trailIntensity > 0) {
         const now = performance.now();
-        if (now - lastTrail.current > 90 - trailIntensity * 65) {
-          lastTrail.current = now;
-          const id = ++idRef.current;
-          setTrail((prev) => [...prev.slice(-Math.round(6 + trailIntensity * 18)), { id, x: e.clientX, y: e.clientY }]);
-          window.setTimeout(() => setTrail((prev) => prev.filter((p) => p.id !== id)), 520);
+        if (now - st.lastTrail > 90 - trailIntensity * 65) {
+          st.lastTrail = now;
+          spawn('cursor-trail-dot', e.clientX, e.clientY,
+            { background: color, opacity: String(0.35 * trailIntensity + 0.1) }, 520);
         }
       }
     };
-    const onDown = (e: globalThis.MouseEvent) => {
-      if (!clickFeedback) return;
-      const id = ++idRef.current;
-      setPulses((prev) => [...prev.slice(-4), { id, x: e.clientX, y: e.clientY }]);
-      window.setTimeout(() => setPulses((prev) => prev.filter((p) => p.id !== id)), 560);
+    // Hover via pointerover/out with relatedTarget containment, so moving
+    // across children of one control (or a tilting/magnetic element shifting
+    // under a still cursor) never toggles the ring scale back and forth.
+    const onOver = (e: globalThis.PointerEvent) => {
+      const el = (e.target as HTMLElement | null)?.closest?.(interactiveSel) ?? null;
+      setHover(el);
     };
-    const onLeave = () => setVisible(false);
-    window.addEventListener('mousemove', onMove, { passive: true });
-    window.addEventListener('mousedown', onDown, { passive: true });
+    const onOut = (e: globalThis.PointerEvent) => {
+      const el = (e.target as HTMLElement | null)?.closest?.(interactiveSel) ?? null;
+      if (!el || el !== st.hoverEl) return;
+      const rel = e.relatedTarget as Node | null;
+      if (rel && el.contains(rel)) return;
+      setHover(rel instanceof Element ? rel.closest(interactiveSel) : null);
+    };
+    const onDown = (e: globalThis.PointerEvent) => {
+      if (!clickFeedback) return;
+      spawn('cursor-click-pulse', e.clientX, e.clientY, { borderColor: outline }, 560);
+    };
+    const onLeave = () => { st.visible = false; setHover(null); apply(); };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerover', onOver, { passive: true });
+    window.addEventListener('pointerout', onOut, { passive: true });
+    window.addEventListener('pointerdown', onDown, { passive: true });
     document.documentElement.addEventListener('mouseleave', onLeave);
     return () => {
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mousedown', onDown);
+      cancelAnimationFrame(st.raf);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerover', onOver);
+      window.removeEventListener('pointerout', onOut);
+      window.removeEventListener('pointerdown', onDown);
       document.documentElement.removeEventListener('mouseleave', onLeave);
     };
-  }, [enabled, x, y, trailIntensity, clickFeedback]);
+  }, [enabled, speed, hoverScale, trailIntensity, clickFeedback, color, outline]);
 
   if (!enabled) return null;
-  const ringScale = hovering ? clamp(num(cfg.hoverScale, num(theme.cursorHoverScale, 1.55)), 1, 3) : 1;
   const showRing = ['ring', 'ring-dot', 'blend', 'trail'].includes(mode);
   const showDot = ['dot', 'ring-dot', 'ring', 'blend', 'trail'].includes(mode);
   return (
     <>
-      {trail.map((p) => (
-        <span key={p.id} aria-hidden className="cursor-trail-dot"
-          style={{ left: p.x, top: p.y, background: color, opacity: 0.35 * trailIntensity + 0.1 }} />
-      ))}
-      {pulses.map((p) => (
-        <span key={p.id} aria-hidden className="cursor-click-pulse"
-          style={{ left: p.x, top: p.y, borderColor: outline }} />
-      ))}
+      <div ref={layerRef} aria-hidden />
       {showRing && (
-        <motion.div aria-hidden className={`custom-cursor-ring${mode === 'blend' ? ' cursor-blend' : ''}`}
-          style={{
-            x: ringX, y: ringY, width: size, height: size,
-            marginLeft: -size / 2, marginTop: -size / 2, opacity: visible ? 1 : 0,
-            borderColor: outline,
-          }}
-          animate={{ scale: ringScale }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }} />
+        <div ref={ringRef} aria-hidden className={`custom-cursor-ring${mode === 'blend' ? ' cursor-blend' : ''}`}
+          style={{ width: size, height: size, opacity: 0, borderColor: outline }} />
       )}
       {mode === 'crosshair' && (
-        <motion.div aria-hidden className="custom-cursor-crosshair"
-          style={{ x, y, opacity: visible ? 1 : 0, ['--cursor-color' as any]: color }} />
+        <div ref={crossRef} aria-hidden className="custom-cursor-crosshair"
+          style={{ opacity: 0, ['--cursor-color' as any]: color }} />
       )}
       {showDot && (
-        <motion.div aria-hidden className="custom-cursor-dot"
-          style={{ x, y, opacity: visible ? 1 : 0, background: color }} />
+        <div ref={dotRef} aria-hidden className="custom-cursor-dot"
+          style={{ opacity: 0, background: color }} />
       )}
     </>
   );

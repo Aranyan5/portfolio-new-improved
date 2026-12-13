@@ -42,7 +42,7 @@ describe('public site + contact → live inbox', () => {
     expect(res.status).toBe(200);
     expect(res.body.content.hero.headline).toBe('Curious by Nature. Built to Create.');
     expect(res.body.content.hero.subheadline).toBe('I explore ideas, engineer intelligent systems and create meaningful digital experiences.');
-    expect(res.body.theme.designVersion).toBe(10);
+    expect(res.body.theme.designVersion).toBe(11);
     expect(res.body.theme.bg).toBe('#0B0E12'); // Deep Graphite
     expect(res.body.theme.accent).toBe('#B6C2CE');
     expect(res.body.theme.accent2).toBe('#728CA5');
@@ -50,7 +50,7 @@ describe('public site + contact → live inbox', () => {
     expect(res.body.theme.imageBlendEnabled).toBe(true);
     expect(res.body.theme.scene3d.enabled).toBe(false);
     expect(res.body.theme.scene3d.objects).toHaveLength(6);
-    expect(res.body.theme.sound).toEqual({ enabled: true, theme: 'minecraft', defaultVolume: 0.4, ambient: false, uiSounds: true, customUrls: { click: '', hover: '', transition: '', success: '', ambient: '' }, volumes: { click: 1, hover: 1, transition: 1, success: 1, ambient: 1 } });
+    expect(res.body.theme.sound).toEqual({ enabled: true, theme: 'minecraft', defaultVolume: 0.65, ambient: true, uiSounds: true, customUrls: { click: '', hover: '', transition: '', success: '', ambient: '' }, volumes: { click: 1, hover: 1, transition: 1, success: 1, ambient: 1 } });
     expect(res.body.theme.headingFont).toContain('Space Grotesk');
     expect(res.body.theme.fontFamily).toContain('Inter');
     expect(res.body.projects).toHaveLength(3);
@@ -108,7 +108,7 @@ describe('draft → publish → restore', () => {
 
   it('Visual Studio theme validates, publishes, section order + version restore work', async () => {
     const site = await agent.get('/api/admin/site');
-    expect(site.body.draftTheme.designVersion).toBe(10);
+    expect(site.body.draftTheme.designVersion).toBe(11);
     expect(site.body.draftTheme.bg).toBe('#0B0E12');
 
     const bad = await agent.put('/api/admin/draft/theme').send({ data: { ...site.body.draftTheme, cardRadius: 999 } });

@@ -1213,3 +1213,27 @@ html { scrollbar-color: var(--accent-2) var(--bg-2); }
 #about .card,#guestbook .card,#guestbook form.card{transform:perspective(1100px) rotateX(1.5deg);box-shadow:0 34px 64px -36px var(--shadow-color),inset 0 1px 0 color-mix(in srgb,#fff 14%,transparent)}
 #about blockquote{text-shadow:0 14px 34px color-mix(in srgb,#000 45%,transparent)}
 @media(prefers-reduced-motion:reduce){#about .card,#guestbook .card{transform:none}}
+
+/* v11 anti-glitch: no CSS transition fighting rAF transforms, no double
+   hover transform inside tilt, cursor without repaint-heavy filter. */
+.tilt,.tilt.tilt-active{transition:none}
+@media(hover:hover) and (pointer:fine){
+  .card:hover,.glass:hover,.project-card:hover,
+  .playful-fan #projects .grid>*:hover .project-card{transform:none}
+}
+.custom-cursor-ring{filter:none;transition:opacity .2s ease;will-change:transform}
+.custom-cursor-dot{margin:0;transition:opacity .2s ease;will-change:transform}
+.id-card-wrap{transform:none;transition:none}
+.id-card-flip{transform:perspective(1100px) rotateX(var(--id-rx,0deg)) rotateY(var(--id-ry,0deg));transition:transform .35s cubic-bezier(.22,1,.36,1);will-change:transform}
+.id-card-wrap:hover .id-card-flip{transition:none}
+.id-card:hover{transform:none}
+@media(prefers-reduced-motion:reduce){.id-card-flip{transform:none!important;transition:none}}
+/* Blended photo visible on graphite: multiply hid it, use normal blend,
+   gentler grade, wider mask. Container opacity comes from admin (~0.26). */
+.hero-blend{-webkit-mask-image:radial-gradient(72% 68% at 50% 42%,#000 18%,transparent 78%);mask-image:radial-gradient(72% 68% at 50% 42%,#000 18%,transparent 78%)}
+.hero-blend img{mix-blend-mode:normal;opacity:.92}
+.hero-blend::after{background:linear-gradient(200deg,color-mix(in srgb,var(--accent-2) 16%,transparent),transparent 48%,color-mix(in srgb,var(--accent-3) 14%,transparent) 88%),linear-gradient(180deg,color-mix(in srgb,var(--bg) 55%,transparent) 0%,transparent 30%,transparent 66%,var(--bg) 100%)}
+/* Sound popover only when explicitly open (JS toggles .sound-open);
+   hover/focus no longer leaves it stuck open after toggling. */
+.sound-toggle:hover .sound-popover,.sound-toggle:focus-within .sound-popover{opacity:0;visibility:hidden;transform:translateY(-4px)}
+.sound-toggle.sound-open .sound-popover{opacity:1;visibility:visible;transform:translateY(0)}

@@ -161,6 +161,11 @@ function Hero({ site, preview, edit }: { site: SiteData; preview?: boolean; edit
   const av = asRecord(asRecord(content.hero).availability);
   const avText = typeof asRecord(content.hero).availability === 'string'
     ? String(asRecord(content.hero).availability) : String(av.text || '');
+  // Preload the portrait so the ID card / blend never show a blank panel.
+  useEffect(() => {
+    const img = new Image();
+    img.src = assetUrl(theme.photoUrl || '/profile.png');
+  }, [theme.photoUrl]);
   return (
     <section id="hero" className="site-section hero-section relative overflow-hidden" data-section="hero">
       {asRecord(themeAny(theme).scene3d).enabled === true ? (
@@ -172,11 +177,11 @@ function Hero({ site, preview, edit }: { site: SiteData; preview?: boolean; edit
       )}
       {blendOn && (
         <div aria-hidden className="hero-blend" style={{
-          opacity: theme.imageBlendOpacity ?? 0.12,
-          width: `min(${theme.imageBlendSize ?? 46}%, 560px)`,
-          left: `${theme.imageBlendPosition ?? 86}%`,
+          opacity: theme.imageBlendOpacity ?? 0.26,
+          width: `min(${theme.imageBlendSize ?? 52}%, 640px)`,
+          left: `${theme.imageBlendPosition ?? 80}%`,
         }}>
-          <img src={assetUrl(theme.photoUrl || '/profile.png')} alt="" style={{ objectPosition: `${theme.photoFocalX ?? 50}% ${theme.photoFocalY ?? 20}%`, transform: `scale(${theme.photoZoom ?? 1}) rotate(${theme.photoRotate ?? 0}deg)`, filter: `grayscale(${Math.min(1, 0.85 + (theme.photoGrayscale ?? 0))}) saturate(${0.5 * (theme.photoSaturation ?? 1)}) contrast(${0.96 * (theme.photoContrast ?? 1)}) brightness(${1.02 * (theme.photoBrightness ?? 1)}) blur(3px)` }} />
+          <img src={assetUrl(theme.photoUrl || '/profile.png')} alt="" fetchPriority="high" decoding="async" style={{ objectPosition: `${theme.photoFocalX ?? 50}% ${theme.photoFocalY ?? 20}%`, transform: `scale(${theme.photoZoom ?? 1}) rotate(${theme.photoRotate ?? 0}deg)`, filter: `grayscale(${Math.min(1, 0.45 + (theme.photoGrayscale ?? 0))}) saturate(${0.72 * (theme.photoSaturation ?? 1)}) contrast(${1.02 * (theme.photoContrast ?? 1)}) brightness(${1.06 * (theme.photoBrightness ?? 1)}) blur(1px)` }} />
         </div>
       )}
       <Container className="relative z-10 pb-16 pt-28 lg:pb-20 lg:pt-32">
@@ -263,7 +268,7 @@ function Hero({ site, preview, edit }: { site: SiteData; preview?: boolean; edit
               <div className="id-card-band">
                 <span>SRM · Tiruchirappalli</span><span aria-hidden className="id-chip" />
               </div>
-              <span className="id-card-photo-wrap"><img src={assetUrl(theme.photoUrl || '/profile.png')} alt="Aranyan T." className="id-card-photo" style={{ objectPosition: `${theme.photoFocalX ?? 50}% ${theme.photoFocalY ?? 20}%`, transform: `scale(${theme.photoZoom ?? 1}) rotate(${theme.photoRotate ?? 0}deg)`, filter: `grayscale(${theme.photoGrayscale ?? 0}) saturate(${0.92 * (theme.photoSaturation ?? 1)}) contrast(${1.03 * (theme.photoContrast ?? 1)}) brightness(${theme.photoBrightness ?? 1})` }} /></span>
+              <span className="id-card-photo-wrap"><img src={assetUrl(theme.photoUrl || '/profile.png')} alt="Aranyan T." fetchPriority="high" decoding="async" className="id-card-photo" style={{ objectPosition: `${theme.photoFocalX ?? 50}% ${theme.photoFocalY ?? 20}%`, transform: `scale(${theme.photoZoom ?? 1}) rotate(${theme.photoRotate ?? 0}deg)`, filter: `grayscale(${theme.photoGrayscale ?? 0}) saturate(${0.92 * (theme.photoSaturation ?? 1)}) contrast(${1.03 * (theme.photoContrast ?? 1)}) brightness(${theme.photoBrightness ?? 1})` }} /></span>
               <p className="font-heading id-card-name">Aranyan T.</p>
               <p className="id-card-role">B.Tech CSE — Big Data Analytics</p>
               <p className="id-card-meta">SRM Institute of Science and Technology · Class of 2027</p>
@@ -1175,18 +1180,38 @@ function SoundToggle({ site, on, setOn, volume, setVolume, floating }: {
   volume: number; setVolume: (v: number) => void; floating?: boolean;
 }) {
   const cfg = asRecord(themeAny(site.theme).sound);
+  const [popOpen, setPopOpen] = useState(false);
+  const wrapRef = useRef<HTMLSpanElement>(null);
   useEffect(() => { configureSound(cfg); }, [site.theme]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!popOpen) return;
+    const close = (e: Event) => {
+      if (e.type === 'keydown' && (e as KeyboardEvent).key !== 'Escape') return;
+      if ((e.type === 'pointerdown') && wrapRef.current?.contains(e.target as Node)) return;
+      setPopOpen(false);
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', close);
+    window.addEventListener('scroll', close, { passive: true });
+    const timer = window.setTimeout(() => setPopOpen(false), 6000);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', close);
+      window.removeEventListener('scroll', close);
+      window.clearTimeout(timer);
+    };
+  }, [popOpen]);
   if (!soundAvailable()) return null; // always visible; visitor opt-in is the gate, off by default
   const persist = (v: number) => {
     try { window.localStorage.setItem('portfolio-sound', JSON.stringify({ volume: v })); } catch { /* ignore */ }
   };
   const toggle = async () => {
-    if (on) { disableSound(); setOn(false); return; }
+    if (on) { disableSound(); setOn(false); setPopOpen(false); return; }
     configureSound(cfg);
-    if (await enableSound(volume)) { setOn(true); playClick(); }
+    if (await enableSound(volume)) { setOn(true); setPopOpen(true); playClick(); }
   };
   return (
-    <span className={`sound-toggle${floating ? ' sound-floating' : ''}`}>
+    <span ref={wrapRef} className={`sound-toggle${floating ? ' sound-floating' : ''}${popOpen ? ' sound-open' : ''}`}>
       <button type="button" onClick={toggle} aria-pressed={on}
         aria-label={on ? 'Turn sound off' : 'Turn sound on'}
         title={on ? 'Sound on' : 'Sound off'}
@@ -1291,12 +1316,15 @@ export default function Home({ site, onSelectElement, onSelectSection }: {
   // Delegated UI sounds (only audible after the visitor enables sound).
   useEffect(() => {
     let lastHover = 0;
+    let lastHoverEl: Element | null = null;
     const interactive = 'a, button, [role="button"], summary';
     const onOver = (e: globalThis.PointerEvent) => {
+      const el = (e.target as HTMLElement).closest?.(interactive);
+      if (!el || el.closest('.sound-toggle')) { lastHoverEl = null; return; }
+      if (el === lastHoverEl) return; // child-to-child moves stay silent
+      lastHoverEl = el;
       const now = performance.now();
       if (now - lastHover < 110) return;
-      const el = (e.target as HTMLElement).closest?.(interactive);
-      if (!el || el.closest('.sound-toggle')) return;
       lastHover = now; playHover();
     };
     const onClick = (e: globalThis.MouseEvent) => {
