@@ -1,17 +1,17 @@
 /**
- * V3 charcoal design tokens — premium minimal cinematic graphite palette.
- * Restrained silver/bronze accents; text colours meet WCAG AA on bg/card.
+ * Editorial Clay & Sage design tokens — deep green-charcoal ink, warm cream,
+ * terracotta clay, sage and brass. No neon; text colours meet WCAG AA.
  */
-export const V3_THEME = {
-  designVersion: 5,
+export const EDITORIAL_THEME = {
+  designVersion: 6,
   fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif",
   headingFont: "'Space Grotesk', 'Inter', system-ui, sans-serif",
   baseFontSize: 16, headingSize: 52, fontWeight: 400, headingFontWeight: 600, lineHeight: 1.65, letterSpacing: -0.2,
-  bg: '#0B0D10', bgSecondary: '#12151A', accent: '#C7CBD1', accent2: '#B08D57', accent3: '#8A8F98',
-  text: '#F4F4F5', muted: '#A1A1AA', card: '#191D23', border: '#292D34',
-  gradientFrom: '#2A2E35', gradientTo: '#171A1F', gradientAngle: 135,
+  bg: '#101613', bgSecondary: '#171F1A', accent: '#E08A63', accent2: '#A9C29A', accent3: '#D6B47C',
+  text: '#F2EDE4', muted: '#C9C0AC', card: '#1C2620', border: '#35443A',
+  gradientFrom: '#C96F4A', gradientTo: '#C9A86A', gradientAngle: 135,
   sectionSpacing: 112, containerWidth: 1200, cardRadius: 16, gridColumns: 2,
-  glassOpacity: 0.9, blurIntensity: 8, glowIntensity: 0.08, particleDensity: 0.35, shadowIntensity: 0.35,
+  glassOpacity: 0.9, blurIntensity: 8, glowIntensity: 0.04, particleDensity: 0.35, shadowIntensity: 0.35,
   transitionSpeed: 350,
   animationsEnabled: true, animationSpeed: 1, animationDuration: 0.6,
   animationPreset: 'cinematic', transitionStyle: 'ease-out',
@@ -19,6 +19,16 @@ export const V3_THEME = {
   particlesEnabled: false, meshEnabled: true, tiltEnabled: false, glowEnabled: false, shapesEnabled: false,
   cursorEnabled: true, cursorSize: 36, cursorStyle: 'ring',
 } as const;
+
+/** Back-compat alias (seedData imports V3_THEME). */
+export const V3_THEME = EDITORIAL_THEME;
+
+/** Untouched V5 charcoal defaults, for upgrade detection. */
+const CHARCOAL_DEFAULTS: Record<string, unknown> = {
+  bg: '#0B0D10', bgSecondary: '#12151A', accent: '#C7CBD1', accent2: '#B08D57', accent3: '#8A8F98',
+  text: '#F4F4F5', muted: '#A1A1AA', card: '#191D23', border: '#292D34',
+  gradientFrom: '#2A2E35', gradientTo: '#171A1F',
+};
 
 /** Untouched V3 (electric violet/cyan) defaults, for upgrade detection. */
 const V3_DEFAULTS: Record<string, unknown> = {
@@ -53,22 +63,28 @@ const V4_DEFAULTS: Record<string, unknown> = {
 export function normalizeTheme(input: unknown): Record<string, unknown> {
   const theme = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
   const version = Number(theme.designVersion) || 0;
-  if (version >= 5) return { ...V3_THEME, ...theme };
-  const upgraded: Record<string, unknown> = { ...V3_THEME, ...theme, designVersion: 5 };
+  if (version >= 6) return { ...EDITORIAL_THEME, ...theme };
+  const upgraded: Record<string, unknown> = { ...EDITORIAL_THEME, ...theme, designVersion: 6 };
+  if (version === 5) {
+    for (const [key, oldDefault] of Object.entries(CHARCOAL_DEFAULTS)) {
+      if (theme[key] === oldDefault) upgraded[key] = EDITORIAL_THEME[key as keyof typeof EDITORIAL_THEME];
+    }
+    return upgraded;
+  }
   // Fields still at untouched old defaults adopt charcoal V3; admin-chosen
   // values are preserved. Pre-V3 themes adopt the full palette.
   if (version === 3 || version === 4) {
     const defaults = version === 4 ? V4_DEFAULTS : V3_DEFAULTS;
     for (const [key, oldDefault] of Object.entries(defaults)) {
-      if (theme[key] === oldDefault) upgraded[key] = V3_THEME[key as keyof typeof V3_THEME];
+      if (theme[key] === oldDefault) upgraded[key] = EDITORIAL_THEME[key as keyof typeof EDITORIAL_THEME];
     }
-    if (version === 4 && theme.headingFont === V4_DEFAULTS.headingFont) upgraded.headingFont = V3_THEME.headingFont;
+    if (version === 4 && theme.headingFont === V4_DEFAULTS.headingFont) upgraded.headingFont = EDITORIAL_THEME.headingFont;
   } else {
-    for (const key of PALETTE_KEYS) upgraded[key] = V3_THEME[key];
-    upgraded.particlesEnabled = V3_THEME.particlesEnabled;
-    upgraded.tiltEnabled = V3_THEME.tiltEnabled;
-    upgraded.glowEnabled = V3_THEME.glowEnabled;
-    upgraded.shapesEnabled = V3_THEME.shapesEnabled;
+    for (const key of PALETTE_KEYS) upgraded[key] = EDITORIAL_THEME[key];
+    upgraded.particlesEnabled = EDITORIAL_THEME.particlesEnabled;
+    upgraded.tiltEnabled = EDITORIAL_THEME.tiltEnabled;
+    upgraded.glowEnabled = EDITORIAL_THEME.glowEnabled;
+    upgraded.shapesEnabled = EDITORIAL_THEME.shapesEnabled;
   }
   return upgraded;
 }

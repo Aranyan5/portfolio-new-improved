@@ -12,13 +12,13 @@ import Admin from './pages/Admin';
 function Loading() {
   return (
     <div className="grid min-h-screen place-items-center" role="status" aria-label="Loading portfolio"
-      style={{ background: 'radial-gradient(60% 50% at 50% 38%, rgba(199,203,209,.10), transparent 70%), #0B0D10' }}>
+      style={{ background: 'radial-gradient(60% 50% at 50% 38%, rgba(201,111,74,.14), transparent 70%), #101613' }}>
       <div className="text-center">
         <p className="loader-logo font-heading text-6xl font-extrabold tracking-tight" style={{ color: '#F4F4F5' }}>
-          A<span style={{ background: 'linear-gradient(92deg,#C7CBD1,#B08D57)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>T.</span>
+          A<span style={{ background: 'linear-gradient(92deg,#E08A63,#D6B47C)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>T.</span>
         </p>
         <div className="mx-auto mt-7 h-[3px] w-44 overflow-hidden rounded-full" style={{ background: 'rgba(244,244,245,.12)' }} aria-hidden>
-          <div className="loader-bar h-full w-1/3 rounded-full" style={{ background: 'linear-gradient(90deg,#C7CBD1,#B08D57)' }} />
+          <div className="loader-bar h-full w-1/3 rounded-full" style={{ background: 'linear-gradient(90deg,#C96F4A,#A9C29A,#C9A86A)' }} />
         </div>
         <p className="mt-5 text-sm" style={{ color: '#A1A1AA' }}>Loading portfolio…</p>
       </div>

@@ -5,8 +5,7 @@ SRM Institute of Science and Technology, Tiruchirappalli) with a **private admin
 `/control-center`, a **live contact inbox**, and a **visual editor with draft → publish** —
 no source-code edits or redeploys needed to change content, colours, typography, layout or animation.
 
-- **Design (V3 charcoal cinematic):** graphite `#0B0D10/#12151A/#191D23`, text
-  `#F4F4F5/#A1A1AA`, borders `#292D34`, restrained silver/bronze accents,
+- **Design (Editorial Clay & Sage):** green-charcoal ink `#101613/#171F1A/#1C2620`, warm cream text, terracotta/sage/brass accents, no neon;
   Space Grotesk headings + Inter body, unified merged background, subtle
   gradients, elegant custom cursor (fine pointers only). No profile photo
   anywhere public or in social metadata; typography-led hero. Untouched old

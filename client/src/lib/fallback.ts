@@ -1,16 +1,16 @@
-// Bundled V3 charcoal copy of Aranyan's real data so the public site still renders
+// Bundled Editorial Clay & Sage copy of Aranyan's real data so the public site still renders
 // if the API is unreachable (e.g. static preview). Live data from the API
 // always takes precedence; the contact form requires the API.
 export const fallbackTheme = {
-  designVersion: 5,
+  designVersion: 6,
   fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif",
   headingFont: "'Space Grotesk', 'Inter', system-ui, sans-serif",
   baseFontSize: 16, headingSize: 52, fontWeight: 400, headingFontWeight: 600, lineHeight: 1.65, letterSpacing: -0.2,
-  bg: '#0B0D10', bgSecondary: '#12151A', accent: '#C7CBD1', accent2: '#B08D57', accent3: '#8A8F98',
-  text: '#F4F4F5', muted: '#A1A1AA', card: '#191D23', border: '#292D34',
-  gradientFrom: '#2A2E35', gradientTo: '#171A1F', gradientAngle: 135,
+  bg: '#101613', bgSecondary: '#171F1A', accent: '#E08A63', accent2: '#A9C29A', accent3: '#D6B47C',
+  text: '#F2EDE4', muted: '#C9C0AC', card: '#1C2620', border: '#35443A',
+  gradientFrom: '#C96F4A', gradientTo: '#C9A86A', gradientAngle: 135,
   sectionSpacing: 112, containerWidth: 1200, cardRadius: 16, gridColumns: 2,
-  glassOpacity: 0.9, blurIntensity: 8, glowIntensity: 0.08, particleDensity: 0.35, shadowIntensity: 0.35, transitionSpeed: 350,
+  glassOpacity: 0.9, blurIntensity: 8, glowIntensity: 0.04, particleDensity: 0.35, shadowIntensity: 0.35, transitionSpeed: 350,
   animationsEnabled: true, animationSpeed: 1, animationDuration: 0.6,
   animationPreset: 'cinematic', transitionStyle: 'ease-out', scrollAnimation: 'fade-up', hoverAnimation: 'lift',
   particlesEnabled: false, meshEnabled: true, tiltEnabled: false, glowEnabled: false, shapesEnabled: false,

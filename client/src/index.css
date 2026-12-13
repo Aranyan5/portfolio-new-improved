@@ -1,24 +1,24 @@
 @import "tailwindcss";
 
-/* V3 charcoal — graphite, silver, restrained bronze.
+/* Editorial Clay & Sage — green-charcoal ink, cream, terracotta, sage, brass.
    Tokens are driven by the admin Visual Studio via CSS variables. */
 :root {
-  --bg: #0B0D10;
-  --bg-2: #12151A;
-  --accent: #C7CBD1;
-  --accent-2: #B08D57;
-  --accent-3: #8A8F98;
-  --text: #F4F4F5;
-  --muted: #A1A1AA;
-  --card: #191D23;
-  --border: #292D34;
+  --bg: #101613;
+  --bg-2: #171F1A;
+  --accent: #E08A63;
+  --accent-2: #A9C29A;
+  --accent-3: #D6B47C;
+  --text: #F2EDE4;
+  --muted: #C9C0AC;
+  --card: #1C2620;
+  --border: #35443A;
   --radius: 16px;
   --section-spacing: 112px;
   --container: 1200px;
-  --sand: #8A8F98;
+  --sand: #D6B47C;
   --glass-opacity: 0.9;
   --blur: 8px;
-  --glow: 0.08;
+  --glow: 0.04;
   --transition-speed: 350ms;
   --gradient-angle: 92deg;
 }
@@ -34,12 +34,12 @@ body {
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
-::selection { background: var(--accent-2); color: #0B0D10; }
-:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 3px; }
+::selection { background: var(--accent); color: #101613; }
+:focus-visible { outline: 2px solid var(--accent-3); outline-offset: 3px; }
 
 .font-heading { font-family: var(--heading-font, 'Space Grotesk', Inter, system-ui, sans-serif); font-weight: var(--heading-weight, 600); letter-spacing: -0.02em; }
 .grad-text {
-  background: linear-gradient(var(--gradient-angle), var(--text), var(--accent), var(--accent-2));
+  background: linear-gradient(var(--gradient-angle), var(--text) 20%, var(--accent-3), var(--accent));
   background-size: 220% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent;
   animation: grad-pan 7s ease-in-out infinite alternate;
@@ -81,18 +81,18 @@ body {
 }
 .btn-primary {
   background: var(--text);
-  color: #0B0D10; font-weight: 600; border-radius: calc(var(--radius) * 0.66);
+  color: #101613; font-weight: 600; border-radius: calc(var(--radius) * 0.66);
   transition: filter var(--transition-speed) ease, transform var(--transition-speed) ease, background var(--transition-speed) ease;
   box-shadow: 0 12px 28px -18px rgba(0,0,0,calc(var(--shadow, .35) * 1.4));
 }
-.btn-primary:hover { filter: brightness(0.92); }
+.btn-primary:hover { background: var(--accent); filter: none; }
 .btn-ghost {
   border: 1px solid var(--border); border-radius: calc(var(--radius) * 0.66); color: var(--text);
   background: color-mix(in srgb, var(--card) calc(var(--glass-opacity) * 60%), transparent);
   backdrop-filter: blur(var(--blur));
   transition: border-color var(--transition-speed) ease, color var(--transition-speed) ease, background var(--transition-speed) ease;
 }
-.btn-ghost:hover { border-color: var(--accent-2); color: var(--accent-2); }
+.btn-ghost:hover { border-color: var(--accent-2); color: var(--accent-2); background: color-mix(in srgb, var(--accent-2) 10%, transparent); }
 .tag { font-size: .85rem; letter-spacing: .04em; color: var(--muted); text-transform: uppercase; }
 .input {
   width: 100%; border-radius: calc(var(--radius) * 0.66); border: 1px solid var(--border);
@@ -108,7 +108,7 @@ input[type="range"] { accent-color: var(--accent); width: 100%; }
 
 .eyebrow {
   font-size: .82rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase;
-  color: var(--accent-2);
+  color: var(--accent);
 }
 .rule { border: 0; border-top: 1px solid var(--border); }
 .double-rule { border-top: 1px solid var(--border); }
@@ -268,16 +268,58 @@ input[type="range"] { accent-color: var(--accent); width: 100%; }
 /* Custom cursor (fine pointers only; native cursor remains) */
 .custom-cursor-ring {
   position: fixed; left: 0; top: 0; z-index: 90; border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--accent) 65%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-3) 70%, transparent);
   pointer-events: none; will-change: transform, opacity;
   transition: opacity .25s ease, border-color .25s ease;
 }
 .custom-cursor-dot {
   position: fixed; left: 0; top: 0; z-index: 91; width: 5px; height: 5px;
   margin: -2.5px 0 0 -2.5px; border-radius: 50%;
-  background: var(--accent-2); pointer-events: none; will-change: transform, opacity;
+  background: var(--accent); pointer-events: none; will-change: transform, opacity;
   transition: opacity .25s ease;
 }
 @media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
   .custom-cursor-ring, .custom-cursor-dot { display: none !important; }
 }
+
+/* ---- Editorial Clay & Sage colour story (no neon) ---- */
+/* Paper grain over the ink background */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: .05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+}
+/* Alternating section washes, blended at the edges */
+#about, #projects, #certifications {
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--bg-2) 82%, transparent) 12%, color-mix(in srgb, var(--bg-2) 82%, transparent) 88%, transparent);
+}
+#skills { background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--accent-2) 5%, transparent) 18%, transparent 92%); }
+#experience { background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--accent) 5%, transparent) 18%, transparent 92%); }
+#contact { background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--accent-3) 6%, transparent) 22%, transparent); }
+/* Per-section eyebrow colours */
+#skills .eyebrow { color: var(--accent-2); }
+#experience .eyebrow { color: var(--accent); }
+#certifications .eyebrow, #contact .eyebrow { color: var(--accent-3); }
+/* Skill category cards: clay / sage / brass / clay top rules */
+#skills .card { border-top: 3px solid var(--accent); }
+#skills .grid > *:nth-child(2) .card { border-top-color: var(--accent-2); }
+#skills .grid > *:nth-child(3) .card { border-top-color: var(--accent-3); }
+#skills .grid > *:nth-child(4) .card { border-top-color: var(--accent); }
+#skills .card:hover { border-color: var(--accent-2); }
+/* Project cards: duotone top band cycling clay, sage, brass */
+.projects-grid .project-card { border-top: 3px solid var(--accent); }
+.projects-grid > *:nth-child(3n+2) .project-card { border-top-color: var(--accent-2); }
+.projects-grid > *:nth-child(3n) .project-card { border-top-color: var(--accent-3); }
+.project-card:hover { background: color-mix(in srgb, var(--card) 88%, var(--accent) 7%); }
+#certifications .project-card:hover { background: color-mix(in srgb, var(--card) 88%, var(--accent-3) 8%); }
+/* Timeline: alternating clay/sage edge */
+#experience article { border-left-width: 2px; }
+#experience article:hover { border-color: var(--accent); }
+/* Chips pick up sage on hover, brass in certificates */
+.chip:hover { border-color: var(--accent-2); color: var(--accent-2); }
+#certifications .chip:hover { border-color: var(--accent-3); color: var(--accent-3); }
+/* Warm scrollbar */
+html { scrollbar-color: var(--accent) var(--bg-2); }
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-track { background: var(--bg-2); }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--accent) 72%, var(--bg)); border-radius: 6px; border: 2px solid var(--bg-2); }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
