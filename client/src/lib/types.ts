@@ -12,6 +12,9 @@ export interface Theme {
   heroSize?: number; buttonStyle?: string; buttonRadius?: number; borderWidth?: number;
   cursorSpeed?: number; cursorHoverScale?: number; heroAnimation?: string;
   imageBlendEnabled?: boolean; imageBlendOpacity?: number; imageBlendPosition?: number; imageBlendSize?: number;
+  idCardEnabled?: boolean; idCardTilt?: number; pageTransitionStyle?: string;
+  skillsWheelEnabled?: boolean; skillsWheelSpeed?: number; skillsWheelDirection?: string;
+  terminalEnabled?: boolean; marqueeEnabled?: boolean; marqueeSpeed?: number; magneticEnabled?: boolean; scrollProgressEnabled?: boolean;
   [key: string]: string | number | boolean | undefined;
 }
 
@@ -27,6 +30,7 @@ export interface Content {
     interests: string[];
   };
   contact: { heading: string; body: string };
+  now?: { heading: string; body: string };
   sectionsOrder: string[];
   hiddenSections: string[];
   [key: string]: unknown;

@@ -78,6 +78,11 @@ function normalizeContent(input: unknown): Record<string, any> {
   if (Array.isArray(content.about.interests) && content.about.interests.includes('Offline-first, accessible technology')) {
     content.about.interests = fresh.about.interests;
   }
+  content.now = { ...fresh.now, ...(content.now || {}) };
+  if (Array.isArray(content.sectionsOrder) && !content.sectionsOrder.includes('now')) {
+    const i = content.sectionsOrder.indexOf('about');
+    content.sectionsOrder.splice(i >= 0 ? i + 1 : content.sectionsOrder.length, 0, 'now');
+  }
   content.contact = { ...fresh.contact, ...(content.contact || {}) };
   if (content.contact.heading === 'Write to me') content.contact.heading = fresh.contact.heading;
   return content;

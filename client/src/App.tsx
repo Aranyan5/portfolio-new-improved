@@ -57,10 +57,18 @@ export default function App() {
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={location.pathname}
-          initial={animate ? { opacity: 0, x: 26 * direction } : false}
-          animate={{ opacity: 1, x: 0 }}
-          exit={animate ? { opacity: 0, x: -18 * direction } : undefined}
-          transition={{ duration, ease: [0.22, 1, 0.36, 1] }}
+          initial={animate ? (site.theme.pageTransitionStyle === 'fade'
+            ? { opacity: 0 }
+            : site.theme.pageTransitionStyle === 'slide'
+              ? { opacity: 0, x: 42 * direction }
+              : { opacity: 0, x: 26 * direction, clipPath: 'inset(0 0 100% 0)' }) : false}
+          animate={{ opacity: 1, x: 0, clipPath: 'inset(0 0 0% 0)' }}
+          exit={animate ? (site.theme.pageTransitionStyle === 'fade'
+            ? { opacity: 0 }
+            : site.theme.pageTransitionStyle === 'slide'
+              ? { opacity: 0, x: -32 * direction }
+              : { opacity: 0, x: -18 * direction, clipPath: 'inset(100% 0 0 0)' }) : undefined}
+          transition={{ duration, ease: site.theme.transitionStyle === 'linear' ? 'linear' : site.theme.transitionStyle === 'ease-in-out' ? 'easeInOut' : [0.22, 1, 0.36, 1] }}
         >
           <Routes location={location}>
             <Route path="/" element={<Home site={site} />} />

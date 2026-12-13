@@ -21,6 +21,9 @@ export const EDITORIAL_THEME = {
   heroSize: 125, buttonStyle: 'solid', buttonRadius: 10, borderWidth: 1,
   cursorSpeed: 1, cursorHoverScale: 1.55, heroAnimation: 'chars',
   imageBlendEnabled: true, imageBlendOpacity: 0.32, imageBlendPosition: 78, imageBlendSize: 62,
+  idCardEnabled: true, idCardTilt: 6, pageTransitionStyle: 'mask',
+  skillsWheelEnabled: true, skillsWheelSpeed: 1, skillsWheelDirection: 'clockwise',
+  terminalEnabled: true, marqueeEnabled: true, marqueeSpeed: 1, magneticEnabled: true, scrollProgressEnabled: true,
 } as const;
 
 /** Back-compat alias (seedData imports V3_THEME). */

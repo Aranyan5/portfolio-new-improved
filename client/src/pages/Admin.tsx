@@ -613,6 +613,9 @@ export default function Admin() {
             </div>
 
             <div className="card grid gap-5 p-6 sm:grid-cols-2">
+              <h2 className="font-heading font-semibold sm:col-span-2">Now section</h2>
+              <Field label="Heading"><TextInput value={content.now?.heading || ''} onChange={(e) => setContent({ ...content, now: { heading: e.target.value, body: content.now?.body || '' } })} /></Field>
+              <div className="sm:col-span-2"><Field label="Currently exploring…"><Area rows={3} value={content.now?.body || ''} onChange={(e) => setContent({ ...content, now: { heading: content.now?.heading || 'Currently exploring', body: e.target.value } })} /></Field></div>
               <h2 className="font-heading font-semibold sm:col-span-2">Contact section</h2>
               <Field label="Heading"><TextInput value={content.contact.heading} onChange={(e) => setContent({ ...content, contact: { ...content.contact, heading: e.target.value } })} /></Field>
               <Field label="Text"><TextInput value={content.contact.body} onChange={(e) => setContent({ ...content, contact: { ...content.contact, body: e.target.value } })} /></Field>
@@ -793,6 +796,23 @@ export default function Admin() {
                   <option value="slide-left">Slide from left</option><option value="zoom">Zoom</option>
                 </select>
               </Field>
+              <Field label="Page change animation">
+                <select className="input" value={String(theme.pageTransitionStyle || 'mask')} onChange={(e) => setThemeKey('pageTransitionStyle', e.target.value)}>
+                  <option value="mask">Mask reveal</option><option value="slide">Slide</option><option value="fade">Fade</option>
+                </select>
+              </Field>
+              <label className="flex items-center gap-3 text-sm font-medium">
+                <input type="checkbox" checked={Boolean(theme.skillsWheelEnabled ?? true)} onChange={(e) => setThemeKey('skillsWheelEnabled', e.target.checked)} className="h-5 w-5" style={{ accentColor: 'var(--accent)' }} />
+                Rotating skills wheel
+              </label>
+              <Field label={`Skills wheel speed: ${theme.skillsWheelSpeed ?? 1}`}>
+                <input type="range" min={0} max={3} step={0.1} value={Number(theme.skillsWheelSpeed ?? 1)} onChange={(e) => setThemeKey('skillsWheelSpeed', Number(e.target.value))} />
+              </Field>
+              <Field label="Skills wheel direction">
+                <select className="input" value={String(theme.skillsWheelDirection || 'clockwise')} onChange={(e) => setThemeKey('skillsWheelDirection', e.target.value)}>
+                  <option value="clockwise">Clockwise</option><option value="counterclockwise">Counter-clockwise</option>
+                </select>
+              </Field>
               <Field label="Transition style">
                 <select className="input" value={theme.transitionStyle} onChange={(e) => setThemeKey('transitionStyle', e.target.value)}>
                   <option value="ease-out">Ease out</option><option value="ease-in-out">Ease in-out</option><option value="linear">Linear</option>
@@ -839,7 +859,14 @@ export default function Admin() {
                   <input type="checkbox" checked={Boolean(theme.imageBlendEnabled ?? true)} onChange={(e) => setThemeKey('imageBlendEnabled', e.target.checked)} className="h-5 w-5" style={{ accentColor: 'var(--accent)' }} />
                   Blend profile image into hero background
                 </label>
+                <label className="mt-3 flex items-center gap-3 text-sm font-medium">
+                  <input type="checkbox" checked={Boolean(theme.idCardEnabled ?? true)} onChange={(e) => setThemeKey('idCardEnabled', e.target.checked)} className="h-5 w-5" style={{ accentColor: 'var(--accent)' }} />
+                  Show ID card in hero
+                </label>
                 <div className="mt-4 grid gap-5 sm:grid-cols-3">
+                  <Field label={`ID card tilt (°): ${theme.idCardTilt ?? 6}`}>
+                    <input type="range" min={0} max={16} step={1} value={Number(theme.idCardTilt ?? 6)} onChange={(e) => setThemeKey('idCardTilt', Number(e.target.value))} />
+                  </Field>
                   {([['imageBlendOpacity', 'Blend opacity', 0, 0.85, 0.01, 0.32], ['imageBlendPosition', 'Blend position (% across)', 0, 100, 1, 78], ['imageBlendSize', 'Blend size (% width)', 25, 110, 1, 62]] as const).map(([key, label, min, max, step, dflt]) => (
                     <Field key={key} label={`${label}: ${theme[key] ?? dflt}`}>
                       <input type="range" min={min} max={max} step={step} value={Number(theme[key] ?? dflt)} onChange={(e) => setThemeKey(key, Number(e.target.value))} />
@@ -851,13 +878,20 @@ export default function Admin() {
                 <p className="text-[13px] font-medium" style={{ color: 'var(--muted)' }}>Section effects</p>
                 <div className="mt-2 flex flex-wrap gap-x-6 gap-y-3">
                   {([['meshEnabled', 'Gradient mesh'], ['particlesEnabled', 'Particles'], ['shapesEnabled', 'Floating shapes'],
-                     ['tiltEnabled', '3D card tilt'], ['glowEnabled', 'Glow effects']] as const).map(([key, label]) => (
+                     ['tiltEnabled', '3D card tilt'], ['glowEnabled', 'Glow effects'], ['terminalEnabled', 'Terminal intro'],
+                     ['marqueeEnabled', 'Marquee strip'], ['magneticEnabled', 'Magnetic buttons'],
+                     ['scrollProgressEnabled', 'Scroll progress line']] as const).map(([key, label]) => (
                     <label key={key} className="flex items-center gap-2.5 text-sm font-medium">
                       <input type="checkbox" checked={Boolean(theme[key] ?? true)} onChange={(e) => setThemeKey(key, e.target.checked)}
                         className="h-5 w-5" style={{ accentColor: 'var(--accent)' }} />
                       {label}
                     </label>
                   ))}
+                </div>
+                <div className="mt-4 max-w-xs">
+                  <Field label={`Marquee speed: ${theme.marqueeSpeed ?? 1}`}>
+                    <input type="range" min={0.1} max={3} step={0.1} value={Number(theme.marqueeSpeed ?? 1)} onChange={(e) => setThemeKey('marqueeSpeed', Number(e.target.value))} />
+                  </Field>
                 </div>
                 <p className="mt-3 text-[13px]" style={{ color: 'var(--muted)' }}>Visitors with prefers-reduced-motion always get a still site, whatever these say.</p>
               </div>

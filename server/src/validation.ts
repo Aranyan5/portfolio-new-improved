@@ -117,15 +117,21 @@ export const themeSchema = z.object({
   heroAnimation: z.enum(['chars','words','fade','none']).optional(),
   imageBlendEnabled: z.boolean().optional(), imageBlendOpacity: z.number().min(0).max(0.85).optional(),
   imageBlendPosition: z.number().min(0).max(100).optional(), imageBlendSize: z.number().min(25).max(110).optional(),
+  idCardEnabled: z.boolean().optional(), idCardTilt: z.number().min(0).max(16).optional(),
+  pageTransitionStyle: z.enum(['fade','slide','mask']).optional(),
+  skillsWheelEnabled: z.boolean().optional(), skillsWheelSpeed: z.number().min(0).max(3).optional(),
+  skillsWheelDirection: z.enum(['clockwise','counterclockwise']).optional(),
+  terminalEnabled: z.boolean().optional(), marqueeEnabled: z.boolean().optional(), marqueeSpeed: z.number().min(0.1).max(3).optional(),
+  magneticEnabled: z.boolean().optional(), scrollProgressEnabled: z.boolean().optional(),
   particlesEnabled: z.boolean().optional(), meshEnabled: z.boolean().optional(),
   tiltEnabled: z.boolean().optional(), glowEnabled: z.boolean().optional(), shapesEnabled: z.boolean().optional(),
 }).passthrough().refine((d) => JSON.stringify(d).length < 200_000, 'Theme payload too large');
 
-export const SECTION_IDS = ['hero', 'about', 'skills', 'projects', 'experience', 'certifications', 'contact'] as const;
+export const SECTION_IDS = ['hero', 'about', 'now', 'skills', 'projects', 'experience', 'certifications', 'contact'] as const;
 export const contentSchema = z.object({
-  sectionsOrder: z.array(z.enum(SECTION_IDS)).max(7)
+  sectionsOrder: z.array(z.enum(SECTION_IDS)).max(8)
     .refine((a) => new Set(a).size === a.length, 'Duplicate section in order').optional(),
-  hiddenSections: z.array(z.enum(SECTION_IDS)).max(7).optional(),
+  hiddenSections: z.array(z.enum(SECTION_IDS)).max(8).optional(),
 }).passthrough().refine((d) => JSON.stringify(d).length < 200_000, 'Content payload too large');
 
 export const draftSchema = z.object({

@@ -18,6 +18,9 @@ export const fallbackTheme = {
   heroSize: 125, buttonStyle: 'solid', buttonRadius: 10, borderWidth: 1,
   cursorSpeed: 1, cursorHoverScale: 1.55, heroAnimation: 'chars',
   imageBlendEnabled: true, imageBlendOpacity: 0.32, imageBlendPosition: 78, imageBlendSize: 62,
+  idCardEnabled: true, idCardTilt: 6, pageTransitionStyle: 'mask',
+  skillsWheelEnabled: true, skillsWheelSpeed: 1, skillsWheelDirection: 'clockwise',
+  terminalEnabled: true, marqueeEnabled: true, marqueeSpeed: 1, magneticEnabled: true, scrollProgressEnabled: true,
 };
 
 export const fallbackContent = {
@@ -55,11 +58,15 @@ export const fallbackContent = {
       'Software Development',
     ],
   },
+  now: {
+    heading: 'Currently exploring',
+    body: 'Currently exploring practical AI/ML systems, big data pipelines with Apache Spark, and how data engineering and software development fit together — building small, real projects as I learn.',
+  },
   contact: {
     heading: 'Contact',
     body: 'I am open to internships, project work and conversations around data, AI/ML and software development. Send a note below — it is saved to my inbox and I reply myself.',
   },
-  sectionsOrder: ['hero', 'about', 'skills', 'projects', 'experience', 'certifications', 'contact'],
+  sectionsOrder: ['hero', 'about', 'now', 'skills', 'projects', 'experience', 'certifications', 'contact'],
   hiddenSections: [] as string[],
 };
 

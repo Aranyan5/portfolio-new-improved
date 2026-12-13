@@ -29,7 +29,7 @@ export default function ProjectDetail({ site }: { site: SiteData }) {
           <ArrowLeft size={16} /> All projects
         </Link>
         <Reveal theme={site.theme}>
-          <p className="eyebrow mt-10">{project.category} · case study</p>
+          <div className="dossier mt-10"><p className="eyebrow">{project.category} · case file</p>
           <h1 className="font-heading mt-4 max-w-3xl font-semibold leading-[1.05]" style={{ fontSize: 'clamp(2.4rem, 6vw, var(--heading-size, 48px))' }}>{project.title}</h1>
           <p className="font-heading mt-6 max-w-3xl text-[1.35rem] italic leading-snug" style={{ color: 'var(--muted)' }}>{project.summary}</p>
           <p className="tag mt-6">{project.tags.join('  ·  ')}</p>
@@ -40,7 +40,7 @@ export default function ProjectDetail({ site }: { site: SiteData }) {
             {project.liveUrl && (
               <a href={project.liveUrl} target="_blank" rel="noreferrer" className="btn-ghost inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium"><ExternalLink size={15} /> Live demo</a>
             )}
-          </div>
+          </div></div>
         </Reveal>
         {project.imageUrl && (
           <Reveal theme={site.theme} delay={0.1}>
@@ -48,7 +48,7 @@ export default function ProjectDetail({ site }: { site: SiteData }) {
           </Reveal>
         )}
         <Reveal theme={site.theme} delay={0.12}>
-          <article className="mt-12 max-w-3xl border-t pt-8" style={{ borderColor: 'var(--border)' }}>
+          <article className="mt-10 max-w-3xl border-t pt-8" style={{ borderColor: 'var(--border)' }}>
             <h2 className="font-heading text-[1.65rem] font-semibold">About this project</h2>
             <p className="mt-4 whitespace-pre-line" style={{ color: 'var(--muted)' }}>{project.description}</p>
           </article>

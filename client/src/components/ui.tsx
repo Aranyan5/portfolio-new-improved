@@ -89,7 +89,7 @@ export function Marquee({ items, theme }: { items: string[]; theme: Theme }) {
   const row = [...items, ...items];
   return (
     <div className="marquee" aria-hidden>
-      <div className="marquee-track">
+      <div className="marquee-track" style={{ animationDuration: `${34 / Math.max(theme.marqueeSpeed ?? 1, 0.1)}s` }}>
         {row.map((t, i) => <span key={`${t}-${i}`} className="marquee-item">{t} ✦</span>)}
       </div>
     </div>
@@ -100,7 +100,7 @@ export function Marquee({ items, theme }: { items: string[]; theme: Theme }) {
 export function Magnetic({ children, theme }: { children: ReactNode; theme?: Theme }) {
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
-  const enabled = !reduce && (theme ? theme.animationsEnabled : true);
+  const enabled = !reduce && (theme ? theme.animationsEnabled && (theme.magneticEnabled ?? true) : true);
   const onMove = (e: MouseEvent) => {
     if (!enabled || !ref.current || !pointerFine()) return;
     const r = ref.current.getBoundingClientRect();
@@ -309,7 +309,7 @@ export function SectionHeading({ eyebrow, title, theme }: { eyebrow: string; tit
 
 /** Thin reading-progress rule at the very top; honours admin + OS motion settings. */
 export function ScrollProgress({ theme }: { theme: Theme }) {
-  const enabled = useMotionEnabled(theme);
+  const enabled = useMotionEnabled(theme) && (theme.scrollProgressEnabled ?? true);
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 120, damping: 28, mass: 0.4 });
   if (!enabled) return null;

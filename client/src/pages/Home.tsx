@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type FormEvent, type ReactElement } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactElement } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import type { SiteData, Project } from '../lib/types';
 import { apiFetch, assetUrl } from '../lib/api';
-import { AmbientBackground, CharReveal, Container, CustomCursor, Magnetic, Reveal, ScrollProgress, SectionHeading, Tilt, useButtonRipple, useMotionEnabled } from '../components/ui';
+import { AmbientBackground, CharReveal, Container, CustomCursor, Magnetic, Marquee, Reveal, ScrollProgress, SectionHeading, Tilt, useButtonRipple, useMotionEnabled } from '../components/ui';
 
 const NAV = [
   ['About', '#about'], ['Skills', '#skills'], ['Projects', '#projects'],
@@ -18,7 +18,8 @@ export function ProjectCard({ project, theme, index }: { project: Project; theme
   return (
     <Reveal theme={theme} variant="card" delay={Math.min(index * 0.09, 0.36)} className="h-full">
       <Tilt theme={theme} className="h-full">
-        <article className="project-card flex flex-col p-7">
+        <article className="project-card case-file flex flex-col p-7">
+          <span aria-hidden className="case-tab">Case file · {String(index + 1).padStart(2, '0')}</span>
           <div className="flex items-start justify-between gap-4">
             <p className="eyebrow">{project.category}{project.featured ? ' · featured' : ''}</p>
           </div>
@@ -69,7 +70,9 @@ function Hero({ site, preview }: { site: SiteData; preview?: boolean }) {
           <img src={assetUrl('/profile.png')} alt="" />
         </div>
       )}
-      <Container className="relative z-10 pb-24 pt-40 lg:pt-52">
+      <Container className="relative z-10 pb-24 pt-36 lg:pt-44">
+        <div className="grid items-center gap-14 lg:grid-cols-[minmax(0,1fr)_auto]">
+        <div>
         <motion.p initial={animate ? { opacity: 0, y: 12 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
           className="eyebrow">
           {content.hero.eyebrow}
@@ -99,6 +102,26 @@ function Hero({ site, preview }: { site: SiteData; preview?: boolean }) {
           <a href={content.hero.github} target="_blank" rel="noreferrer" aria-label="Aranyan on GitHub" className="btn-ghost inline-flex p-3"><Github size={18} /></a>
           <a href={content.hero.linkedin} target="_blank" rel="noreferrer" aria-label="Aranyan on LinkedIn" className="btn-ghost inline-flex p-3"><Linkedin size={18} /></a>
         </motion.div>
+        </div>
+        {(theme.idCardEnabled ?? true) && (
+          <motion.div initial={animate ? { opacity: 0, y: 28, rotate: 4 } : false} animate={{ opacity: 1, y: 0, rotate: 0 }}
+            transition={{ duration: 0.8, delay: 0.35, ease: [0.22, 1, 0.36, 1] }} className="id-card-wrap mx-auto lg:mx-0">
+            <div className="id-card" style={{ '--id-tilt': `${theme.idCardTilt ?? 6}deg` } as CSSProperties}>
+              <div className="id-card-band">
+                <span>SRM · Tiruchirappalli</span><span aria-hidden className="id-chip" />
+              </div>
+              <img src={assetUrl('/profile.png')} alt="Aranyan T." className="id-card-photo" />
+              <p className="font-heading id-card-name">{content.hero.headline}</p>
+              <p className="id-card-role">B.Tech CSE — Big Data Analytics</p>
+              <p className="id-card-meta">SRM Institute of Science and Technology · Class of 2027</p>
+              <div className="id-card-foot">
+                <span aria-hidden className="id-barcode" />
+                <span>AI · ML · Big Data</span>
+              </div>
+            </div>
+          </motion.div>
+        )}
+        </div>
       </Container>
     </section>
   );
@@ -117,6 +140,7 @@ function About({ site }: { site: SiteData }) {
               style={{ borderColor: 'var(--accent)', color: 'var(--text)' }}>
               “Clean the data first. The model is the easy part.”
             </blockquote>
+            <TerminalIntro site={site} />
             <h3 className="eyebrow mt-12">What I keep coming back to</h3>
             <ol className="mt-3 max-w-xl">
               {content.about.interests.map((item) => (
@@ -145,8 +169,151 @@ function About({ site }: { site: SiteData }) {
   );
 }
 
+const WHEEL_ACCENTS = ['var(--accent)', 'var(--accent-2)', 'var(--accent-3)', 'var(--accent)'];
+
+function SkillsWheel({ categories, skills, theme }: {
+  categories: string[]; skills: SiteData['skills']; theme: SiteData['theme'];
+}) {
+  const reduce = useReducedMotion();
+  const [selected, setSelected] = useState(0);
+  const [angle, setAngle] = useState(0);
+  const state = useRef({ angle: 0, velocity: 0, dragging: false, paused: false, lastPointerAngle: 0, lastTime: 0 });
+  const wheelRef = useRef<HTMLDivElement>(null);
+  const dir = theme.skillsWheelDirection === 'counterclockwise' ? -1 : 1;
+  const speed = theme.skillsWheelSpeed ?? 1;
+
+  useEffect(() => {
+    if (reduce || !theme.animationsEnabled) return;
+    let raf = 0; let prev = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(50, now - prev); prev = now;
+      const s = state.current;
+      if (!s.dragging) {
+        if (Math.abs(s.velocity) > 0.002) { s.angle += s.velocity * dt; s.velocity *= Math.pow(0.0015, dt / 1000); }
+        else if (!s.paused) s.angle += dir * speed * 0.012 * dt;
+        setAngle(s.angle);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [reduce, theme.animationsEnabled, dir, speed]);
+
+  const pointerAngle = (e: React.PointerEvent) => {
+    const r = wheelRef.current?.getBoundingClientRect();
+    if (!r) return 0;
+    return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI;
+  };
+  const onDown = (e: React.PointerEvent) => {
+    state.current.dragging = true; state.current.velocity = 0;
+    state.current.lastPointerAngle = pointerAngle(e); state.current.lastTime = performance.now();
+    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+  };
+  const onMove = (e: React.PointerEvent) => {
+    const s = state.current;
+    if (!s.dragging) return;
+    const a = pointerAngle(e);
+    let delta = a - s.lastPointerAngle;
+    if (delta > 180) delta -= 360; if (delta < -180) delta += 360;
+    const now = performance.now();
+    s.velocity = delta / Math.max(1, now - s.lastTime);
+    s.angle += delta; s.lastPointerAngle = a; s.lastTime = now;
+    setAngle(s.angle);
+  };
+  const onUp = () => { state.current.dragging = false; };
+
+  const cat = categories[selected] || categories[0];
+  return (
+    <div className="mt-12 grid items-center gap-10 lg:grid-cols-[auto_minmax(0,1fr)]">
+      <div ref={wheelRef} className="skills-wheel mx-auto" role="group" aria-label="Skills wheel — drag to spin, select a category"
+        onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+        onMouseEnter={() => { state.current.paused = true; }} onMouseLeave={() => { state.current.paused = false; }}
+        onTouchStart={() => { state.current.paused = true; }} onTouchEnd={() => { state.current.paused = false; }}>
+        <div className="skills-wheel-ring" aria-hidden />
+        <div className="skills-wheel-hub" aria-hidden>
+          <span className="font-heading">A<span style={{ color: 'var(--accent)' }}>.</span></span>
+        </div>
+        {categories.map((category, i) => {
+          const a = (angle + i * (360 / categories.length) - 90) * Math.PI / 180;
+          const x = 50 + 41 * Math.cos(a); const y = 50 + 41 * Math.sin(a);
+          return (
+            <button key={category} type="button" aria-pressed={selected === i}
+              onClick={() => setSelected(i)}
+              className={`skills-wheel-node${selected === i ? ' is-selected' : ''}`}
+              style={{ left: `${x}%`, top: `${y}%`, '--node-accent': WHEEL_ACCENTS[i % 4] } as CSSProperties}>
+              {category}
+            </button>
+          );
+        })}
+      </div>
+      <div aria-live="polite">
+        <p className="eyebrow" style={{ color: WHEEL_ACCENTS[selected % 4] }}>Selected category</p>
+        <h3 className="font-heading mt-2 text-3xl font-semibold">{cat}</h3>
+        <ul className="mt-5 flex flex-wrap gap-2" aria-label={`${cat} skills`}>
+          {skills.filter((sk) => sk.category === cat).map((sk) => <li key={sk._id || sk.name} className="chip">{sk.name}</li>)}
+        </ul>
+        <div className="mt-7 flex flex-wrap gap-2" role="group" aria-label="Choose skill category">
+          {categories.map((category, i) => (
+            <button key={category} type="button" aria-pressed={selected === i} onClick={() => setSelected(i)}
+              className={selected === i ? 'btn-primary px-4 py-2 text-[13px]' : 'btn-ghost px-4 py-2 text-[13px] font-medium'}>{category}</button>
+          ))}
+        </div>
+        <p className="mt-4 text-sm" style={{ color: 'var(--muted)' }}>Drag the wheel to spin it — it pauses while you hover or touch it.</p>
+      </div>
+    </div>
+  );
+}
+
+function TerminalIntro({ site }: { site: SiteData }) {
+  const { theme } = site;
+  const reduce = useReducedMotion();
+  const lines = [
+    '$ whoami',
+    'Aranyan T. — B.Tech CSE (Big Data Analytics), SRM Trichy \'27',
+    '$ skills --top',
+    'Python · SQL · Machine Learning · Apache Spark · FastAPI',
+    '$ interests',
+    'AI/ML · Big Data · Data Engineering · Software Development',
+  ];
+  const full = lines.join('\n');
+  const [chars, setChars] = useState(reduce || !theme.animationsEnabled ? full.length : 0);
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    if (reduce || !theme.animationsEnabled || paused) return;
+    const id = setInterval(() => setChars((c) => (c >= full.length ? c : c + 2)), 24);
+    return () => clearInterval(id);
+  }, [reduce, theme.animationsEnabled, paused, full.length]);
+  if (!(theme.terminalEnabled ?? true)) return null;
+  return (
+    <div className="terminal mt-10" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+      <div className="terminal-bar" aria-hidden><span /><span /><span /><em>aranyan@portfolio</em></div>
+      <pre aria-label={full}>{full.slice(0, chars)}<span aria-hidden className="terminal-caret">▌</span></pre>
+    </div>
+  );
+}
+
+function NowSection({ site }: { site: SiteData }) {
+  const { content, theme } = site;
+  const now = content.now || { heading: 'Currently exploring', body: '' };
+  return (
+    <section id="now" style={{ paddingBlock: 'calc(var(--section-spacing) * 0.55)' }}>
+      <Container>
+        <Reveal theme={theme}>
+          <div className="now-card card p-8 sm:p-10">
+            <p className="eyebrow">Now</p>
+            <h2 className="font-heading mt-2 text-3xl font-semibold">{now.heading}</h2>
+            <p className="mt-4 max-w-3xl text-[1.05rem] leading-[1.8]" style={{ color: 'var(--muted)' }}>{now.body}</p>
+          </div>
+        </Reveal>
+      </Container>
+    </section>
+  );
+}
+
 function Skills({ site }: { site: SiteData }) {
   const { skills, theme } = site;
+  const reduce = useReducedMotion();
+  const showWheel = (theme.skillsWheelEnabled ?? true) && !reduce;
   const categories = useMemo(() => [...new Set(skills.map((sk) => sk.category))], [skills]);
   return (
     <section id="skills" style={{ paddingBlock: 'var(--section-spacing)' }}>
@@ -154,6 +321,8 @@ function Skills({ site }: { site: SiteData }) {
         <SectionHeading eyebrow="Skills" title="What I work with" theme={theme} />
         {skills.length === 0 ? (
           <p className="mt-8 border p-8 text-center" style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}>Skills will appear here soon.</p>
+        ) : showWheel ? (
+          <SkillsWheel categories={categories} skills={skills} theme={theme} />
         ) : (
           <div className="mt-12 grid gap-6 sm:grid-cols-2">
             {categories.map((category, i) => (
@@ -239,6 +408,21 @@ function Experience({ site }: { site: SiteData }) {
     <section id="experience" style={{ paddingBlock: 'var(--section-spacing)' }}>
       <Container>
         <SectionHeading eyebrow="Leadership" title="Leadership & event organisation" theme={theme} />
+        <div className="journey mt-10" tabIndex={0} role="region" aria-label="Journey timeline — scroll horizontally"
+          onPointerDown={(e) => { const el = e.currentTarget; el.dataset.dragX = String(e.clientX); el.dataset.scrollL = String(el.scrollLeft); }}
+          onPointerMove={(e) => { const el = e.currentTarget; if (el.dataset.dragX) el.scrollLeft = Number(el.dataset.scrollL) - (e.clientX - Number(el.dataset.dragX)); }}
+          onPointerUp={(e) => { delete e.currentTarget.dataset.dragX; }} onPointerLeave={(e) => { delete e.currentTarget.dataset.dragX; }}>
+          <ol className="journey-track">
+            {experience.map((e, i) => (
+              <li key={e._id || `${e.role}-${i}`} className="journey-stop">
+                <span aria-hidden className="journey-dot" style={{ background: WHEEL_ACCENTS[i % 4] }} />
+                <p className="eyebrow">{e.period || e.type}</p>
+                <h3 className="font-heading mt-2 text-lg font-semibold leading-snug">{e.role}</h3>
+                <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>{e.organisation}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
         {leadership.length ? renderList(leadership) : <p className="mt-8" style={{ color: 'var(--muted)' }}>Leadership experience will appear here soon.</p>}
         {rest.length > 0 && (
           <div className="mt-20">
@@ -270,7 +454,7 @@ function Certifications({ site }: { site: SiteData }) {
           <div className="mt-10 grid gap-5 sm:grid-cols-2">
             {certificates.map((c, i) => (
               <Reveal key={c._id || c.title} theme={theme} delay={Math.min(i * 0.04, 0.24)}>
-                <article className="project-card p-6">
+                <article className="project-card cert-polaroid p-6">
                   <Award size={20} style={{ color: 'var(--accent-2)' }} aria-hidden />
                   <h3 className="font-heading mt-4 text-[1.35rem] font-semibold leading-snug">{c.title}</h3>
                   <p className="mt-1" style={{ color: 'var(--muted)' }}>{c.issuer}{c.year ? ` · ${c.year}` : ''}</p>
@@ -368,7 +552,8 @@ function Contact({ site, preview }: { site: SiteData; preview?: boolean }) {
         </div>
         <Reveal theme={theme} delay={0.12}>
           <div className="contact-glow">
-          <form onSubmit={submit} className="card relative p-7 sm:p-9" aria-label="Contact form">
+          <form onSubmit={submit} className="card contact-ticket relative p-7 sm:p-9" aria-label="Contact form">
+            <div aria-hidden className="ticket-head"><span>Boarding pass · Contact</span><span>SRM → Your inbox</span></div>
             <div className="grid gap-5 sm:grid-cols-2">
               <label className="block text-sm font-medium">Your name
                 <input name="name" required minLength={2} maxLength={120} className="input mt-2" placeholder="Jane Recruiter" autoComplete="name" />
@@ -408,6 +593,7 @@ function Contact({ site, preview }: { site: SiteData; preview?: boolean }) {
 const SECTION_RENDERERS: Record<string, (site: SiteData, preview?: boolean) => ReactElement> = {
   hero: (site, preview) => <Hero site={site} preview={preview} />,
   about: (site) => <About site={site} />,
+  now: (site) => <NowSection site={site} />,
   skills: (site) => <Skills site={site} />,
   projects: (site) => <Projects site={site} />,
   experience: (site) => <Experience site={site} />,
@@ -421,7 +607,14 @@ export function SiteView({ site, preview }: { site: SiteData; preview?: boolean 
   return (
     <>
       {order.filter((s) => SECTION_RENDERERS[s] && !hidden.has(s)).map((s) => (
-        <div key={s}>{SECTION_RENDERERS[s](site, preview)}</div>
+        <div key={s}>
+          {SECTION_RENDERERS[s](site, preview)}
+          {s === 'hero' && (site.theme.marqueeEnabled ?? true) && (
+            <div className="marquee-strip" aria-hidden>
+              <Marquee theme={site.theme} items={['Python', 'Apache Spark', 'Machine Learning', 'FastAPI', 'SQL', 'MongoDB', 'XGBoost', 'Big Data']} />
+            </div>
+          )}
+        </div>
       ))}
     </>
   );
