@@ -1,24 +1,23 @@
 /**
- * Vibrant coastal-dusk design tokens — single source for server defaults.
- * Deep ink-teal base with luminous teal, periwinkle and sand accents
- * (vibrant-ized from the earlier muted coastal palette). Text/muted/accent
- * colours meet WCAG AA on the background and card surfaces.
+ * V3 charcoal design tokens — premium minimal cinematic graphite palette.
+ * Restrained silver/bronze accents; text colours meet WCAG AA on bg/card.
  */
 export const V3_THEME = {
-  designVersion: 4,
+  designVersion: 5,
   fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif",
-  headingFont: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif",
-  baseFontSize: 16, headingSize: 52, fontWeight: 400, lineHeight: 1.65, letterSpacing: -0.2,
-  bg: '#081114', bgSecondary: '#0C1A1E', accent: '#2DD4BF', accent2: '#8B9DFF', accent3: '#EFC27F',
-  text: '#F2F0E9', muted: '#B7C4C0', card: '#122227', border: 'rgba(45,212,191,0.32)',
-  gradientFrom: '#2DD4BF', gradientTo: '#8B9DFF', gradientAngle: 92,
-  sectionSpacing: 112, containerWidth: 1200, cardRadius: 18, gridColumns: 2,
-  glassOpacity: 0.55, blurIntensity: 14, glowIntensity: 0.75, particleDensity: 1.2,
+  headingFont: "'Space Grotesk', 'Inter', system-ui, sans-serif",
+  baseFontSize: 16, headingSize: 52, fontWeight: 400, headingFontWeight: 600, lineHeight: 1.65, letterSpacing: -0.2,
+  bg: '#0B0D10', bgSecondary: '#12151A', accent: '#C7CBD1', accent2: '#B08D57', accent3: '#8A8F98',
+  text: '#F4F4F5', muted: '#A1A1AA', card: '#191D23', border: '#292D34',
+  gradientFrom: '#2A2E35', gradientTo: '#171A1F', gradientAngle: 135,
+  sectionSpacing: 112, containerWidth: 1200, cardRadius: 16, gridColumns: 2,
+  glassOpacity: 0.9, blurIntensity: 8, glowIntensity: 0.08, particleDensity: 0.35, shadowIntensity: 0.35,
   transitionSpeed: 350,
   animationsEnabled: true, animationSpeed: 1, animationDuration: 0.6,
   animationPreset: 'cinematic', transitionStyle: 'ease-out',
   scrollAnimation: 'fade-up', hoverAnimation: 'lift',
-  particlesEnabled: true, meshEnabled: true, tiltEnabled: true, glowEnabled: true, shapesEnabled: true,
+  particlesEnabled: false, meshEnabled: true, tiltEnabled: false, glowEnabled: false, shapesEnabled: false,
+  cursorEnabled: true, cursorSize: 36, cursorStyle: 'ring',
 } as const;
 
 /** Untouched V3 (electric violet/cyan) defaults, for upgrade detection. */
@@ -41,19 +40,35 @@ const PALETTE_KEYS = [
  *   coastal values; any colour the admin actually chose is preserved.
  * - Current themes only gain missing fields.
  */
+const V4_DEFAULTS: Record<string, unknown> = {
+  fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif",
+  headingFont: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif",
+  bg: '#081114', bgSecondary: '#0C1A1E', accent: '#2DD4BF', accent2: '#8B9DFF', accent3: '#EFC27F',
+  text: '#F2F0E9', muted: '#B7C4C0', card: '#122227', border: 'rgba(45,212,191,0.32)',
+  gradientFrom: '#2DD4BF', gradientTo: '#8B9DFF', cardRadius: 18,
+  glassOpacity: 0.55, blurIntensity: 14, glowIntensity: 0.75, particleDensity: 1.2,
+  particlesEnabled: true, tiltEnabled: true, glowEnabled: true, shapesEnabled: true,
+};
+
 export function normalizeTheme(input: unknown): Record<string, unknown> {
   const theme = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
   const version = Number(theme.designVersion) || 0;
-  if (version >= 4) return { ...V3_THEME, ...theme };
-  if (version === 3) {
-    const upgraded: Record<string, unknown> = { ...V3_THEME, ...theme, designVersion: 4 };
-    for (const [key, oldDefault] of Object.entries(V3_DEFAULTS)) {
+  if (version >= 5) return { ...V3_THEME, ...theme };
+  const upgraded: Record<string, unknown> = { ...V3_THEME, ...theme, designVersion: 5 };
+  // Fields still at untouched old defaults adopt charcoal V3; admin-chosen
+  // values are preserved. Pre-V3 themes adopt the full palette.
+  if (version === 3 || version === 4) {
+    const defaults = version === 4 ? V4_DEFAULTS : V3_DEFAULTS;
+    for (const [key, oldDefault] of Object.entries(defaults)) {
       if (theme[key] === oldDefault) upgraded[key] = V3_THEME[key as keyof typeof V3_THEME];
     }
-    if (theme.accent3 === undefined) upgraded.accent3 = V3_THEME.accent3;
-    return upgraded;
+    if (version === 4 && theme.headingFont === V4_DEFAULTS.headingFont) upgraded.headingFont = V3_THEME.headingFont;
+  } else {
+    for (const key of PALETTE_KEYS) upgraded[key] = V3_THEME[key];
+    upgraded.particlesEnabled = V3_THEME.particlesEnabled;
+    upgraded.tiltEnabled = V3_THEME.tiltEnabled;
+    upgraded.glowEnabled = V3_THEME.glowEnabled;
+    upgraded.shapesEnabled = V3_THEME.shapesEnabled;
   }
-  const upgraded: Record<string, unknown> = { ...V3_THEME, ...theme, designVersion: 4 };
-  for (const key of PALETTE_KEYS) upgraded[key] = V3_THEME[key];
   return upgraded;
 }

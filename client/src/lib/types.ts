@@ -8,6 +8,7 @@ export interface Theme {
   designVersion?: number; gradientAngle?: number; glassOpacity?: number; blurIntensity?: number;
   glowIntensity?: number; particleDensity?: number; transitionSpeed?: number; animationPreset?: string;
   particlesEnabled?: boolean; meshEnabled?: boolean; tiltEnabled?: boolean; glowEnabled?: boolean; shapesEnabled?: boolean;
+  headingFontWeight?: number; shadowIntensity?: number; cursorEnabled?: boolean; cursorSize?: number; cursorStyle?: string;
   [key: string]: string | number | boolean | undefined;
 }
 

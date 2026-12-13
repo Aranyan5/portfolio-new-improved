@@ -49,6 +49,40 @@ async function snapshot(label: string) {
   });
 }
 
+
+/**
+ * Safe V3 content migration: only exact untouched old defaults are replaced
+ * with the new charcoal-era copy; anything the admin edited is preserved.
+ * The profile photo is never served publicly in V3.
+ */
+const OLD_CONTENT_DEFAULTS: Record<string, unknown> = {
+  subheadline: 'I work with data, and I build the software around it.',
+};
+function normalizeContent(input: unknown): Record<string, any> {
+  const content = structuredClone((input && typeof input === 'object' ? input : {}) as Record<string, any>);
+  const fresh = defaultContent as Record<string, any>;
+  content.hero = { ...fresh.hero, ...(content.hero || {}) };
+  if (content.hero.subheadline === OLD_CONTENT_DEFAULTS.subheadline) content.hero.subheadline = fresh.hero.subheadline;
+  if (typeof content.hero.intro === 'string' && content.hero.intro.startsWith('I study Computer Science and Engineering, specialising in Big Data Analytics, at SRM in Tiruchirappalli. Most of my time goes')) {
+    content.hero.intro = fresh.hero.intro;
+  }
+  content.hero.photoUrl = '';
+  content.about = { ...fresh.about, ...(content.about || {}) };
+  if (typeof content.about.body === 'string' && content.about.body.includes('CGPA 8.16/10')) content.about.body = fresh.about.body;
+  const edu = { ...fresh.about.education, ...(content.about.education || {}) };
+  if (edu.period === '2023 – 2027' && edu.detail === 'CGPA: 8.16/10') {
+    edu.period = fresh.about.education.period;
+    edu.detail = '';
+  }
+  content.about.education = edu;
+  if (Array.isArray(content.about.interests) && content.about.interests.includes('Offline-first, accessible technology')) {
+    content.about.interests = fresh.about.interests;
+  }
+  content.contact = { ...fresh.contact, ...(content.contact || {}) };
+  if (content.contact.heading === 'Write to me') content.contact.heading = fresh.contact.heading;
+  return content;
+}
+
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
@@ -77,7 +111,7 @@ export function createApp() {
       Experience.find().sort({ order: 1 }).lean(),
       Certificate.find().sort({ order: 1 }).lean(),
     ]);
-    res.json({ content: content.published, theme: normalizeTheme(theme.published), projects, skills, experience, certificates });
+    res.json({ content: normalizeContent(content.published), theme: normalizeTheme(theme.published), projects, skills, experience, certificates });
   }));
 
   app.get('/api/public/projects/:slug', wrap(async (req, res) => {
@@ -182,7 +216,7 @@ export function createApp() {
       PublishedVersion.find().sort({ createdAt: -1 }).limit(10).select('label createdAt').lean(),
     ]);
     res.json({
-      draftContent: content.draft, publishedContent: content.published,
+      draftContent: normalizeContent(content.draft), publishedContent: normalizeContent(content.published),
       draftTheme: normalizeTheme(theme.draft), publishedTheme: normalizeTheme(theme.published),
       projects, skills, experience, certificates, unread, versions,
     });

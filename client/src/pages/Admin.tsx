@@ -5,7 +5,7 @@ import {
   Monitor, Palette, Plus, Redo2, RotateCcw, Save, Send, Settings, Smartphone, Tablet, Trash2, Undo2, Upload, FileText, Layers, History,
 } from 'lucide-react';
 import type { Certificate, ContactMessage, Content, Experience, Project, Skill, Theme } from '../lib/types';
-import { apiFetch, assetUrl, uploadFile } from '../lib/api';
+import { apiFetch, uploadFile } from '../lib/api';
 import { themeVars } from '../components/ui';
 import { SiteView } from './Home';
 import { ANIMATION_PRESETS, DESIGN_PRESETS } from '../lib/presets';
@@ -159,7 +159,7 @@ function SetupForm({ adminEmail, onDone, onAlreadyExists }: {
   return (
     <main className="relative grid min-h-screen place-items-center overflow-hidden px-5">
       <form onSubmit={submit} className="relative w-full max-w-md border p-8 sm:p-10" style={{ borderColor: 'var(--border)', background: 'var(--bg-2)' }} aria-label="Set up your admin portal">
-        <p className="eyebrow">Private · /control-center</p>
+        <p className="eyebrow">Private · /admin</p>
         <h1 className="font-heading mt-3 text-3xl font-bold">Set up your admin portal</h1>
         <p className="mt-2 text-sm" style={{ color: 'var(--muted)' }}>
           First run: create your admin password. This works only once — afterwards this page becomes the normal sign-in.
@@ -201,6 +201,7 @@ export default function Admin() {
   const [previewMode, setPreviewMode] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
   const [historyTick, setHistoryTick] = useState(0);
   const [confirm, setConfirm] = useState<null | 'publish' | 'restore'>(null);
+  const [dragSection, setDragSection] = useState<string | null>(null);
 
   const notify = (text: string) => setNotice({ kind: 'ok', text });
   const fail = (err: unknown) => setNotice({ kind: 'error', text: err instanceof Error ? err.message : 'Something went wrong' });
@@ -398,7 +399,7 @@ export default function Admin() {
     return (
       <main className="relative grid min-h-screen place-items-center overflow-hidden px-5">
         <form onSubmit={login} className="relative w-full max-w-md border p-8 sm:p-10" style={{ borderColor: 'var(--border)', background: 'var(--bg-2)' }} aria-label="Admin login">
-          <p className="eyebrow">Private · /control-center</p>
+          <p className="eyebrow">Private · /admin</p>
           <h1 className="font-heading mt-3 text-3xl font-bold">Admin login</h1>
           <p className="mt-2 text-sm" style={{ color: 'var(--muted)' }}>No public registration. Sign in with your Admin ID and password.</p>
           <div className="mt-7 space-y-4">
@@ -427,7 +428,7 @@ export default function Admin() {
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[250px_1fr]">
       <aside className="border-b p-5 lg:sticky lg:top-0 lg:h-screen lg:border-b-0 lg:border-r" style={{ borderColor: 'var(--border)', background: 'var(--bg-2)' }}>
-        <p className="font-heading text-xl font-semibold">Aranyan <span className="italic" style={{ color: 'var(--sand)' }}>T.</span> <span className="ml-1 text-xs italic" style={{ color: 'var(--muted)' }}>control center</span></p>
+        <p className="font-heading text-xl font-semibold">Aranyan <span className="italic" style={{ color: 'var(--sand)' }}>T.</span> <span className="ml-1 text-xs italic" style={{ color: 'var(--muted)' }}>admin</span></p>
         <p className="mt-1 truncate text-xs" style={{ color: 'var(--muted)' }}>{email}</p>
         <nav className="mt-6 flex gap-1.5 overflow-x-auto lg:flex-col" aria-label="Admin sections">
           {TABS.map((t) => (
@@ -564,7 +565,7 @@ export default function Admin() {
             <div className="card grid gap-5 p-6 sm:grid-cols-2">
               <h2 className="font-heading font-semibold sm:col-span-2">Hero</h2>
               <Field label="Eyebrow"><TextInput value={content.hero.eyebrow} onChange={(e) => setHero({ eyebrow: e.target.value })} /></Field>
-              <Field label="Headline (your name)"><TextInput value={content.hero.headline} onChange={(e) => setHero({ headline: e.target.value })} /></Field>
+              <Field label="Headline (name shown in hero)"><TextInput value={content.hero.headline} onChange={(e) => setHero({ headline: e.target.value })} /></Field>
               <div className="sm:col-span-2"><Field label="Sub-headline"><TextInput value={content.hero.subheadline} onChange={(e) => setHero({ subheadline: e.target.value })} /></Field></div>
               <div className="sm:col-span-2"><Field label="Introduction"><Area rows={4} value={content.hero.intro} onChange={(e) => setHero({ intro: e.target.value })} /></Field></div>
               <Field label="Location"><TextInput value={content.hero.location} onChange={(e) => setHero({ location: e.target.value })} /></Field>
@@ -572,14 +573,7 @@ export default function Admin() {
               <Field label="GitHub URL"><TextInput value={content.hero.github} onChange={(e) => setHero({ github: e.target.value })} /></Field>
               <Field label="LinkedIn URL"><TextInput value={content.hero.linkedin} onChange={(e) => setHero({ linkedin: e.target.value })} /></Field>
               <div className="sm:col-span-2">
-                <Field label="Profile photo URL"><TextInput value={content.hero.photoUrl} onChange={(e) => setHero({ photoUrl: e.target.value })} /></Field>
-                <div className="mt-3 flex items-center gap-4">
-                  <img src={assetUrl(content.hero.photoUrl)} alt="Current profile" className="h-16 w-16 rounded-2xl object-cover object-top" />
-                  <UploadButton label="Upload new photo" accept="image/png,image/jpeg,image/webp" onDone={(url) => { setHero({ photoUrl: url }); notify('Photo uploaded — save draft, then publish.'); }} onError={(m) => setNotice({ kind: 'error', text: m })} />
-                </div>
-              </div>
-              <div className="sm:col-span-2">
-                <h3 className="text-sm font-semibold">Résumé downloads</h3>
+                <h3 className="text-sm font-semibold">Résumé downloads (shown near contact/footer; first is the main “Download Resume PDF” button)</h3>
                 <div className="mt-3 space-y-3">
                   {content.hero.resumes.map((r, i) => (
                     <div key={i} className="flex flex-wrap items-end gap-3">
@@ -678,7 +672,7 @@ export default function Admin() {
             </div>
             <div className="card p-6">
               <h2 className="font-heading flex items-center gap-2 font-semibold"><Layers size={17} style={{ color: 'var(--accent-2)' }} /> Layers — sections</h2>
-              <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>Reorder or hide sections; the published order is what visitors see.</p>
+              <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>Drag rows to reorder (or use arrows), or hide sections; the published order is what visitors see.</p>
               <ul className="mt-4 space-y-2">
                 {content.sectionsOrder.map((sec, i) => {
                   const hidden = content.hiddenSections.includes(sec);
@@ -689,7 +683,19 @@ export default function Admin() {
                     setContent({ ...content, sectionsOrder: order });
                   };
                   return (
-                    <li key={sec} className="flex items-center gap-3 rounded-xl border px-4 py-3" style={{ borderColor: 'var(--border)', opacity: hidden ? 0.55 : 1 }}>
+                    <li key={sec} draggable
+                      onDragStart={() => setDragSection(sec)}
+                      onDragEnd={() => setDragSection(null)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        if (!dragSection || dragSection === sec) return;
+                        const order = content.sectionsOrder.filter((x) => x !== dragSection);
+                        order.splice(order.indexOf(sec), 0, dragSection);
+                        setContent({ ...content, sectionsOrder: order });
+                        setDragSection(null);
+                      }}
+                      className="flex cursor-grab items-center gap-3 rounded-xl border px-4 py-3 active:cursor-grabbing" style={{ borderColor: 'var(--border)', opacity: hidden ? 0.55 : 1 }}>
                       <span className="font-heading font-semibold" style={{ color: 'var(--accent-2)' }}>{String(i + 1).padStart(2, '0')}</span>
                       <span className="font-medium capitalize">{sec}</span>
                       {hidden && <span className="tag">hidden</span>}
@@ -711,7 +717,10 @@ export default function Admin() {
               <Field label="Font family">
                 <select className="input" value={theme.fontFamily} onChange={(e) => setThemeKey('fontFamily', e.target.value)}>
                   <option value="'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif">Inter (body, default)</option>
-                  <option value="'Fraunces', Georgia, 'Times New Roman', serif">Fraunces (serif)</option>
+                  <option value="'DM Sans', 'Inter', system-ui, sans-serif">DM Sans</option>
+                  <option value="'Manrope', 'Inter', system-ui, sans-serif">Manrope</option>
+                  <option value="'Space Grotesk', 'Inter', system-ui, sans-serif">Space Grotesk</option>
+                  <option value="'Fraunces', Georgia, 'Times New Roman', serif">Fraunces (serif accent)</option>
                   <option value="Georgia, 'Times New Roman', serif">Georgia (serif)</option>
                   <option value="'Times New Roman', Times, serif">Times New Roman</option>
                   <option value="system-ui, sans-serif">System UI</option>
@@ -719,22 +728,25 @@ export default function Admin() {
               </Field>
               <Field label="Heading font">
                 <select className="input" value={theme.headingFont} onChange={(e) => setThemeKey('headingFont', e.target.value)}>
-                  <option value="'Fraunces', Georgia, 'Times New Roman', serif">Fraunces (serif display)</option>
-                  <option value="'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif">Inter (default)</option>
+                  <option value="'Space Grotesk', 'Inter', system-ui, sans-serif">Space Grotesk (default)</option>
+                  <option value="'Sora', 'Inter', system-ui, sans-serif">Sora</option>
+                  <option value="'Manrope', 'Inter', system-ui, sans-serif">Manrope</option>
+                  <option value="'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif">Inter</option>
+                  <option value="'Fraunces', Georgia, 'Times New Roman', serif">Fraunces (serif accent)</option>
                   <option value="Georgia, 'Times New Roman', serif">Georgia (serif)</option>
                   <option value="'Times New Roman', Times, serif">Times New Roman</option>
                 </select>
               </Field>
-              {([['baseFontSize', 'Body font size (px)', 14, 21, 1], ['headingSize', 'Heading size (px)', 32, 72, 2], ['fontWeight', 'Font weight', 300, 700, 100],
+              {([['baseFontSize', 'Body font size (px)', 14, 21, 1], ['headingSize', 'Heading size (px)', 32, 72, 2], ['fontWeight', 'Body font weight', 300, 700, 100], ['headingFontWeight', 'Heading font weight', 400, 800, 100],
                  ['lineHeight', 'Line height', 1.2, 2, 0.05], ['letterSpacing', 'Letter spacing (px)', -1, 2, 0.1]] as const).map(([key, label, min, max, step]) => (
                 <Field key={key} label={`${label}: ${theme[key]}`}>
-                  <input type="range" min={min} max={max} step={step} value={Number(theme[key] ?? (key === 'headingSize' ? 48 : 0))} onChange={(e) => setThemeKey(key, Number(e.target.value))} />
+                  <input type="range" min={min} max={max} step={step} value={Number(theme[key] ?? (key === 'headingSize' ? 52 : key === 'headingFontWeight' ? 600 : 0))} onChange={(e) => setThemeKey(key, Number(e.target.value))} />
                 </Field>
               ))}
             </div>
             <div className="card grid gap-5 p-6 sm:grid-cols-2 xl:grid-cols-4">
               <h2 className="font-heading font-semibold sm:col-span-2 xl:col-span-4">Colours</h2>
-              {([['bg', 'Background'], ['bgSecondary', 'Secondary background'], ['accent', 'Primary accent'], ['accent2', 'Secondary accent'], ['accent3', 'Sand accent'],
+              {([['bg', 'Background'], ['bgSecondary', 'Secondary background'], ['accent', 'Silver accent'], ['accent2', 'Bronze accent'], ['accent3', 'Muted accent'],
                  ['text', 'Text'], ['muted', 'Muted text'], ['card', 'Card background'], ['gradientFrom', 'Gradient from'], ['gradientTo', 'Gradient to']] as const).map(([key, label]) => (
                 <Field key={key} label={`${label} (${theme[key]})`}>
                   <input type="color" className="input" value={String(theme[key]).startsWith('#') ? String(theme[key]) : '#1C262A'} onChange={(e) => setThemeKey(key, e.target.value)} />
@@ -750,10 +762,10 @@ export default function Admin() {
                   <input type="range" min={min} max={max} step={step} value={Number(theme[key])} onChange={(e) => setThemeKey(key, Number(e.target.value))} />
                 </Field>
               ))}
-              <h2 className="font-heading font-semibold sm:col-span-2 xl:col-span-4">Glass, glow & gradient</h2>
+              <h2 className="font-heading font-semibold sm:col-span-2 xl:col-span-4">Surfaces, shadow & gradient</h2>
               {([['glassOpacity', 'Glass opacity', 0, 1, 0.05], ['blurIntensity', 'Backdrop blur (px)', 0, 32, 1],
                  ['glowIntensity', 'Glow intensity', 0, 1, 0.05], ['gradientAngle', 'Gradient angle (°)', 0, 360, 5],
-                 ['transitionSpeed', 'Transition speed (ms)', 0, 900, 25], ['particleDensity', 'Particle density', 0, 2, 0.1]] as const).map(([key, label, min, max, step]) => (
+                 ['transitionSpeed', 'Transition speed (ms)', 0, 900, 25], ['particleDensity', 'Particle density', 0, 2, 0.1], ['shadowIntensity', 'Shadow intensity', 0, 1, 0.05]] as const).map(([key, label, min, max, step]) => (
                 <Field key={key} label={`${label}: ${theme[key] ?? '—'}`}>
                   <input type="range" min={min} max={max} step={step} value={Number(theme[key] ?? min)} onChange={(e) => setThemeKey(key, Number(e.target.value))} />
                 </Field>
@@ -793,11 +805,23 @@ export default function Admin() {
                   <option value="playful">Playful</option><option value="minimal">Minimal</option>
                 </select>
               </Field>
+              <label className="flex items-center gap-3 text-sm font-medium">
+                <input type="checkbox" checked={Boolean(theme.cursorEnabled ?? true)} onChange={(e) => setThemeKey('cursorEnabled', e.target.checked)} className="h-5 w-5" style={{ accentColor: 'var(--accent)' }} />
+                Enable custom cursor
+              </label>
+              <Field label={`Cursor ring size (px): ${theme.cursorSize ?? 36}`}>
+                <input type="range" min={16} max={72} step={2} value={Number(theme.cursorSize ?? 36)} onChange={(e) => setThemeKey('cursorSize', Number(e.target.value))} />
+              </Field>
+              <Field label="Cursor style">
+                <select className="input" value={String(theme.cursorStyle || 'ring')} onChange={(e) => setThemeKey('cursorStyle', e.target.value)}>
+                  <option value="ring">Ring + dot</option><option value="dot">Dot only</option><option value="ring-dot">Ring + dot (alt)</option>
+                </select>
+              </Field>
               <div className="sm:col-span-2 xl:col-span-3">
                 <p className="text-[13px] font-medium" style={{ color: 'var(--muted)' }}>Section effects</p>
                 <div className="mt-2 flex flex-wrap gap-x-6 gap-y-3">
                   {([['meshEnabled', 'Gradient mesh'], ['particlesEnabled', 'Particles'], ['shapesEnabled', 'Floating shapes'],
-                     ['tiltEnabled', '3D card tilt'], ['glowEnabled', 'Contact glow']] as const).map(([key, label]) => (
+                     ['tiltEnabled', '3D card tilt'], ['glowEnabled', 'Glow effects']] as const).map(([key, label]) => (
                     <label key={key} className="flex items-center gap-2.5 text-sm font-medium">
                       <input type="checkbox" checked={Boolean(theme[key] ?? true)} onChange={(e) => setThemeKey(key, e.target.checked)}
                         className="h-5 w-5" style={{ accentColor: 'var(--accent)' }} />
@@ -844,7 +868,7 @@ export default function Admin() {
         {tab === 'skills' && (
           <EntityEditor<Skill>
             title="Skills" items={data.skills} busy={busy}
-            empty={{ name: 'New skill', category: 'Programming', level: 70, order: 99 }}
+            empty={{ name: 'New skill', category: 'Programming', level: 0, order: 99 }}
             label={(s) => `${s.name} (${s.category})`}
             onSave={(s) => crudSave('/api/admin/skills', s, { ...s, _id: undefined })}
             onDelete={(s) => crudDelete('/api/admin/skills', s._id)}
@@ -853,7 +877,6 @@ export default function Admin() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Name"><TextInput value={s.name} onChange={(e) => set({ name: e.target.value })} /></Field>
                 <Field label="Category"><TextInput value={s.category} onChange={(e) => set({ category: e.target.value })} /></Field>
-                <Field label={`Proficiency: ${s.level}%`}><input type="range" min={0} max={100} value={s.level} onChange={(e) => set({ level: Number(e.target.value) })} /></Field>
                 <Field label="Order"><TextInput type="number" value={s.order} onChange={(e) => set({ order: Number(e.target.value) })} /></Field>
               </div>
             )}

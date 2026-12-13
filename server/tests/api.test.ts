@@ -139,7 +139,7 @@ describe('HTTP surface (no Mongo required)', () => {
   });
 });
 
-describe('vibrant coastal design config', () => {
+describe('charcoal V3 design config', () => {
   it('accepts a valid Visual Studio theme', () => {
     expect(themeSchema.safeParse({ ...V3_THEME }).success).toBe(true);
   });
@@ -149,37 +149,57 @@ describe('vibrant coastal design config', () => {
     expect(themeSchema.safeParse({ animationPreset: 'wild' }).success).toBe(false);
     expect(themeSchema.safeParse({ glassOpacity: 2 }).success).toBe(false);
   });
-  it('upgrades a pre-V3 theme to the vibrant coastal palette, keeping layout choices', () => {
+  it('upgrades a pre-V3 theme to the charcoal palette, keeping layout choices', () => {
     const old = { bg: '#0F1416', accent: '#6FA8A0', cardRadius: 4, sectionSpacing: 96, containerWidth: 1100, animationsEnabled: false };
     const upgraded = normalizeTheme(old);
-    expect(upgraded.designVersion).toBe(4);
-    expect(upgraded.bg).toBe('#081114');
-    expect(upgraded.accent).toBe('#2DD4BF');
-    expect(upgraded.accent2).toBe('#8B9DFF');
-    expect(upgraded.accent3).toBe('#EFC27F');
-    expect(upgraded.cardRadius).toBe(18);
+    expect(upgraded.designVersion).toBe(5);
+    expect(upgraded.bg).toBe('#0B0D10');
+    expect(upgraded.accent).toBe('#C7CBD1');
+    expect(upgraded.accent2).toBe('#B08D57');
+    expect(upgraded.accent3).toBe('#8A8F98');
+    expect(upgraded.cardRadius).toBe(16);
     expect(upgraded.sectionSpacing).toBe(96);
     expect(upgraded.containerWidth).toBe(1100);
     expect(upgraded.animationsEnabled).toBe(false);
   });
-  it('upgrades untouched V3 defaults to vibrant coastal, preserving admin-chosen colours', () => {
+  it('upgrades untouched neon defaults to charcoal, preserving admin-chosen colours', () => {
     const t = normalizeTheme({
       designVersion: 3, bg: '#090B10', accent: '#FF0000', accent2: '#22D3EE',
       gradientFrom: '#8B5CF6', glowIntensity: 0.9, particleDensity: 1,
     });
-    expect(t.designVersion).toBe(4);
-    expect(t.bg).toBe('#081114'); // untouched default -> vibrant
+    expect(t.designVersion).toBe(5);
+    expect(t.bg).toBe('#0B0D10');
     expect(t.accent).toBe('#FF0000'); // admin-chosen -> preserved
-    expect(t.accent2).toBe('#8B9DFF');
-    expect(t.gradientFrom).toBe('#2DD4BF');
-    expect(t.accent3).toBe('#EFC27F');
+    expect(t.accent2).toBe('#B08D57');
+    expect(t.gradientFrom).toBe('#2A2E35');
+    expect(t.accent3).toBe('#8A8F98');
     expect(t.glowIntensity).toBe(0.9); // admin-chosen -> preserved
-    expect(t.particleDensity).toBe(1.2); // untouched -> vibrant
+    expect(t.particleDensity).toBe(0.35); // untouched -> charcoal
   });
   it('keeps a current theme intact and fills missing fields', () => {
-    const t = normalizeTheme({ designVersion: 4, bg: '#000000' });
+    const t = normalizeTheme({ designVersion: 5, bg: '#000000' });
     expect(t.bg).toBe('#000000');
     expect(t.glassOpacity).toBe(V3_THEME.glassOpacity);
+  });
+  it('upgrades untouched v4 vibrant defaults to charcoal, preserving admin choices', () => {
+    const t = normalizeTheme({
+      designVersion: 4, bg: '#081114', accent: '#2DD4BF', accent2: '#123456',
+      headingFont: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif",
+      particlesEnabled: true, glowEnabled: true,
+    });
+    expect(t.designVersion).toBe(5);
+    expect(t.bg).toBe('#0B0D10');
+    expect(t.accent).toBe('#C7CBD1');
+    expect(t.accent2).toBe('#123456');
+    expect(String(t.headingFont)).toContain('Space Grotesk');
+    expect(t.particlesEnabled).toBe(false);
+    expect(t.glowEnabled).toBe(false);
+    expect(t.cursorEnabled).toBe(true);
+  });
+  it('validates cursor controls', () => {
+    expect(themeSchema.safeParse({ cursorEnabled: true, cursorSize: 36, cursorStyle: 'ring' }).success).toBe(true);
+    expect(themeSchema.safeParse({ cursorSize: 999 }).success).toBe(false);
+    expect(themeSchema.safeParse({ cursorStyle: 'neon' }).success).toBe(false);
   });
   it('validates section order', () => {
     expect(contentSchema.safeParse({ sectionsOrder: ['hero', 'projects', 'about'], hiddenSections: ['skills'] }).success).toBe(true);

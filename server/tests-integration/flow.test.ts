@@ -41,13 +41,13 @@ describe('public site + contact → live inbox', () => {
     const res = await request(app).get('/api/public/site');
     expect(res.status).toBe(200);
     expect(res.body.content.hero.headline).toBe('Aranyan T.');
-    expect(res.body.theme.bg).toBe('#081114'); // vibrant coastal ink-teal
-    expect(res.body.theme.accent).toBe('#2DD4BF');
-    expect(res.body.theme.accent2).toBe('#8B9DFF');
-    expect(res.body.theme.headingFont).toContain('Inter');
+    expect(res.body.theme.bg).toBe('#0B0D10'); // charcoal
+    expect(res.body.theme.accent).toBe('#C7CBD1');
+    expect(res.body.theme.accent2).toBe('#B08D57');
+    expect(res.body.theme.headingFont).toContain('Space Grotesk');
     expect(res.body.theme.fontFamily).toContain('Inter');
-    expect(res.body.projects).toHaveLength(4);
-    expect(res.body.skills.length).toBeGreaterThan(20);
+    expect(res.body.projects).toHaveLength(3);
+    expect(res.body.skills).toHaveLength(17);
     expect(res.body.certificates).toHaveLength(7);
   });
 
@@ -96,13 +96,13 @@ describe('draft → publish → restore', () => {
     expect(restore.status).toBe(200);
     pub = await request(app).get('/api/public/site');
     expect(pub.body.content.hero.headline).toBe('Aranyan T.');
-    expect(pub.body.projects).toHaveLength(4);
+    expect(pub.body.projects).toHaveLength(3);
   });
 
   it('Visual Studio theme validates, publishes, section order + version restore work', async () => {
     const site = await agent.get('/api/admin/site');
-    expect(site.body.draftTheme.designVersion).toBe(4);
-    expect(site.body.draftTheme.bg).toBe('#081114');
+    expect(site.body.draftTheme.designVersion).toBe(5);
+    expect(site.body.draftTheme.bg).toBe('#0B0D10');
 
     const bad = await agent.put('/api/admin/draft/theme').send({ data: { ...site.body.draftTheme, cardRadius: 999 } });
     expect(bad.status).toBe(400);
@@ -257,8 +257,8 @@ describe('first-run setup + auto-seed (no manual seed)', () => {
     const site = await fresh.get('/api/public/site');
     expect(site.status).toBe(200);
     expect(site.body.content.hero.headline).toBe('Aranyan T.');
-    expect(site.body.projects).toHaveLength(4);
-    expect(site.body.skills.length).toBeGreaterThan(20);
+    expect(site.body.projects).toHaveLength(3);
+    expect(site.body.skills).toHaveLength(17);
     expect(site.body.certificates).toHaveLength(7);
 
     // Auto-seed must not overwrite existing data.
@@ -269,7 +269,7 @@ describe('first-run setup + auto-seed (no manual seed)', () => {
     await contentDoc!.save();
     const siteAgain = await fresh.get('/api/public/site');
     expect(siteAgain.body.content.hero.headline).toBe('Edited Headline');
-    expect(await Project.countDocuments()).toBe(4);
+    expect(await Project.countDocuments()).toBe(3);
 
     // Wrong email, short password and mismatch are rejected; still no admin.
     const wrongEmail = await fresh.post('/api/admin/setup').send({

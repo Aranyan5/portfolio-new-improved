@@ -1,21 +1,17 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactElement } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties, type FormEvent, type ReactElement } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useInView, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight, Award, Briefcase, ChevronDown, Download, ExternalLink, Github, GraduationCap,
-  Linkedin, Mail, MapPin, Send, CheckCircle2, AlertCircle,
+  Linkedin, Mail, MapPin, Send, CheckCircle2, AlertCircle, X,
 } from 'lucide-react';
-import {
-  Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer,
-  BarChart, Bar, XAxis, YAxis, Tooltip, Cell,
-} from 'recharts';
 import type { SiteData, Project } from '../lib/types';
 import { apiFetch, assetUrl } from '../lib/api';
-import { AmbientBackground, CharReveal, Container, CursorGlow, Magnetic, Marquee, Reveal, ScrollProgress, SectionHeading, Tilt, scaledDuration, useButtonRipple, useMotionEnabled } from '../components/ui';
+import { AmbientBackground, CharReveal, Container, CustomCursor, Magnetic, Reveal, ScrollProgress, SectionHeading, Tilt, useButtonRipple, useMotionEnabled } from '../components/ui';
 
 const NAV = [
   ['About', '#about'], ['Skills', '#skills'], ['Projects', '#projects'],
-  ['Experience', '#experience'], ['Certificates', '#certifications'], ['Contact', '#contact'],
+  ['Leadership', '#experience'], ['Certificates', '#certifications'], ['Contact', '#contact'],
 ] as const;
 
 export function ProjectCard({ project, theme, index }: { project: Project; theme: SiteData['theme']; index: number }) {
@@ -25,7 +21,6 @@ export function ProjectCard({ project, theme, index }: { project: Project; theme
         <article className="project-card flex flex-col p-7">
           <div className="flex items-start justify-between gap-4">
             <p className="eyebrow">{project.category}{project.featured ? ' · featured' : ''}</p>
-            <span className="case-numeral font-heading text-4xl" aria-hidden>{String(index + 1).padStart(2, '0')}</span>
           </div>
           {project.imageUrl && (
             <img src={assetUrl(project.imageUrl)} alt={`${project.title} preview`} loading="lazy"
@@ -39,8 +34,8 @@ export function ProjectCard({ project, theme, index }: { project: Project; theme
             {project.tags.map((t) => <li key={t} className="chip">{t}</li>)}
           </ul>
           <div className="mt-6 flex flex-wrap items-center gap-6 text-[15px] font-medium">
-            <Link to={`/projects/${project.slug}`} className="text-link inline-flex items-center gap-1.5" style={{ color: 'var(--accent-2)' }}>
-              Read the case study <ArrowRight size={15} />
+            <Link to={`/projects/${project.slug}`} className="text-link inline-flex items-center gap-1.5" style={{ color: 'var(--accent)' }}>
+              View project <ArrowRight size={15} />
             </Link>
             {project.githubUrl && (
               <a href={project.githubUrl} target="_blank" rel="noreferrer" className="text-link inline-flex items-center gap-1.5" aria-label={`${project.title} on GitHub`}>
@@ -63,84 +58,36 @@ function Hero({ site, preview }: { site: SiteData; preview?: boolean }) {
   const { content, theme } = site;
   const reduce = useReducedMotion();
   const animate = theme.animationsEnabled && !reduce && !preview;
-  const { scrollY } = useScroll();
-  const portraitY = useTransform(scrollY, [0, 700], [0, animate ? 56 : 0]);
-  const headlineY = useTransform(scrollY, [0, 700], [0, animate ? -34 : 0]);
-  const contents: [string, string][] = [
-    ['About', '#about'], ['Skills', '#skills'], ['Projects', '#projects'],
-    ['Experience', '#experience'], ['Certificates', '#certifications'], ['Contact', '#contact'],
-  ];
   return (
     <section id="hero" className="relative">
-      <Container className="pb-20 pt-36 lg:pt-44">
-        <motion.div initial={animate ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ duration: 0.7 }}
-          className="double-rule flex flex-wrap items-baseline justify-between gap-3 pt-5">
-          <p className="eyebrow">{content.hero.eyebrow}</p>
-          <p className="flex items-center gap-2 text-[15px] italic" style={{ color: 'var(--muted)' }}>
-            <MapPin size={14} aria-hidden /> {content.hero.location}
-          </p>
+      <Container className="pb-24 pt-40 lg:pt-52">
+        <motion.p initial={animate ? { opacity: 0, y: 12 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
+          className="eyebrow">
+          {content.hero.eyebrow}
+        </motion.p>
+        <h1 className="font-heading mt-8 font-semibold leading-[0.95] tracking-tight"
+          style={{ fontSize: 'clamp(3.6rem, 11vw, calc(var(--heading-size, 52px) * 2.4))' }}>
+          <CharReveal text={content.hero.headline} theme={theme} animate={animate} />
+        </h1>
+        <motion.p initial={animate ? { opacity: 0, y: 16 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.25 }}
+          className="font-heading mt-8 max-w-3xl text-2xl font-medium leading-snug sm:text-[2rem]" style={{ color: 'var(--accent)' }}>
+          {content.hero.subheadline}
+        </motion.p>
+        <motion.p initial={animate ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ duration: 0.7, delay: 0.4 }}
+          className="mt-6 max-w-2xl text-[1.05rem]" style={{ color: 'var(--muted)' }}>
+          {content.hero.intro}
+        </motion.p>
+        <motion.div initial={animate ? { opacity: 0, y: 14 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, delay: 0.55 }}
+          className="mt-10 flex flex-wrap items-center gap-3">
+          <Magnetic theme={theme}>
+            <a href="#projects" className="btn-primary inline-flex items-center gap-2 px-6 py-3 text-[15px]">Explore Projects <ArrowRight size={16} /></a>
+          </Magnetic>
+          <Magnetic theme={theme}>
+            <a href="#contact" className="btn-ghost inline-flex items-center gap-2 px-6 py-3 text-[15px] font-medium"><Mail size={16} /> Contact Me</a>
+          </Magnetic>
+          <a href={content.hero.github} target="_blank" rel="noreferrer" aria-label="Aranyan on GitHub" className="btn-ghost inline-flex p-3"><Github size={18} /></a>
+          <a href={content.hero.linkedin} target="_blank" rel="noreferrer" aria-label="Aranyan on LinkedIn" className="btn-ghost inline-flex p-3"><Linkedin size={18} /></a>
         </motion.div>
-        <div className="mt-12 grid gap-14 lg:grid-cols-[1.25fr_0.75fr]">
-          <div>
-            <motion.h1 className="font-heading font-bold leading-[0.98] tracking-tight"
-              style={{ y: headlineY, fontSize: 'clamp(3.4rem, 9vw, calc(var(--heading-size, 52px) * 2))' }}>
-              <CharReveal text={content.hero.headline} theme={theme} animate={animate} />
-            </motion.h1>
-            <motion.p initial={animate ? { opacity: 0, y: 14 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, delay: 0.2 }}
-              className="grad-text font-heading mt-7 max-w-xl text-2xl font-semibold leading-snug sm:text-[1.7rem]">
-              {content.hero.subheadline}
-            </motion.p>
-            <motion.p initial={animate ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ duration: 0.7, delay: 0.35 }}
-              className="mt-6 max-w-xl text-[1.05rem]" style={{ color: 'var(--muted)' }}>
-              {content.hero.intro}
-            </motion.p>
-            <div className="mt-9 flex flex-wrap items-center gap-3">
-              <Magnetic theme={theme}>
-                <a href="#projects" className="btn-primary inline-flex items-center gap-2 px-6 py-3 text-[15px]">See the projects <ArrowRight size={16} /></a>
-              </Magnetic>
-              <Magnetic theme={theme}>
-                <a href="#contact" className="btn-ghost inline-flex items-center gap-2 px-6 py-3 text-[15px] font-medium"><Mail size={16} /> Write to me</a>
-              </Magnetic>
-              <a href={content.hero.github} target="_blank" rel="noreferrer" aria-label="Aranyan on GitHub" className="btn-ghost inline-flex p-3"><Github size={18} /></a>
-              <a href={content.hero.linkedin} target="_blank" rel="noreferrer" aria-label="Aranyan on LinkedIn" className="btn-ghost inline-flex p-3"><Linkedin size={18} /></a>
-            </div>
-            <div className="mt-10 max-w-xl">
-              <p className="eyebrow">Résumés, three ways</p>
-              <ul className="mt-2">
-                {content.hero.resumes.map((r) => (
-                  <li key={r.url}>
-                    <a href={assetUrl(r.url)} download className="contents-link">
-                      <Download size={14} aria-hidden /> {r.label}
-                      <span className="ml-auto text-sm italic" style={{ color: 'var(--muted)' }}>PDF</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-          <motion.figure initial={animate ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ duration: 0.8, delay: 0.25 }}
-            style={{ y: portraitY }}
-            className="portrait-frame mx-auto w-full max-w-sm self-start lg:mt-4">
-            <img src={assetUrl(content.hero.photoUrl)} alt="Portrait of Aranyan T."
-              className="aspect-[4/5] w-full object-cover object-top" />
-            <figcaption>
-              Aranyan T. — B.Tech CSE (Big Data Analytics), SRM Institute of Science
-              and Technology, Tiruchirappalli, 2023–2027. CGPA 8.16/10.
-            </figcaption>
-          </motion.figure>
-        </div>
-        <div className="mt-14 border-y" style={{ borderColor: 'var(--border)' }}>
-          <Marquee theme={theme} items={[...new Set(site.skills.map((sk) => sk.name))].slice(0, 14)} />
-        </div>
-        <nav aria-label="Contents" className="mt-10 grid gap-x-12 sm:grid-cols-2 lg:grid-cols-3">
-          {contents.map(([label, href], i) => (
-            <a key={href} href={href} className="contents-link">
-              <span className="font-heading italic" style={{ color: 'var(--accent-2)' }}>{String(i + 1).padStart(2, '0')}</span>
-              {label}
-              <span className="ml-auto" aria-hidden>→</span>
-            </a>
-          ))}
-        </nav>
       </Container>
     </section>
   );
@@ -151,7 +98,7 @@ function About({ site }: { site: SiteData }) {
   return (
     <section id="about" style={{ paddingBlock: 'var(--section-spacing)' }}>
       <Container>
-        <SectionHeading eyebrow="01 · About" title={content.about.heading} theme={theme} />
+        <SectionHeading eyebrow="About" title={content.about.heading} theme={theme} />
         <div className="mt-12 grid gap-12 lg:grid-cols-[1.3fr_0.7fr]">
           <Reveal theme={theme}>
             <p className="max-w-2xl text-[1.08rem] leading-[1.8]" style={{ color: 'var(--muted)' }}>{content.about.body}</p>
@@ -161,9 +108,9 @@ function About({ site }: { site: SiteData }) {
             </blockquote>
             <h3 className="eyebrow mt-12">What I keep coming back to</h3>
             <ol className="mt-3 max-w-xl">
-              {content.about.interests.map((item, i) => (
+              {content.about.interests.map((item) => (
                 <li key={item} className="contents-link">
-                  <span className="font-heading italic" style={{ color: 'var(--accent-2)' }}>{String(i + 1).padStart(2, '0')}</span>
+                  <span aria-hidden style={{ color: 'var(--accent-2)' }}>—</span>
                   <span style={{ color: 'var(--muted)' }}>{item}</span>
                 </li>
               ))}
@@ -176,8 +123,8 @@ function About({ site }: { site: SiteData }) {
               <h3 className="font-heading mt-2 text-2xl font-semibold leading-snug">{content.about.education.degree}</h3>
               <p className="mt-3" style={{ color: 'var(--muted)' }}>{content.about.education.institution}</p>
               <p className="margin-note mt-6">
-                {content.about.education.period} · {content.about.education.detail}.
-                Based in {content.hero.location}; studying in Tiruchirappalli.
+                {content.about.education.period}
+                {content.about.education.detail ? ` · ${content.about.education.detail}` : ''}
               </p>
             </aside>
           </Reveal>
@@ -189,84 +136,29 @@ function About({ site }: { site: SiteData }) {
 
 function Skills({ site }: { site: SiteData }) {
   const { skills, theme } = site;
-  const chartMotion = useMotionEnabled(theme);
-  const chartsRef = useRef<HTMLDivElement>(null);
-  const chartsInView = useInView(chartsRef, { once: true, margin: '-80px' });
-  const chartAnimate = chartMotion && chartsInView;
-  const categories = useMemo(() => [...new Set(skills.map((s) => s.category))], [skills]);
-  const [active, setActive] = useState<string>('All');
-  const visible = active === 'All' ? skills : skills.filter((s) => s.category === active);
-  const radar = categories.map((c) => {
-    const rows = skills.filter((s) => s.category === c);
-    return { category: c.replace(' & ', ' & '), level: Math.round(rows.reduce((a, s) => a + s.level, 0) / Math.max(rows.length, 1)) };
-  });
-  const bars = [...visible].sort((a, b) => b.level - a.level).slice(0, 8).map((s) => ({ name: s.name, level: s.level }));
-  const tooltipStyle = { background: theme.bgSecondary, border: `1px solid ${theme.border}`, borderRadius: 2, color: theme.text, fontSize: 13 };
+  const categories = useMemo(() => [...new Set(skills.map((sk) => sk.category))], [skills]);
   return (
-    <section id="skills" style={{ paddingBlock: 'var(--section-spacing)', background: 'color-mix(in srgb,var(--bg-2) 38%,transparent)' }}>
+    <section id="skills" style={{ paddingBlock: 'var(--section-spacing)' }}>
       <Container>
-        <SectionHeading eyebrow="02 · Skills" title="What I work with" theme={theme} />
-        <div className="mt-10 flex flex-wrap gap-2" role="tablist" aria-label="Skill categories">
-          {['All', ...categories].map((c) => (
-            <button key={c} role="tab" aria-selected={active === c} onClick={() => setActive(c)}
-              className={active === c ? 'btn-primary px-4 py-2 text-[13px]' : 'btn-ghost px-4 py-2 text-[13px] font-medium'}>
-              {c}
-            </button>
-          ))}
-        </div>
-        <div ref={chartsRef} className="mt-8 grid gap-6 lg:grid-cols-2">
-          <Reveal theme={theme}>
-            <div className="card h-full p-6 sm:p-8">
-              <h3 className="font-heading text-2xl font-semibold">By category</h3>
-              <p className="mt-1 text-sm italic" style={{ color: 'var(--muted)' }}>Average self-rating across each group</p>
-              <div className="mt-4 h-72" role="img" aria-label={`Radar chart: ${radar.map((r) => `${r.category} ${r.level}%`).join(', ')}`}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <RadarChart data={radar} outerRadius="72%">
-                    <PolarGrid stroke={theme.border} />
-                    <PolarAngleAxis dataKey="category" tick={{ fill: theme.muted, fontSize: 11 }} />
-                    <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
-                    <Radar dataKey="level" stroke={theme.accent} fill={theme.accent2} fillOpacity={0.28} isAnimationActive={chartAnimate} animationDuration={scaledDuration(theme, 1100)} animationEasing="ease-out" />
-                    <Tooltip contentStyle={tooltipStyle} />
-                  </RadarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          </Reveal>
-          <Reveal theme={theme} delay={0.08}>
-            <div className="card h-full p-6 sm:p-8">
-              <h3 className="font-heading text-2xl font-semibold">{active === 'All' ? 'Strongest first' : active}</h3>
-              <p className="mt-1 text-sm italic" style={{ color: 'var(--muted)' }}>Self-rated, honestly</p>
-              <div className="mt-4 h-72" role="img" aria-label={`Bar chart: ${bars.map((b) => `${b.name} ${b.level}%`).join(', ')}`}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={bars} layout="vertical" margin={{ left: 8, right: 24 }}>
-                    <XAxis type="number" domain={[0, 100]} tick={{ fill: theme.muted, fontSize: 11 }} axisLine={false} tickLine={false} />
-                    <YAxis type="category" dataKey="name" width={150} tick={{ fill: theme.text, fontSize: 12 }} axisLine={false} tickLine={false} />
-                    <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'rgba(255,255,255,0.04)' }} />
-                    <Bar key={active} dataKey="level" radius={[0, 6, 6, 0]} barSize={14} isAnimationActive={chartAnimate} animationDuration={scaledDuration(theme, 1000)} animationEasing="ease-out">
-                      {bars.map((_, i) => <Cell key={i} fill={i % 2 ? theme.accent2 : theme.accent} />)}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          </Reveal>
-        </div>
-        <ul className="mt-10 grid gap-x-12 sm:grid-cols-2 lg:grid-cols-3">
-          {visible.map((s, i) => (
-            <li key={s._id || s.name} className="border-b py-3" style={{ borderColor: 'color-mix(in srgb, var(--text) 10%, transparent)' }}>
-              <div className="flex items-baseline gap-3">
-                <span>{s.name}</span>
-                <span className="ml-auto font-heading italic" style={{ color: 'var(--accent-2)' }}>{s.level}%</span>
-              </div>
-              <span className="skill-bar" aria-hidden>
-                <motion.span initial={chartMotion ? { width: 0 } : false}
-                  whileInView={{ width: `${s.level}%` }} viewport={{ once: true, margin: '-40px' }}
-                  transition={{ duration: scaledDuration(theme, 0.9), delay: Math.min(i * 0.03, 0.3), ease: [0.22, 1, 0.36, 1] }}
-                  style={chartMotion ? undefined : { width: `${s.level}%` }} />
-              </span>
-            </li>
-          ))}
-        </ul>
+        <SectionHeading eyebrow="Skills" title="What I work with" theme={theme} />
+        {skills.length === 0 ? (
+          <p className="mt-8 border p-8 text-center" style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}>Skills will appear here soon.</p>
+        ) : (
+          <div className="mt-12 grid gap-6 sm:grid-cols-2">
+            {categories.map((category, i) => (
+              <Reveal key={category} theme={theme} delay={Math.min(i * 0.06, 0.24)}>
+                <article className="card h-full p-7">
+                  <h3 className="font-heading text-xl font-semibold">{category}</h3>
+                  <ul className="mt-5 flex flex-wrap gap-2" aria-label={`${category} skills`}>
+                    {skills.filter((sk) => sk.category === category).map((sk) => (
+                      <li key={sk._id || sk.name} className="chip">{sk.name}</li>
+                    ))}
+                  </ul>
+                </article>
+              </Reveal>
+            ))}
+          </div>
+        )}
       </Container>
     </section>
   );
@@ -284,7 +176,7 @@ function Projects({ site }: { site: SiteData }) {
     <section id="projects" style={{ paddingBlock: 'var(--section-spacing)' }}>
       <Container>
         <div className="flex flex-wrap items-end justify-between gap-6">
-          <SectionHeading eyebrow="03 · Projects" title="Projects, in brief" theme={theme} />
+          <SectionHeading eyebrow="Projects" title="Selected projects" theme={theme} />
           <label className="flex items-center gap-2 text-sm" style={{ color: 'var(--muted)' }}>
             Sort
             <select className="input" style={{ width: 'auto' }} value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sort projects">
@@ -314,38 +206,35 @@ function Projects({ site }: { site: SiteData }) {
 
 function Experience({ site }: { site: SiteData }) {
   const { experience, theme } = site;
-  const animate = useMotionEnabled(theme);
-  const lineRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: lineRef, offset: ['start 75%', 'end 45%'] });
-  const lineScale = useSpring(scrollYProgress, { stiffness: 90, damping: 24, mass: 0.4 });
+  const leadership = experience.filter((e) => /leadership|organiser|organizer|core team/i.test(`${e.type} ${e.role}`));
+  const rest = experience.filter((e) => !leadership.includes(e));
+  const renderList = (items: typeof experience) => (
+    <div className="mt-10 max-w-3xl space-y-10">
+      {items.map((e, i) => (
+        <Reveal key={e._id || `${e.role}-${e.organisation}`} theme={theme} delay={i * 0.04}>
+          <article className="border-l pl-6 sm:pl-8" style={{ borderColor: 'var(--border)' }}>
+            <p className="eyebrow flex flex-wrap items-center gap-2">
+              <Briefcase size={14} aria-hidden /> {e.type}{e.period ? ` · ${e.period}` : ''}
+            </p>
+            <h3 className="font-heading mt-2 text-[1.55rem] font-semibold leading-tight">{e.role}</h3>
+            <p className="mt-1" style={{ color: 'var(--muted)' }}>{e.organisation}</p>
+            <p className="mt-3 max-w-2xl" style={{ color: 'var(--muted)' }}>{e.description}</p>
+          </article>
+        </Reveal>
+      ))}
+    </div>
+  );
   return (
-    <section id="experience" style={{ paddingBlock: 'var(--section-spacing)', background: 'color-mix(in srgb,var(--bg-2) 38%,transparent)' }}>
+    <section id="experience" style={{ paddingBlock: 'var(--section-spacing)' }}>
       <Container>
-        <SectionHeading eyebrow="04 · Experience" title="Where I have worked & led" theme={theme} />
-        <div ref={lineRef} className="relative mt-14 max-w-3xl">
-          <div aria-hidden className="absolute bottom-2 left-[5px] top-2 w-px" style={{ background: 'color-mix(in srgb, var(--text) 12%, transparent)' }} />
-          <motion.div aria-hidden className="absolute bottom-2 left-[5px] top-2 w-[2px] origin-top"
-            style={{ background: 'linear-gradient(var(--accent),var(--accent-2))', scaleY: animate ? lineScale : 1,
-              boxShadow: '0 0 14px color-mix(in srgb, var(--accent) 55%, transparent)' }} />
-          <div className="space-y-12">
-            {experience.map((e, i) => (
-              <Reveal key={e._id || e.role} theme={theme} delay={i * 0.05}>
-                <article className="relative pl-10 sm:pl-14">
-                  <motion.span className="timeline-node absolute left-0 top-[9px] h-[11px] w-[11px] rounded-full border-2"
-                    style={{ background: 'var(--bg)', borderColor: 'var(--accent-2)', boxShadow: '0 0 12px color-mix(in srgb, var(--accent-2) 60%, transparent)' }} aria-hidden
-                    initial={animate ? { scale: 0 } : false} whileInView={{ scale: 1 }} viewport={{ once: true, margin: '-60px' }}
-                    transition={{ duration: scaledDuration(theme, 0.45), delay: 0.1, ease: 'backOut' }} />
-                  <p className="eyebrow flex flex-wrap items-center gap-2">
-                    <Briefcase size={14} aria-hidden /> {e.type} · {e.period}
-                  </p>
-                  <h3 className="font-heading mt-2 text-[1.65rem] font-semibold leading-tight">{e.role}</h3>
-                  <p className="mt-1 italic" style={{ color: 'var(--muted)' }}>{e.organisation}</p>
-                  <p className="mt-3 max-w-2xl" style={{ color: 'var(--muted)' }}>{e.description}</p>
-                </article>
-              </Reveal>
-            ))}
+        <SectionHeading eyebrow="Leadership" title="Leadership & event organisation" theme={theme} />
+        {leadership.length ? renderList(leadership) : <p className="mt-8" style={{ color: 'var(--muted)' }}>Leadership experience will appear here soon.</p>}
+        {rest.length > 0 && (
+          <div className="mt-20">
+            <SectionHeading eyebrow="Experience" title="Internships" theme={theme} />
+            {renderList(rest)}
           </div>
-        </div>
+        )}
       </Container>
     </section>
   );
@@ -353,31 +242,63 @@ function Experience({ site }: { site: SiteData }) {
 
 function Certifications({ site }: { site: SiteData }) {
   const { certificates, theme } = site;
+  const [selected, setSelected] = useState<(typeof certificates)[number] | null>(null);
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setSelected(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selected]);
   return (
     <section id="certifications" style={{ paddingBlock: 'var(--section-spacing)' }}>
       <Container>
-        <SectionHeading eyebrow="05 · Certifications" title="Certificates on file" theme={theme} />
-        <div className="mt-10 grid gap-5 sm:grid-cols-2">
-          {certificates.map((c, i) => (
-            <Reveal key={c._id || c.title} theme={theme} delay={Math.min(i * 0.04, 0.24)}>
-              <article className="project-card grid items-baseline gap-2 p-6 sm:grid-cols-[48px_1fr_auto] sm:gap-5">
-                <span className="font-heading text-xl italic" style={{ color: 'var(--accent-2)' }}>
-                  {String(i + 1).padStart(2, '0')}
-                </span>
-                <div>
-                  <h3 className="font-heading text-[1.45rem] font-semibold leading-snug">{c.title}</h3>
-                  <p className="mt-1 italic" style={{ color: 'var(--muted)' }}>{c.issuer}{c.year ? ` · ${c.year}` : ''}</p>
-                  {c.imageUrl && <img src={assetUrl(c.imageUrl)} alt={`${c.title} certificate`} className="mt-4 max-h-52 border object-cover" style={{ borderColor: 'var(--border)' }} loading="lazy" />}
+        <SectionHeading eyebrow="Certificates" title="Certificates" theme={theme} />
+        {certificates.length === 0 ? (
+          <p className="mt-8 border p-8 text-center" style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}>Certificates will appear here soon.</p>
+        ) : (
+          <div className="mt-10 grid gap-5 sm:grid-cols-2">
+            {certificates.map((c, i) => (
+              <Reveal key={c._id || c.title} theme={theme} delay={Math.min(i * 0.04, 0.24)}>
+                <article className="project-card p-6">
+                  <Award size={20} style={{ color: 'var(--accent-2)' }} aria-hidden />
+                  <h3 className="font-heading mt-4 text-[1.35rem] font-semibold leading-snug">{c.title}</h3>
+                  <p className="mt-1" style={{ color: 'var(--muted)' }}>{c.issuer}{c.year ? ` · ${c.year}` : ''}</p>
+                  <div className="mt-5 flex flex-wrap gap-5 text-[15px] font-medium">
+                    <button type="button" onClick={() => setSelected(c)} className="text-link" style={{ color: 'var(--accent)' }}>View details</button>
+                    {c.credentialUrl && (
+                      <a href={c.credentialUrl} target="_blank" rel="noreferrer" className="text-link inline-flex items-center gap-1.5" style={{ color: 'var(--accent)' }}>
+                        Credential <ExternalLink size={14} />
+                      </a>
+                    )}
+                  </div>
+                </article>
+              </Reveal>
+            ))}
+          </div>
+        )}
+        {selected && (
+          <div className="fixed inset-0 z-[80] grid place-items-center bg-black/75 px-5" role="dialog" aria-modal="true" aria-label={selected.title}
+            onClick={() => setSelected(null)}>
+            <div className="card w-full max-w-lg p-8" style={{ background: 'var(--bg-2)' }} onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-start gap-4">
+                <Award size={24} style={{ color: 'var(--accent-2)' }} aria-hidden />
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-heading text-2xl font-semibold leading-snug">{selected.title}</h3>
+                  <p className="mt-1" style={{ color: 'var(--muted)' }}>{selected.issuer}{selected.year ? ` · ${selected.year}` : ''}</p>
                 </div>
-                {c.credentialUrl ? (
-                  <a href={c.credentialUrl} target="_blank" rel="noreferrer" className="text-link inline-flex items-center gap-1.5 text-[15px] font-medium" style={{ color: 'var(--accent)' }}>
-                    <Award size={15} aria-hidden /> Credential <ExternalLink size={14} />
-                  </a>
-                ) : <span aria-hidden />}
-              </article>
-            </Reveal>
-          ))}
-        </div>
+                <button type="button" aria-label="Close certificate details" className="btn-ghost p-2" onClick={() => setSelected(null)}><X size={16} /></button>
+              </div>
+              {selected.imageUrl && (
+                <img src={assetUrl(selected.imageUrl)} alt={`${selected.title} certificate`} className="mt-6 max-h-80 w-full border object-contain" style={{ borderColor: 'var(--border)' }} />
+              )}
+              {selected.credentialUrl && (
+                <a href={selected.credentialUrl} target="_blank" rel="noreferrer" className="btn-primary mt-6 inline-flex items-center gap-2 px-5 py-2.5 text-sm">
+                  Open credential <ExternalLink size={15} />
+                </a>
+              )}
+            </div>
+          </div>
+        )}
       </Container>
     </section>
   );
@@ -406,10 +327,10 @@ function Contact({ site, preview }: { site: SiteData; preview?: boolean }) {
     }
   };
   return (
-    <section id="contact" style={{ paddingBlock: 'var(--section-spacing)', background: 'color-mix(in srgb,var(--bg-2) 38%,transparent)' }}>
+    <section id="contact" style={{ paddingBlock: 'var(--section-spacing)' }}>
       <Container className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr]">
         <div>
-          <SectionHeading eyebrow="06 · Contact" title={content.contact.heading} theme={theme} />
+          <SectionHeading eyebrow="Contact" title={content.contact.heading} theme={theme} />
           <Reveal theme={theme} delay={0.08}>
             <p className="mt-6 max-w-md" style={{ color: 'var(--muted)' }}>{content.contact.body}</p>
             <div className="mt-8 space-y-3 text-sm">
@@ -418,10 +339,24 @@ function Contact({ site, preview }: { site: SiteData; preview?: boolean }) {
               <a href={content.hero.linkedin} target="_blank" rel="noreferrer" className="flex items-center gap-3 hover:underline"><Linkedin size={16} style={{ color: 'var(--accent-2)' }} /> linkedin.com/in/aranyan-t</a>
               <p className="flex items-center gap-3" style={{ color: 'var(--muted)' }}><MapPin size={16} style={{ color: 'var(--accent-2)' }} /> {content.hero.location}</p>
             </div>
+            {content.hero.resumes.length > 0 && (
+              <div className="mt-10">
+                <a href={assetUrl(content.hero.resumes[0].url)} download className="btn-primary inline-flex items-center gap-2 px-6 py-3 text-[15px]">
+                  <Download size={16} aria-hidden /> Download Resume PDF
+                </a>
+                {content.hero.resumes.length > 1 && (
+                  <ul className="mt-4 space-y-1.5 text-sm" style={{ color: 'var(--muted)' }}>
+                    {content.hero.resumes.slice(1).map((r) => (
+                      <li key={r.url}><a href={assetUrl(r.url)} download className="hover:underline">{r.label} résumé (PDF)</a></li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
           </Reveal>
         </div>
         <Reveal theme={theme} delay={0.12}>
-          <div className={`contact-glow ${theme.animationsEnabled && (theme.glowEnabled ?? true) ? 'contact-glow-animated' : ''}`}>
+          <div className="contact-glow">
           <form onSubmit={submit} className="card relative p-7 sm:p-9" aria-label="Contact form">
             <div className="grid gap-5 sm:grid-cols-2">
               <label className="block text-sm font-medium">Your name
@@ -504,20 +439,20 @@ export default function Home({ site }: { site: SiteData }) {
   return (
     <div className="relative min-h-screen">
       <AmbientBackground theme={site.theme} />
-      <CursorGlow theme={site.theme} />
+      <CustomCursor theme={site.theme} />
       <ScrollProgress theme={site.theme} />
-      <a href="#about" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-[var(--accent)] focus:px-4 focus:py-2 focus:text-white">
+      <a href="#about" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-[var(--text)] focus:px-4 focus:py-2 focus:text-black">
         Skip to content
       </a>
       <header className="fixed inset-x-0 top-0 z-50 border-b backdrop-blur-xl"
         style={{ borderColor: 'var(--border)', background: 'color-mix(in srgb, var(--bg) 72%, transparent)' }}>
         <Container>
           <nav className="flex items-center justify-between py-3.5" aria-label="Primary">
-            <a href="#hero" className="font-heading text-xl font-bold">Aranyan <span className="grad-text">T.</span></a>
+            <a href="#hero" aria-label="Back to top" className="flex h-9 w-9 items-center justify-center border font-heading text-sm font-semibold" style={{ borderColor: 'var(--border)', borderRadius: 10 }}>A</a>
             <div className="hidden items-center gap-7 text-sm md:flex">
               {NAV.map(([label, href]) => (
                 <a key={href} href={href} aria-current={active === href ? 'true' : undefined}
-                  className="nav-link transition hover:text-[var(--accent-2)]"
+                  className="nav-link transition hover:text-[var(--text)]"
                   style={{ color: active === href ? 'var(--text)' : 'var(--muted)' }}>
                   {label}
                   {active === href && (
@@ -529,7 +464,7 @@ export default function Home({ site }: { site: SiteData }) {
                 </a>
               ))}
               <Magnetic theme={site.theme}>
-                <a href="#contact" className="btn-primary px-4 py-2 text-[14px]">Write to me</a>
+                <a href="#contact" className="btn-primary px-4 py-2 text-[14px]">Contact Me</a>
               </Magnetic>
             </div>
             <button className="btn-ghost px-3 py-2 text-sm md:hidden" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>
@@ -541,7 +476,7 @@ export default function Home({ site }: { site: SiteData }) {
               {NAV.map(([label, href]) => (
                 <a key={href} href={href} onClick={() => setMenuOpen(false)} aria-current={active === href ? 'true' : undefined}
                   className="px-2 py-2.5 text-[15px] hover:underline"
-                  style={{ color: active === href ? 'var(--accent-2)' : undefined }}>{label}</a>
+                  style={{ color: active === href ? 'var(--text)' : undefined }}>{label}</a>
               ))}
             </div>
           )}
@@ -553,8 +488,11 @@ export default function Home({ site }: { site: SiteData }) {
       <footer className="relative z-10 border-t" style={{ borderColor: 'var(--border)', background: 'color-mix(in srgb, var(--bg) 80%, transparent)' }}>
         <Container className="flex flex-col items-center justify-between gap-4 py-10 text-sm sm:flex-row">
           <p style={{ color: 'var(--muted)' }}>
-            © {new Date().getFullYear()} Aranyan T. · Thanjavur, Tamil Nadu ·{' '}
-            <Link to="/control-center" className="text-link">Admin portal</Link>
+            © {new Date().getFullYear()} Aranyan T. ·{' '}
+            <Link to="/admin" className="text-link">Admin</Link>
+            {site.content.hero.resumes[0] && (
+              <> · <a href={assetUrl(site.content.hero.resumes[0].url)} download className="text-link">Download Resume PDF</a></>
+            )}
           </p>
           <div className="flex gap-3">
             <a href={site.content.hero.github} target="_blank" rel="noreferrer" aria-label="GitHub" className="btn-ghost p-2.5"><Github size={16} /></a>

@@ -54,7 +54,7 @@ export const projectSchema = z.object({
 export const skillSchema = z.object({
   name: z.string().trim().min(1).max(120),
   category: z.string().trim().min(1).max(120),
-  level: z.number().min(0).max(100),
+  level: z.number().min(0).max(100).optional().default(0),
   order: z.number().int().optional().default(0),
 });
 
@@ -87,7 +87,7 @@ export const themeSchema = z.object({
   fontFamily: font.optional(), headingFont: font.optional(),
   baseFontSize: z.number().min(12).max(24).optional(),
   headingSize: z.number().min(24).max(96).optional(),
-  fontWeight: z.number().min(100).max(900).optional(),
+  fontWeight: z.number().min(100).max(900).optional(), headingFontWeight: z.number().min(100).max(900).optional(),
   lineHeight: z.number().min(1).max(2.4).optional(),
   letterSpacing: z.number().min(-3).max(6).optional(),
   bg: color.optional(), bgSecondary: color.optional(), accent: color.optional(), accent2: color.optional(), accent3: color.optional(),
@@ -110,6 +110,7 @@ export const themeSchema = z.object({
   transitionStyle: z.enum(['ease-out', 'ease-in-out', 'linear']).optional(),
   scrollAnimation: z.enum(['fade-up', 'fade', 'slide-left', 'zoom']).optional(),
   hoverAnimation: z.enum(['lift', 'none']).optional(),
+  shadowIntensity: z.number().min(0).max(1).optional(), cursorEnabled: z.boolean().optional(), cursorSize: z.number().min(16).max(72).optional(), cursorStyle: z.enum(['ring','dot','ring-dot']).optional(),
   particlesEnabled: z.boolean().optional(), meshEnabled: z.boolean().optional(),
   tiltEnabled: z.boolean().optional(), glowEnabled: z.boolean().optional(), shapesEnabled: z.boolean().optional(),
 }).passthrough().refine((d) => JSON.stringify(d).length < 200_000, 'Theme payload too large');

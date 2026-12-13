@@ -5,43 +5,43 @@ SRM Institute of Science and Technology, Tiruchirappalli) with a **private admin
 `/control-center`, a **live contact inbox**, and a **visual editor with draft → publish** —
 no source-code edits or redeploys needed to change content, colours, typography, layout or animation.
 
-- **Design (vibrant coastal dusk):** deep ink-teal `#081114/#0C1A1E/#122227`,
-  luminous teal `#2DD4BF` + periwinkle `#8B9DFF` + sand `#EFC27F`, glassmorphism
-  cards (18px radius, 350ms transitions), Inter typography, ambient gradient
-  mesh + particles. Untouched V3 defaults auto-upgrade; admin-chosen colours
-  are preserved. Neon violet/cyan remains available as an admin preset.
-  Every colour, font, size and text is editable only from the password-protected
-  admin portal — there are no public edit controls.
-- **Animations:** parallax layers, cursor glow, kinetic skill marquee, clip/blur
-  section reveals, animated gradient headings/borders, character hero reveal,
-  scroll-spy nav indicator, directional
-  page transitions, 3D tilt project cards, animated skill charts, scroll-drawn
-  experience timeline, magnetic + ripple buttons, glowing contact border,
-  custom loading screen. All gated by admin animation settings and
+- **Design (V3 charcoal cinematic):** graphite `#0B0D10/#12151A/#191D23`, text
+  `#F4F4F5/#A1A1AA`, borders `#292D34`, restrained silver/bronze accents,
+  Space Grotesk headings + Inter body, unified merged background, subtle
+  gradients, elegant custom cursor (fine pointers only). No profile photo
+  anywhere public or in social metadata; typography-led hero. Untouched old
+  theme defaults auto-upgrade to charcoal; admin-chosen colours are preserved,
+  and older palettes remain available as admin presets.
+- **Animations:** character hero reveal, fade-up scroll reveals, scroll-spy nav
+  indicator, directional page transitions, magnetic + ripple buttons, custom
+  loading screen. All gated by admin animation settings and
   `prefers-reduced-motion`.
-- **Visual Studio admin:** design presets, layers (section reorder/hide),
-  appearance (glass/blur/glow/gradient), typography, animation presets and
-  per-effect toggles, undo/redo, desktop/tablet/mobile live preview,
-  draft/publish, per-version restore. Design config is validated server-side
-  and stored in MongoDB; pre-V3 themes auto-upgrade to the V3 palette.
-- **Public site:** hero with profile photo + 3 résumé downloads, about/education, skills
-  (category tabs + Recharts radar & bar charts), filterable/sortable projects with
-  `/projects/:slug` detail pages, experience timeline, certifications, contact form.
+- **Visual Studio admin:** design presets, layers (drag-and-drop section
+  reorder/hide), appearance, typography (heading/body fonts, weights, sizes,
+  line height, letter spacing), animation studio incl. cursor controls,
+  undo/redo, desktop/tablet/mobile live preview, draft/publish, per-version
+  restore. Design config is validated server-side and stored in MongoDB.
+- **Public site:** typography hero, about/education, grouped skills (no invented
+  proficiency), filterable/sortable projects with `/projects/:slug` detail
+  pages, leadership & event organisation (FOSS, YUVA, Med-Ai-Thon 2025/2026)
+  plus internships, certificates with detail modal, contact form, and
+  “Download Resume PDF” near contact/footer.
 - **Contact form is real:** submissions are validated, rate-limited, saved to MongoDB and
   appear live in the admin inbox (unread badge, auto-refresh every 15 s, mark read/reply/delete).
-- **Admin CMS (separate “Admin portal” page linked from the public footer, at `/control-center`):** dashboard, inbox, content editor (every heading/
-  paragraph, section order & visibility, photo/résumé upload), visual theme editor
-  (typography, colours, spacing, radius, container, grid, animation), CRUD for
-  projects/skills/experience/certificates, image/PDF uploads, desktop/mobile live preview,
-  unsaved-changes indicator, save draft, publish with confirmation, restore previous version.
-
+- **Admin CMS at `/admin`** (alias `/control-center`): dashboard, inbox, content
+  editor, visual theme editor, CRUD for projects/skills/experience/certificates,
+  uploads, live preview, save draft, publish with confirmation, restore previous.
+- **Existing databases:** auto-seed never overwrites admin-edited data. Untouched
+  old theme/content defaults migrate to V3 in code; new seed projects/skills/
+  leadership entries apply to fresh databases — on an existing database, add or
+  edit them in `/admin` (Projects / Skills / Experience).
 ## Stack
 
 | Layer | Tech |
 |---|---|
-| Client | React 19, TypeScript (strict), Vite, Tailwind CSS v4, React Router, Framer Motion, Recharts, Lucide |
+| Client | React 19, TypeScript (strict), Vite, Tailwind CSS v4, React Router, Framer Motion, Lucide |
 | Server | Node 20+, Express 4, TypeScript, Mongoose / MongoDB |
-| Auth | JWT in a secure **HttpOnly** cookie, bcrypt password hashing (bcryptjs), login rate limiting, **no public registration** — first-run setup at `/control-center` creates the single admin (email must match `ADMIN_EMAIL` when set); content auto-seeds on first request, no manual seed needed |
+| Auth | JWT in a secure **HttpOnly** cookie, bcrypt password hashing (bcryptjs), login rate limiting, **no public registration** — first-run setup at `/admin` creates the single admin (email must match `ADMIN_EMAIL` when set); content auto-seeds on first request, no manual seed needed |
 | Safety | Helmet, CORS allow-list, Zod validation, rate limits, honeypot on the contact form, upload type/size limits |
 
 ## Project structure
@@ -55,9 +55,9 @@ portfolio-fullstack/
 │   └── index.mjs            # single API function (all /api/* rewrites here)
 ├── vercel.json              # all-in-one Vercel deploy (build, output, SPA rewrite)
 ├── client/                  # React + Vite app
-│   ├── public/              # profile.png, resumes/*.pdf (3 variants)
+│   ├── public/              # resumes/*.pdf (3 variants)
 │   └── src/
-│       ├── pages/           # Home.tsx, ProjectDetail.tsx, Admin.tsx (/control-center)
+│       ├── pages/           # Home.tsx, ProjectDetail.tsx, Admin.tsx (/admin, alias /control-center)
 │       ├── components/ui.tsx# theme vars, scroll reveals, magnetic buttons
 │       └── lib/             # api.ts, types.ts, fallback.ts (bundled real data if API is down)
 ├── server/                  # Express + Mongoose API
@@ -287,7 +287,7 @@ docker compose exec server node server/dist/seed.js   # seed data + create the a
 
 ## Security notes
 
-- No public admin registration; the single admin is created by the one-time first-run setup at `/control-center` (email must match `ADMIN_EMAIL` when set), or optionally by `npm run seed`.
+- No public admin registration; the single admin is created by the one-time first-run setup at `/admin` (email must match `ADMIN_EMAIL` when set), or optionally by `npm run seed`.
 - Passwords are bcrypt-hashed; sessions are JWTs in HttpOnly cookies with expiry + logout.
 - Login is rate-limited (10 / 15 min), contact submissions are rate-limited (10 / hour / IP)
   and honeypot-protected. All payloads are Zod-validated; uploads are type- and size-limited

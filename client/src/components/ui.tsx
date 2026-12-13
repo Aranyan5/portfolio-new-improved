@@ -1,15 +1,15 @@
 import { motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
-import { useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import type { Theme } from '../lib/types';
 
 export function themeVars(theme: Theme): CSSProperties {
   return {
     '--bg': theme.bg, '--bg-2': theme.bgSecondary, '--accent': theme.accent, '--accent-2': theme.accent2,
-    '--accent-3': theme.accent3 || '#EFC27F', '--text': theme.text, '--muted': theme.muted, '--card': theme.card, '--border': theme.border,
+    '--accent-3': theme.accent3 || '#8A8F98', '--text': theme.text, '--muted': theme.muted, '--card': theme.card, '--border': theme.border,
     '--gradient-from': theme.gradientFrom, '--gradient-to': theme.gradientTo,
     '--radius': `${theme.cardRadius}px`, '--section-spacing': `${theme.sectionSpacing}px`,
     '--container': `${theme.containerWidth}px`, '--heading-font': theme.headingFont,
-    '--glass-opacity': String(theme.glassOpacity ?? 0.55), '--blur': `${theme.blurIntensity ?? 14}px`,
+    '--glass-opacity': String(theme.glassOpacity ?? 0.9), '--blur': `${theme.blurIntensity ?? 8}px`, '--heading-weight': String(theme.headingFontWeight ?? 600), '--shadow': String(theme.shadowIntensity ?? 0.35),
     '--glow': String(theme.glowIntensity ?? 0.5), '--transition-speed': `${theme.transitionSpeed ?? 350}ms`,
     '--gradient-angle': `${theme.gradientAngle ?? 92}deg`,
     '--heading-size': `${theme.headingSize ?? 48}px`,
@@ -202,7 +202,7 @@ export function Tilt({ children, theme, className }: { children: ReactNode; them
   );
 }
 
-const PARTICLE_COLORS = ['45,212,191', '139,157,255', '239,194,127'];
+const PARTICLE_COLORS = ['199,203,209', '176,141,87', '138,143,152'];
 
 /**
  * Fixed ambient backdrop for the public homepage: slowly drifting gradient
@@ -293,20 +293,15 @@ export function AmbientBackground({ theme }: { theme: Theme }) {
 
 export function SectionHeading({ eyebrow, title, theme }: { eyebrow: string; title: string; theme: Theme }) {
   const enabled = useMotionEnabled(theme);
-  const [number, ...rest] = eyebrow.split('·').map((x) => x.trim());
+  const label = eyebrow.includes('·') ? eyebrow.split('·').slice(1).join('·').trim() : eyebrow;
   return (
     <Reveal theme={theme}>
       <motion.div className="section-rule mb-6" aria-hidden
         initial={enabled ? { scaleX: 0 } : false}
         whileInView={{ scaleX: 1 }} viewport={{ once: true, margin: '-60px' }}
         transition={{ duration: scaledDuration(theme, 0.9), ease: [0.22, 1, 0.36, 1] }} />
-      <div className="flex items-baseline gap-5 pt-1">
-        <span className="case-numeral font-heading text-5xl sm:text-6xl" aria-hidden>{number}</span>
-        <div>
-          <p className="eyebrow">{rest.join(' · ') || eyebrow}</p>
-          <h2 className="font-heading mt-1 font-semibold leading-[1.08]" style={{ fontSize: 'clamp(2rem, 5vw, var(--heading-size, 48px))' }}>{title}</h2>
-        </div>
-      </div>
+      <p className="eyebrow">{label}</p>
+      <h2 className="font-heading mt-2 font-semibold leading-[1.08]" style={{ fontSize: 'clamp(2rem, 5vw, var(--heading-size, 52px))' }}>{title}</h2>
     </Reveal>
   );
 }
@@ -318,11 +313,61 @@ export function ScrollProgress({ theme }: { theme: Theme }) {
   const scaleX = useSpring(scrollYProgress, { stiffness: 120, damping: 28, mass: 0.4 });
   if (!enabled) return null;
   return (
-    <motion.div aria-hidden className="fixed inset-x-0 top-0 z-[70] h-[4px] origin-left"
-      style={{ scaleX, background: 'linear-gradient(90deg,var(--gradient-from),var(--accent-3),var(--gradient-to))', boxShadow: '0 0 18px color-mix(in srgb, var(--accent) 70%, transparent)' }} />
+    <motion.div aria-hidden className="fixed inset-x-0 top-0 z-[70] h-[2px] origin-left"
+      style={{ scaleX, background: 'linear-gradient(90deg,var(--accent),var(--accent-2))' }} />
   );
 }
 
 export function Container({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div className={`mx-auto w-full px-5 sm:px-8 ${className}`} style={{ maxWidth: 'var(--container)' }}>{children}</div>;
+}
+
+/**
+ * Elegant custom cursor: small dot + trailing ring, expands over
+ * interactive elements. Fine pointers only, off with reduced motion or
+ * when disabled in admin; pointer-events none so it never blocks clicks.
+ * The native cursor stays visible for accessibility.
+ */
+export function CustomCursor({ theme }: { theme: Theme }) {
+  const enabled = useMotionEnabled(theme) && (theme.cursorEnabled ?? true);
+  const size = Math.min(72, Math.max(16, theme.cursorSize ?? 36));
+  const style = theme.cursorStyle || 'ring';
+  const x = useMotionValue(-100); const y = useMotionValue(-100);
+  const ringX = useSpring(x, { stiffness: 260, damping: 24, mass: 0.5 });
+  const ringY = useSpring(y, { stiffness: 260, damping: 24, mass: 0.5 });
+  const [hovering, setHovering] = useState(false);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    if (!enabled || !pointerFine()) return;
+    const onMove = (e: globalThis.MouseEvent) => {
+      x.set(e.clientX); y.set(e.clientY); setVisible(true);
+      const t = e.target as HTMLElement | null;
+      setHovering(Boolean(t?.closest('a, button, input, select, textarea, [role="button"], summary, label')));
+    };
+    const onLeave = () => setVisible(false);
+    window.addEventListener('mousemove', onMove, { passive: true });
+    document.documentElement.addEventListener('mouseleave', onLeave);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      document.documentElement.removeEventListener('mouseleave', onLeave);
+    };
+  }, [enabled, x, y]);
+  if (!enabled) return null;
+  const ringScale = hovering ? 1.55 : 1;
+  return (
+    <>
+      {style !== 'dot' && (
+        <motion.div aria-hidden className="custom-cursor-ring"
+          style={{ x: ringX, y: ringY, width: size, height: size, marginLeft: -size / 2, marginTop: -size / 2, opacity: visible ? 1 : 0 }}
+          animate={{ scale: ringScale }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }} />
+      )}
+      {style !== 'ring' && (
+        <motion.div aria-hidden className="custom-cursor-dot"
+          style={{ x, y, opacity: visible ? 1 : 0 }} />
+      )}
+      {style === 'ring' && (
+        <motion.div aria-hidden className="custom-cursor-dot" style={{ x, y, opacity: visible ? 1 : 0 }} />
+      )}
+    </>
+  );
 }
