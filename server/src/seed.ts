@@ -51,7 +51,7 @@ async function main() {
   await seedCollection(Certificate as unknown as typeof Project, seedCertificates, 'Certificates');
 
   await mongoose.disconnect();
-  console.log('Seed complete. Log in at /control-center with ADMIN_EMAIL / ADMIN_PASSWORD.');
+  console.log('Seed complete. Log in at /admin with ADMIN_EMAIL / ADMIN_PASSWORD.');
 }
 
 main().catch(async (err) => {

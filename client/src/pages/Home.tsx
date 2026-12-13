@@ -59,15 +59,26 @@ function Hero({ site, preview }: { site: SiteData; preview?: boolean }) {
   const reduce = useReducedMotion();
   const animate = theme.animationsEnabled && !reduce && !preview;
   return (
-    <section id="hero" className="relative">
-      <Container className="pb-24 pt-40 lg:pt-52">
+    <section id="hero" className="relative overflow-hidden">
+      {(theme.imageBlendEnabled ?? true) && (
+        <div aria-hidden className="hero-blend" style={{
+          opacity: theme.imageBlendOpacity ?? 0.32,
+          width: `min(${theme.imageBlendSize ?? 62}%, 760px)`,
+          left: `${theme.imageBlendPosition ?? 78}%`,
+        }}>
+          <img src={assetUrl('/profile.png')} alt="" />
+        </div>
+      )}
+      <Container className="relative z-10 pb-24 pt-40 lg:pt-52">
         <motion.p initial={animate ? { opacity: 0, y: 12 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
           className="eyebrow">
           {content.hero.eyebrow}
         </motion.p>
         <h1 className="font-heading mt-8 font-semibold leading-[0.95] tracking-tight"
-          style={{ fontSize: 'clamp(3.6rem, 11vw, calc(var(--heading-size, 52px) * 2.4))' }}>
-          <CharReveal text={content.hero.headline} theme={theme} animate={animate} />
+          style={{ fontSize: 'clamp(3.2rem, 11vw, var(--hero-size, 125px))' }}>
+          {(theme.heroAnimation || 'chars') === 'chars' && animate
+            ? <CharReveal text={content.hero.headline} theme={theme} animate={animate} />
+            : <motion.span initial={animate && theme.heroAnimation !== 'none' ? { opacity: 0, y: theme.heroAnimation === 'words' ? 24 : 0 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }} className="inline-block">{content.hero.headline}</motion.span>}
         </h1>
         <motion.p initial={animate ? { opacity: 0, y: 16 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.25 }}
           className="font-heading mt-8 max-w-3xl text-2xl font-medium leading-snug sm:text-[2rem]" style={{ color: 'var(--accent)' }}>
@@ -488,8 +499,7 @@ export default function Home({ site }: { site: SiteData }) {
       <footer className="relative z-10 border-t" style={{ borderColor: 'var(--border)', background: 'color-mix(in srgb, var(--bg) 80%, transparent)' }}>
         <Container className="flex flex-col items-center justify-between gap-4 py-10 text-sm sm:flex-row">
           <p style={{ color: 'var(--muted)' }}>
-            © {new Date().getFullYear()} Aranyan T. ·{' '}
-            <Link to="/admin" className="text-link">Admin</Link>
+            © {new Date().getFullYear()} Aranyan T.
             {site.content.hero.resumes[0] && (
               <> · <a href={assetUrl(site.content.hero.resumes[0].url)} download className="text-link">Download Resume PDF</a></>
             )}

@@ -12,7 +12,8 @@ export function themeVars(theme: Theme): CSSProperties {
     '--glass-opacity': String(theme.glassOpacity ?? 0.9), '--blur': `${theme.blurIntensity ?? 8}px`, '--heading-weight': String(theme.headingFontWeight ?? 600), '--shadow': String(theme.shadowIntensity ?? 0.35),
     '--glow': String(theme.glowIntensity ?? 0.5), '--transition-speed': `${theme.transitionSpeed ?? 350}ms`,
     '--gradient-angle': `${theme.gradientAngle ?? 92}deg`,
-    '--heading-size': `${theme.headingSize ?? 48}px`,
+    '--heading-size': `${theme.headingSize ?? 48}px`, '--hero-size': `${theme.heroSize ?? 125}px`,
+    '--btn-radius': `${theme.buttonRadius ?? 10}px`, '--border-width': `${theme.borderWidth ?? 1}px`,
     fontFamily: theme.fontFamily, fontSize: `${theme.baseFontSize}px`, fontWeight: theme.fontWeight,
     lineHeight: theme.lineHeight, letterSpacing: `${theme.letterSpacing}px`,
     background: theme.bg, color: theme.text,
@@ -333,8 +334,9 @@ export function CustomCursor({ theme }: { theme: Theme }) {
   const size = Math.min(72, Math.max(16, theme.cursorSize ?? 36));
   const style = theme.cursorStyle || 'ring';
   const x = useMotionValue(-100); const y = useMotionValue(-100);
-  const ringX = useSpring(x, { stiffness: 260, damping: 24, mass: 0.5 });
-  const ringY = useSpring(y, { stiffness: 260, damping: 24, mass: 0.5 });
+  const speed = Math.min(3, Math.max(0.2, theme.cursorSpeed ?? 1));
+  const ringX = useSpring(x, { stiffness: 260 * speed, damping: 24, mass: 0.5 });
+  const ringY = useSpring(y, { stiffness: 260 * speed, damping: 24, mass: 0.5 });
   const [hovering, setHovering] = useState(false);
   const [visible, setVisible] = useState(false);
   useEffect(() => {
@@ -353,7 +355,7 @@ export function CustomCursor({ theme }: { theme: Theme }) {
     };
   }, [enabled, x, y]);
   if (!enabled) return null;
-  const ringScale = hovering ? 1.55 : 1;
+  const ringScale = hovering ? Math.min(3, Math.max(1, theme.cursorHoverScale ?? 1.55)) : 1;
   return (
     <>
       {style !== 'dot' && (

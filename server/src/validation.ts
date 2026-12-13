@@ -111,6 +111,12 @@ export const themeSchema = z.object({
   scrollAnimation: z.enum(['fade-up', 'fade', 'slide-left', 'zoom']).optional(),
   hoverAnimation: z.enum(['lift', 'none']).optional(),
   shadowIntensity: z.number().min(0).max(1).optional(), cursorEnabled: z.boolean().optional(), cursorSize: z.number().min(16).max(72).optional(), cursorStyle: z.enum(['ring','dot','ring-dot']).optional(),
+  heroSize: z.number().min(60).max(220).optional(), buttonStyle: z.enum(['solid','outline','pill']).optional(),
+  buttonRadius: z.number().min(0).max(40).optional(), borderWidth: z.number().min(0).max(4).optional(),
+  cursorSpeed: z.number().min(0.2).max(3).optional(), cursorHoverScale: z.number().min(1).max(3).optional(),
+  heroAnimation: z.enum(['chars','words','fade','none']).optional(),
+  imageBlendEnabled: z.boolean().optional(), imageBlendOpacity: z.number().min(0).max(0.85).optional(),
+  imageBlendPosition: z.number().min(0).max(100).optional(), imageBlendSize: z.number().min(25).max(110).optional(),
   particlesEnabled: z.boolean().optional(), meshEnabled: z.boolean().optional(),
   tiltEnabled: z.boolean().optional(), glowEnabled: z.boolean().optional(), shapesEnabled: z.boolean().optional(),
 }).passthrough().refine((d) => JSON.stringify(d).length < 200_000, 'Theme payload too large');

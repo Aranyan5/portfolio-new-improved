@@ -129,7 +129,7 @@ export function createApp() {
   /* ---------- Admin auth (no public registration) ---------- */
   /* ---------- First-run admin setup (no manual seed needed) ---------- */
   // Setup is available exactly once: only while zero Admin documents exist.
-  // The owner claims it at /control-center by choosing a password; the email
+  // The owner claims it at /admin by choosing a password; the email
   // must match ADMIN_EMAIL when that env var is set. Content auto-seeds via
   // ensureSeeded(), so no seed script is required for a fresh deployment.
   const setupLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many setup attempts. Try again in 15 minutes.' } });

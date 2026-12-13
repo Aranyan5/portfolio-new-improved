@@ -15,6 +15,9 @@ export const fallbackTheme = {
   animationPreset: 'cinematic', transitionStyle: 'ease-out', scrollAnimation: 'fade-up', hoverAnimation: 'lift',
   particlesEnabled: false, meshEnabled: true, tiltEnabled: false, glowEnabled: false, shapesEnabled: false,
   cursorEnabled: true, cursorSize: 36, cursorStyle: 'ring',
+  heroSize: 125, buttonStyle: 'solid', buttonRadius: 10, borderWidth: 1,
+  cursorSpeed: 1, cursorHoverScale: 1.55, heroAnimation: 'chars',
+  imageBlendEnabled: true, imageBlendOpacity: 0.32, imageBlendPosition: 78, imageBlendSize: 62,
 };
 
 export const fallbackContent = {

@@ -1,5 +1,5 @@
 # Render Blueprint: single public service — the API server also serves the
-# built client, so the portfolio, contact API, and /control-center admin
+# built client, so the portfolio, contact API, and /admin admin
 # portal all live on one URL. Database: MongoDB Atlas (set MONGODB_URI).
 services:
   - type: web

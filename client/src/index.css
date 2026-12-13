@@ -323,3 +323,33 @@ html { scrollbar-color: var(--accent) var(--bg-2); }
 ::-webkit-scrollbar-track { background: var(--bg-2); }
 ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--accent) 72%, var(--bg)); border-radius: 6px; border: 2px solid var(--bg-2); }
 ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+/* Blended hero portrait: duotone-graded into the ink background, masked out */
+.hero-blend {
+  position: absolute; top: 0; bottom: 0; transform: translateX(-50%);
+  pointer-events: none; z-index: 0;
+  -webkit-mask-image: radial-gradient(72% 68% at 50% 42%, #000 30%, transparent 78%);
+  mask-image: radial-gradient(72% 68% at 50% 42%, #000 30%, transparent 78%);
+}
+.hero-blend img {
+  width: 100%; height: 100%; object-fit: cover; object-position: center 22%;
+  filter: grayscale(1) sepia(.45) hue-rotate(18deg) saturate(.75) contrast(1.05) brightness(.92);
+  mix-blend-mode: luminosity;
+}
+.hero-blend::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(200deg, color-mix(in srgb, var(--accent) 26%, transparent), transparent 45%, color-mix(in srgb, var(--accent-2) 22%, transparent) 85%),
+    linear-gradient(180deg, var(--bg) 0%, transparent 26%, transparent 62%, var(--bg) 100%);
+  mix-blend-mode: overlay;
+}
+@media (max-width: 767px) { .hero-blend { width: 92% !important; left: 62% !important; } }
+
+/* Admin button style + radius + border width */
+.btn-primary, .btn-ghost { border-radius: var(--btn-radius, 10px); }
+.btn-style-pill .btn-primary, .btn-style-pill .btn-ghost { border-radius: 999px; }
+.btn-style-outline .btn-primary {
+  background: transparent; color: var(--text);
+  border: var(--border-width, 1px) solid var(--accent);
+}
+.btn-style-outline .btn-primary:hover { background: var(--accent); color: #101613; }
+.card, .glass, .project-card { border-width: var(--border-width, 1px); }

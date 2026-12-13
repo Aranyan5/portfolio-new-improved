@@ -738,15 +738,15 @@ export default function Admin() {
                 </select>
               </Field>
               {([['baseFontSize', 'Body font size (px)', 14, 21, 1], ['headingSize', 'Heading size (px)', 32, 72, 2], ['fontWeight', 'Body font weight', 300, 700, 100], ['headingFontWeight', 'Heading font weight', 400, 800, 100],
-                 ['lineHeight', 'Line height', 1.2, 2, 0.05], ['letterSpacing', 'Letter spacing (px)', -1, 2, 0.1]] as const).map(([key, label, min, max, step]) => (
+                 ['lineHeight', 'Line height', 1.2, 2, 0.05], ['letterSpacing', 'Letter spacing (px)', -1, 2, 0.1], ['heroSize', 'Hero name size (px)', 60, 220, 5]] as const).map(([key, label, min, max, step]) => (
                 <Field key={key} label={`${label}: ${theme[key]}`}>
-                  <input type="range" min={min} max={max} step={step} value={Number(theme[key] ?? (key === 'headingSize' ? 52 : key === 'headingFontWeight' ? 600 : 0))} onChange={(e) => setThemeKey(key, Number(e.target.value))} />
+                  <input type="range" min={min} max={max} step={step} value={Number(theme[key] ?? (key === 'headingSize' ? 52 : key === 'heroSize' ? 125 : key === 'headingFontWeight' ? 600 : 0))} onChange={(e) => setThemeKey(key, Number(e.target.value))} />
                 </Field>
               ))}
             </div>
             <div className="card grid gap-5 p-6 sm:grid-cols-2 xl:grid-cols-4">
               <h2 className="font-heading font-semibold sm:col-span-2 xl:col-span-4">Colours</h2>
-              {([['bg', 'Background'], ['bgSecondary', 'Secondary background'], ['accent', 'Silver accent'], ['accent2', 'Bronze accent'], ['accent3', 'Muted accent'],
+              {([['bg', 'Background'], ['bgSecondary', 'Secondary background'], ['accent', 'Clay accent'], ['accent2', 'Sage accent'], ['accent3', 'Brass accent'],
                  ['text', 'Text'], ['muted', 'Muted text'], ['card', 'Card background'], ['gradientFrom', 'Gradient from'], ['gradientTo', 'Gradient to']] as const).map(([key, label]) => (
                 <Field key={key} label={`${label} (${theme[key]})`}>
                   <input type="color" className="input" value={String(theme[key]).startsWith('#') ? String(theme[key]) : '#1C262A'} onChange={(e) => setThemeKey(key, e.target.value)} />
@@ -757,11 +757,16 @@ export default function Admin() {
             <div className="card grid gap-5 p-6 sm:grid-cols-2 xl:grid-cols-4">
               <h2 className="font-heading font-semibold sm:col-span-2 xl:col-span-4">Layout</h2>
               {([['sectionSpacing', 'Section spacing (px)', 40, 160, 4], ['containerWidth', 'Container width (px)', 860, 1440, 20],
-                 ['cardRadius', 'Card radius (px)', 0, 36, 2], ['gridColumns', 'Project grid columns', 1, 4, 1]] as const).map(([key, label, min, max, step]) => (
+                 ['cardRadius', 'Card radius (px)', 0, 36, 2], ['gridColumns', 'Project grid columns', 1, 4, 1], ['buttonRadius', 'Button radius (px)', 0, 40, 1], ['borderWidth', 'Border width (px)', 0, 4, 0.5]] as const).map(([key, label, min, max, step]) => (
                 <Field key={key} label={`${label}: ${theme[key]}`}>
                   <input type="range" min={min} max={max} step={step} value={Number(theme[key])} onChange={(e) => setThemeKey(key, Number(e.target.value))} />
                 </Field>
               ))}
+              <Field label="Button style">
+                <select className="input" value={String(theme.buttonStyle || 'solid')} onChange={(e) => setThemeKey('buttonStyle', e.target.value)}>
+                  <option value="solid">Solid cream</option><option value="outline">Clay outline</option><option value="pill">Pill</option>
+                </select>
+              </Field>
               <h2 className="font-heading font-semibold sm:col-span-2 xl:col-span-4">Surfaces, shadow & gradient</h2>
               {([['glassOpacity', 'Glass opacity', 0, 1, 0.05], ['blurIntensity', 'Backdrop blur (px)', 0, 32, 1],
                  ['glowIntensity', 'Glow intensity', 0, 1, 0.05], ['gradientAngle', 'Gradient angle (°)', 0, 360, 5],
@@ -817,6 +822,31 @@ export default function Admin() {
                   <option value="ring">Ring + dot</option><option value="dot">Dot only</option><option value="ring-dot">Ring + dot (alt)</option>
                 </select>
               </Field>
+              {([['cursorSpeed', 'Cursor follow speed', 0.2, 3, 0.1, 1], ['cursorHoverScale', 'Cursor hover expansion', 1, 3, 0.05, 1.55]] as const).map(([key, label, min, max, step, dflt]) => (
+                <Field key={key} label={`${label}: ${theme[key] ?? dflt}`}>
+                  <input type="range" min={min} max={max} step={step} value={Number(theme[key] ?? dflt)} onChange={(e) => setThemeKey(key, Number(e.target.value))} />
+                </Field>
+              ))}
+              <Field label="Hero name animation">
+                <select className="input" value={String(theme.heroAnimation || 'chars')} onChange={(e) => setThemeKey('heroAnimation', e.target.value)}>
+                  <option value="chars">Character reveal</option><option value="words">Rise in</option>
+                  <option value="fade">Fade</option><option value="none">None</option>
+                </select>
+              </Field>
+              <div className="sm:col-span-2 xl:col-span-3">
+                <p className="text-[13px] font-medium" style={{ color: 'var(--muted)' }}>Blended hero image</p>
+                <label className="mt-2 flex items-center gap-3 text-sm font-medium">
+                  <input type="checkbox" checked={Boolean(theme.imageBlendEnabled ?? true)} onChange={(e) => setThemeKey('imageBlendEnabled', e.target.checked)} className="h-5 w-5" style={{ accentColor: 'var(--accent)' }} />
+                  Blend profile image into hero background
+                </label>
+                <div className="mt-4 grid gap-5 sm:grid-cols-3">
+                  {([['imageBlendOpacity', 'Blend opacity', 0, 0.85, 0.01, 0.32], ['imageBlendPosition', 'Blend position (% across)', 0, 100, 1, 78], ['imageBlendSize', 'Blend size (% width)', 25, 110, 1, 62]] as const).map(([key, label, min, max, step, dflt]) => (
+                    <Field key={key} label={`${label}: ${theme[key] ?? dflt}`}>
+                      <input type="range" min={min} max={max} step={step} value={Number(theme[key] ?? dflt)} onChange={(e) => setThemeKey(key, Number(e.target.value))} />
+                    </Field>
+                  ))}
+                </div>
+              </div>
               <div className="sm:col-span-2 xl:col-span-3">
                 <p className="text-[13px] font-medium" style={{ color: 'var(--muted)' }}>Section effects</p>
                 <div className="mt-2 flex flex-wrap gap-x-6 gap-y-3">

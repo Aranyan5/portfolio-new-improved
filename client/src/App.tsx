@@ -37,7 +37,7 @@ export default function App() {
     if (location.hash) {
       const el = document.querySelector(location.hash);
       if (el) setTimeout(() => el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }), 60);
-    } else if (!location.pathname.startsWith('/control-center') && !location.pathname.startsWith('/admin')) {
+    } else if (!location.pathname.startsWith('/admin')) {
       window.scrollTo({ top: 0 });
     }
   }, [location, reduce]);
@@ -47,13 +47,13 @@ export default function App() {
   const animate = site.theme.animationsEnabled && !reduce;
   // Directional page change: deeper route slides in from the right,
   // returning home from the left; admin stays a calm fade.
-  const depth = (p: string) => (p.startsWith('/projects/') ? 2 : (p.startsWith('/control-center') || p.startsWith('/admin')) ? 1 : 0);
+  const depth = (p: string) => (p.startsWith('/projects/') ? 2 : p.startsWith('/admin') ? 1 : 0);
   const direction = Math.sign(depth(location.pathname) - depth(prevPath.current)) || 1;
   prevPath.current = location.pathname;
   const duration = scaledDuration(site.theme, (site.theme.transitionSpeed ?? 350) / 1000);
 
   return (
-    <div style={themeVars(site.theme)} className="min-h-screen">
+    <div style={themeVars(site.theme)} className={`min-h-screen btn-style-${site.theme.buttonStyle || 'solid'}`}>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={location.pathname}
@@ -66,7 +66,6 @@ export default function App() {
             <Route path="/" element={<Home site={site} />} />
             <Route path="/projects/:slug" element={<ProjectDetail site={site} />} />
             <Route path="/admin" element={<Admin />} />
-            <Route path="/control-center" element={<Admin />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </motion.div>

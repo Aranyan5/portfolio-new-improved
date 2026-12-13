@@ -2,7 +2,7 @@
 
 A production-oriented, full-stack portfolio for **Aranyan T.** (B.Tech CSE, Big Data Analytics,
 SRM Institute of Science and Technology, Tiruchirappalli) with a **private admin CMS** at
-`/control-center`, a **live contact inbox**, and a **visual editor with draft → publish** —
+`/admin`, a **live contact inbox**, and a **visual editor with draft → publish** —
 no source-code edits or redeploys needed to change content, colours, typography, layout or animation.
 
 - **Design (Editorial Clay & Sage):** green-charcoal ink `#101613/#171F1A/#1C2620`, warm cream text, terracotta/sage/brass accents, no neon;
@@ -27,7 +27,7 @@ no source-code edits or redeploys needed to change content, colours, typography,
   “Download Resume PDF” near contact/footer.
 - **Contact form is real:** submissions are validated, rate-limited, saved to MongoDB and
   appear live in the admin inbox (unread badge, auto-refresh every 15 s, mark read/reply/delete).
-- **Admin CMS at `/admin`** (alias `/control-center`): dashboard, inbox, content
+- **Admin CMS at `/admin` (hidden — no public link, type the URL): dashboard, inbox, content
   editor, visual theme editor, CRUD for projects/skills/experience/certificates,
   uploads, live preview, save draft, publish with confirmation, restore previous.
 - **Existing databases:** auto-seed never overwrites admin-edited data. Untouched
@@ -56,7 +56,7 @@ portfolio-fullstack/
 ├── client/                  # React + Vite app
 │   ├── public/              # resumes/*.pdf (3 variants)
 │   └── src/
-│       ├── pages/           # Home.tsx, ProjectDetail.tsx, Admin.tsx (/admin, alias /control-center)
+│       ├── pages/           # Home.tsx, ProjectDetail.tsx, Admin.tsx (/admin only, hidden)
 │       ├── components/ui.tsx# theme vars, scroll reveals, magnetic buttons
 │       └── lib/             # api.ts, types.ts, fallback.ts (bundled real data if API is down)
 ├── server/                  # Express + Mongoose API
@@ -95,11 +95,11 @@ docker compose up -d mongo
 #    optional manual seed/reset: npm run seed, or npm run seed -- --force)
 npm run dev
 #    Public site:  http://localhost:5173
-#    Admin CMS:    http://localhost:5173/control-center
+#    Admin CMS:    http://localhost:5173/admin
 #    API health:   http://localhost:4000/api/health
 ```
 
-Open `/control-center`: on first run it shows **Set up your admin portal** — create your password there (Admin ID prefilled from `ADMIN_EMAIL`). Afterwards it is the normal sign-in. No seed step is required; `npm run seed` remains available as an optional reset/recovery tool.
+Open `/admin`: on first run it shows **Set up your admin portal** — create your password there (Admin ID prefilled from `ADMIN_EMAIL`). Afterwards it is the normal sign-in. No seed step is required; `npm run seed` remains available as an optional reset/recovery tool.
 
 > If the API is unreachable, the public site still renders Aranyan's real bundled data
 > (so a static preview never looks broken) — but the contact form and CMS require the API + MongoDB.
@@ -182,7 +182,7 @@ npm run test:integration   # full flow vs in-memory MongoDB (downloads a mongod 
 
 These tests run **without MongoDB** by design. For a full integration check, run the quick
 start above, submit the contact form on the public site, then confirm the message appears in
-`/control-center` → Inbox; edit a heading in Content, Save draft, Publish, and reload the
+`/admin` → Inbox; edit a heading in Content, Save draft, Publish, and reload the
 public site.
 
 ## Deployment
@@ -190,7 +190,7 @@ public site.
 ### Option A — Vercel all-in-one (recommended): GitHub → Vercel + MongoDB Atlas
 
 Everything — React site, Express API (as a serverless function in `api/`), the
-separate `/control-center` admin portal, contact inbox and CMS — deploys on **one
+separate `/admin` admin portal, contact inbox and CMS — deploys on **one
 Vercel domain**. No separate API host is needed. Uploaded files are stored in
 MongoDB (max 4 MB each), so they survive serverless deploys.
 
@@ -205,7 +205,7 @@ MongoDB (max 4 MB each), so they survive serverless deploys.
      install `npm ci --include=dev`, build `npm run build`, output `client/dist`,
      the `/api/(.*)` → `/api/index?__path=$1` rewrite (nested API routes;
      the `[...path]` catch-all alone only matched single-segment paths),
-     and the SPA fallback rewrite for `/control-center`,
+     and the SPA fallback rewrite for `/admin`,
      `/projects/:slug`, etc. — leave Build/Output overrides empty)
 4. **Environment variables** (Vercel → Settings → Environment Variables, Production):
 
@@ -219,14 +219,14 @@ MongoDB (max 4 MB each), so they survive serverless deploys.
    | `NODE_ENV` | `production` |
 
    Do **not** set `VITE_API_URL` (the API is same-origin) or `SERVE_CLIENT`.
-5. **Deploy**, then open `/control-center` and complete the one-time
+5. **Deploy**, then open `/admin` and complete the one-time
    **Set up your admin portal** form to create your admin password. Portfolio
    content auto-seeds into Atlas on first request — no manual seed is needed.
    (Optional recovery: `npm run seed` with `MONGODB_URI`/`ADMIN_EMAIL`/
    `ADMIN_PASSWORD` env vars creates/updates the admin from your machine;
    `npm run seed -- --force` also replaces content.)
 6. **Verify:** open `https://<your-project>.vercel.app`, send a contact-form message,
-   then open `/control-center`, log in with your Admin ID + password, and check the
+   then open `/admin`, log in with your Admin ID + password, and check the
    message is in the inbox. Edit something in the CMS, Save draft → Publish, and
    reload the public site to see it live.
 
@@ -256,7 +256,7 @@ for typical portfolio traffic.
    (`client/vercel.json` handles SPA routing.) **Netlify:** base directory `client`,
    build `npm run build`, publish `dist`, same `VITE_API_URL` env
    (`client/public/_redirects` handles SPA routing).
-5. Visit `https://<your-client-domain>/control-center`, complete first-run setup, and you are signed in.
+5. Visit `https://<your-client-domain>/admin`, complete first-run setup, and you are signed in.
 
 > **Uploads note:** uploaded images/PDFs (≤ 4 MB) are stored in MongoDB and served
 > from `/api/uploads/:id`, so they are durable on Vercel, Render and Docker alike.

@@ -9,6 +9,9 @@ export interface Theme {
   glowIntensity?: number; particleDensity?: number; transitionSpeed?: number; animationPreset?: string;
   particlesEnabled?: boolean; meshEnabled?: boolean; tiltEnabled?: boolean; glowEnabled?: boolean; shapesEnabled?: boolean;
   headingFontWeight?: number; shadowIntensity?: number; cursorEnabled?: boolean; cursorSize?: number; cursorStyle?: string;
+  heroSize?: number; buttonStyle?: string; buttonRadius?: number; borderWidth?: number;
+  cursorSpeed?: number; cursorHoverScale?: number; heroAnimation?: string;
+  imageBlendEnabled?: boolean; imageBlendOpacity?: number; imageBlendPosition?: number; imageBlendSize?: number;
   [key: string]: string | number | boolean | undefined;
 }
 
