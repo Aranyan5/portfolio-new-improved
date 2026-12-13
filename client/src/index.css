@@ -1361,3 +1361,28 @@ label{display:block;text-align:left}
 .eyebrow{text-align:left}
 .hero-align-center .eyebrow,.hero-mobile-center .eyebrow{text-align:center}
 .bar3d-label,.chart-legend{text-align:center}
+
+/* v14 alignment fixes from live QA */
+html{scroll-padding-top:132px}
+.site-section,section[id]{scroll-margin-top:132px}
+.sound-floating{right:16px;bottom:16px;z-index:60}
+.sound-fab{padding:.55rem .8rem!important;font-size:12px;opacity:.92}
+.sound-fab:hover,.sound-fab:focus-visible{opacity:1}
+.site-footer{padding-bottom:76px}
+@media(max-width:1024px){.sound-fab span{display:none}.sound-fab{padding:.65rem!important;border-radius:50%}}
+.availability-line{align-self:flex-start;max-width:100%;flex-wrap:wrap;
+  padding:.45rem .9rem;border-radius:999px;border:1px solid color-mix(in srgb,var(--accent-3) 45%,var(--border));
+  background:color-mix(in srgb,var(--card) 82%,transparent);line-height:1.35}
+.availability-dot{align-self:center}
+.skills-wheel{width:min(420px,84vw);margin:18px auto 8px}
+.skills-wheel-node{max-width:34%;overflow-wrap:break-word}
+.bar3d-stage{gap:clamp(6px,1.8vw,20px)}
+.bar3d-label{font-size:.68rem;hyphens:auto;overflow-wrap:break-word;word-break:normal}
+.chart-legend{justify-content:center;text-align:center}
+.cert-polaroid{display:flex;flex-direction:column;height:100%}
+.cert-actions{margin-top:auto;padding-top:1.25rem;align-items:center}
+form.card{position:relative}
+.confetti-burst{position:absolute;left:50%;bottom:64px;width:0;height:0;pointer-events:none;z-index:5}
+input[name="website"]{display:none!important}
+.guestbook-empty{min-height:220px;height:100%;display:grid;place-items:center}
+@media(max-width:1023px){.guestbook-empty{min-height:140px}}

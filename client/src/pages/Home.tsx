@@ -747,7 +747,7 @@ function Certifications({ site, edit }: { site: SiteData; edit?: EditContext }) 
                   <Award size={20} style={{ color: 'var(--accent-2)' }} aria-hidden />
                   <h3 className="font-heading mt-4 text-[1.35rem] font-semibold leading-snug">{c.title}</h3>
                   <p className="mt-1" style={{ color: 'var(--muted)' }}>{c.issuer}{c.year ? ` · ${c.year}` : ''}</p>
-                  <div className="mt-5 flex flex-wrap gap-5 text-[15px] font-medium">
+                  <div className="cert-actions mt-5 flex flex-wrap gap-5 text-[15px] font-medium">
                     <button type="button" onClick={() => setSelected(c)} className="text-link" style={{ color: 'var(--accent)' }}>View details</button>
                     {c.credentialUrl && (
                       <a href={c.credentialUrl} target="_blank" rel="noreferrer" className="text-link inline-flex items-center gap-1.5" style={{ color: 'var(--accent)' }}>
@@ -1062,7 +1062,7 @@ function Guestbook({ site, preview, edit }: { site: SiteData; preview?: boolean;
         <div className="mt-10 grid w-full min-w-0 gap-10 lg:grid-cols-[1.1fr_0.9fr]">
           <div>
             {notes.length === 0 ? (
-              <p className="border border-dashed p-8 text-center" style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}>
+              <p className="guestbook-empty border border-dashed p-8 text-center" style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}>
                 No notes yet — be the first to sign.
               </p>
             ) : (
