@@ -11,7 +11,7 @@ import { apiFetch, assetUrl } from '../lib/api';
 import {
   AmbientBackground, CharReveal, Container, CustomCursor, FloatingShapes, Magnetic, Marquee,
   Reveal, RichText, ScrollProgress, SectionHeading, Tilt, applySeo, asRecord, editableProps,
-  EasterEgg, KeyboardShortcuts, isVisibleItem, sectionStyle, themeAny, useButtonRipple,
+  Confetti, EasterEgg, SkillCube, KeyboardShortcuts, isVisibleItem, sectionStyle, themeAny, useButtonRipple,
   useMotionEnabled, useViewBeacon,
   type AnyRecord, type EditContext, type SelectHandler,
 } from '../components/ui';
@@ -119,6 +119,9 @@ export function ProjectCard({ project, theme, index }: { project: Project; theme
 
 function Hero({ site, preview, edit }: { site: SiteData; preview?: boolean; edit?: EditContext }) {
   const { content, theme } = site;
+  const [flipped, setFlipped] = useState(false);
+  const td = asRecord(themeAny(theme).threeD);
+  const flipOn = td.playfulEnabled !== false && td.idCardFlip !== false && td.performance !== 'low';
   const reduce = useReducedMotion();
   const animate = theme.animationsEnabled && !reduce && !preview;
   return (
@@ -130,7 +133,7 @@ function Hero({ site, preview, edit }: { site: SiteData; preview?: boolean; edit
           width: `min(${theme.imageBlendSize ?? 46}%, 560px)`,
           left: `${theme.imageBlendPosition ?? 86}%`,
         }}>
-          <img src={assetUrl('/profile.png')} alt="" />
+          <img src={assetUrl(theme.photoUrl || '/profile.png')} alt="" style={{ objectPosition: `${theme.photoFocalX ?? 50}% ${theme.photoFocalY ?? 20}%`, transform: `scale(${theme.photoZoom ?? 1}) rotate(${theme.photoRotate ?? 0}deg)`, filter: `grayscale(${Math.min(1, 0.85 + (theme.photoGrayscale ?? 0))}) sepia(.3) saturate(${0.45 * (theme.photoSaturation ?? 1)}) contrast(${0.96 * (theme.photoContrast ?? 1)}) brightness(${1.08 * (theme.photoBrightness ?? 1)}) blur(3px)` }} />
         </div>
       )}
       <Container className="relative z-10 pb-24 pt-36 lg:pt-44">
@@ -183,11 +186,15 @@ function Hero({ site, preview, edit }: { site: SiteData; preview?: boolean; edit
         {(theme.idCardEnabled ?? true) && (
           <motion.div initial={animate ? { opacity: 0, y: 28, rotate: 4 } : false} animate={{ opacity: 1, y: 0, rotate: 0 }}
             transition={{ duration: 0.8, delay: 0.35, ease: [0.22, 1, 0.36, 1] }} className="id-card-wrap mx-auto lg:mx-0">
-            <div className="id-card" style={{ '--id-tilt': `${theme.idCardTilt ?? 6}deg` } as CSSProperties}>
+            <button type="button" aria-pressed={flipped} aria-label="Flip ID card"
+              className={`id-card-flip${flipped && flipOn ? ' flipped' : ''}`}
+              onClick={() => { if (flipOn) setFlipped((f) => !f); }}>
+              <span className="id-card-inner block">
+            <div className="id-card id-card-face" style={{ '--id-tilt': `${theme.idCardTilt ?? 6}deg` } as CSSProperties}>
               <div className="id-card-band">
                 <span>SRM · Tiruchirappalli</span><span aria-hidden className="id-chip" />
               </div>
-              <img src={assetUrl('/profile.png')} alt="Aranyan T." className="id-card-photo" />
+              <span className="id-card-photo-wrap"><img src={assetUrl(theme.photoUrl || '/profile.png')} alt="Aranyan T." className="id-card-photo" style={{ objectPosition: `${theme.photoFocalX ?? 50}% ${theme.photoFocalY ?? 20}%`, transform: `scale(${theme.photoZoom ?? 1}) rotate(${theme.photoRotate ?? 0}deg)`, filter: `grayscale(${theme.photoGrayscale ?? 0}) saturate(${0.92 * (theme.photoSaturation ?? 1)}) contrast(${1.03 * (theme.photoContrast ?? 1)}) brightness(${theme.photoBrightness ?? 1})` }} /></span>
               <p className="font-heading id-card-name">{content.hero.headline}</p>
               <p className="id-card-role">B.Tech CSE — Big Data Analytics</p>
               <p className="id-card-meta">SRM Institute of Science and Technology · Class of 2027</p>
@@ -196,6 +203,16 @@ function Hero({ site, preview, edit }: { site: SiteData; preview?: boolean; edit
                 <span>AI · ML · Big Data</span>
               </div>
             </div>
+            <div className="id-card id-card-face id-card-back" aria-hidden={!flipped}>
+              <div className="id-card-band"><span>Aranyan T.</span><span aria-hidden className="id-chip" /></div>
+              <p className="id-card-role">B.Tech CSE — Big Data Analytics</p>
+              <p className="id-card-meta">SRM Institute of Science and Technology, Tiruchirappalli · Class of 2027</p>
+              <p className="id-card-meta">AI · ML · Big Data · Software Development</p>
+              <p className="id-card-meta">{content.hero.email}</p>
+              <div className="id-card-foot"><span aria-hidden className="id-barcode" /><span>Tap to flip back</span></div>
+            </div>
+              </span>
+            </button>
           </motion.div>
         )}
         </div>
@@ -423,7 +440,7 @@ function Skills({ site, edit }: { site: SiteData; edit?: EditContext }) {
         {skills.length === 0 ? (
           <p className="mt-8 border p-8 text-center" style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}>Skills will appear here soon.</p>
         ) : showWheel ? (
-          <SkillsWheel categories={categories} skills={skills} theme={theme} />
+          <><SkillCube theme={theme} labels={categories} /><SkillsWheel categories={categories} skills={skills} theme={theme} /></>
         ) : (
           <div className="mt-12 grid gap-6 sm:grid-cols-2">
             {categories.map((category, i) => (
@@ -605,6 +622,7 @@ function Certifications({ site, edit }: { site: SiteData; edit?: EditContext }) 
 
 function Contact({ site, preview, edit }: { site: SiteData; preview?: boolean; edit?: EditContext }) {
   const { content, theme } = site;
+  const [burst, setBurst] = useState(0);
   const [state, setState] = useState<{ kind: 'idle' | 'sending' | 'ok' | 'error'; text?: string }>({ kind: 'idle' });
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -619,7 +637,7 @@ function Contact({ site, preview, edit }: { site: SiteData; preview?: boolean; e
           subject: form.get('subject') || '', message: form.get('message'), website: form.get('website') || '',
         }),
       });
-      setState({ kind: 'ok', text: r.message });
+      setState({ kind: 'ok', text: r.message }); setBurst(Date.now());
       e.currentTarget.reset();
     } catch (err) {
       setState({ kind: 'error', text: err instanceof Error ? err.message : 'Could not send. Please email me directly.' });
@@ -688,6 +706,7 @@ function Contact({ site, preview, edit }: { site: SiteData; preview?: boolean; e
                 </button>
               </Magnetic>
             </div>
+            {state.kind === 'ok' && <Confetti burst={burst} theme={theme} />}
             {state.kind === 'ok' && (
               <p role="status" className="mt-4 flex items-start gap-2 text-sm" style={{ color: 'var(--accent)' }}><CheckCircle2 size={17} className="mt-0.5 shrink-0" /> {state.text}</p>
             )}
@@ -846,6 +865,7 @@ function Shelf({ site, edit }: { site: SiteData; edit?: EditContext }) {
 /* ------------------------------------------------------------------ */
 function Guestbook({ site, preview, edit }: { site: SiteData; preview?: boolean; edit?: EditContext }) {
   const { theme } = site;
+  const [burst, setBurst] = useState(0);
   const raw = (site as AnyRecord).guestbook;
   const notes: AnyRecord[] = Array.isArray(raw)
     ? raw.map(asRecord).filter((n) => isVisibleItem(n) && n.approved !== false && n.status !== 'pending')
@@ -861,7 +881,7 @@ function Guestbook({ site, preview, edit }: { site: SiteData; preview?: boolean;
         method: 'POST',
         body: JSON.stringify({ name: form.get('name'), message: form.get('message'), website: form.get('website') || '' }),
       });
-      setState({ kind: 'ok', text: r.message || 'Thanks for signing — your note is awaiting approval and will appear here once approved.' });
+      setBurst(Date.now()); setState({ kind: 'ok', text: r.message || 'Thanks for signing — your note is awaiting approval and will appear here once approved.' });
       e.currentTarget.reset();
     } catch (err) {
       setState({ kind: 'error', text: err instanceof Error ? err.message : 'Could not sign the guestbook. Please try again.' });
@@ -914,7 +934,8 @@ function Guestbook({ site, preview, edit }: { site: SiteData; preview?: boolean;
                 <Send size={15} /> {state.kind === 'sending' ? 'Signing…' : 'Sign guestbook'}
               </button>
               <p className="mt-3 text-[13px]" style={{ color: 'var(--muted)' }}>Notes appear after a quick approval.</p>
-              {state.kind === 'ok' && (
+              {state.kind === 'ok' && <Confetti burst={burst} theme={theme} />}
+            {state.kind === 'ok' && (
                 <p role="status" className="mt-4 flex items-start gap-2 text-sm" style={{ color: 'var(--accent-3)' }}>
                   <CheckCircle2 size={17} className="mt-0.5 shrink-0" /> {state.text}
                 </p>
@@ -999,7 +1020,7 @@ export function SiteView({ site, preview, onSelectElement, onSelectSection }: Si
   };
 
   return (
-    <div className={`site-view${edit.editable ? ' is-editable' : ''}`}
+    <div className={`site-view${edit.editable ? ' is-editable' : ''}${(() => { const td = asRecord(themeAny(theme).threeD); const on = td.playfulEnabled !== false && td.performance !== 'low'; return on ? `${td.projectFan !== false ? ' playful-fan' : ''}${td.certLift !== false ? ' playful-cert' : ''}${td.buttonPress !== false ? ' playful-press' : ''}${td.wheelDepth !== false ? ' playful-wheel' : ''}${td.timelineFlip !== false ? ' playful-timeline' : ''}${td.ticketFold !== false ? ' playful-ticket' : ''}${td.paperStack !== false ? ' playful-paper' : ''}${td.galleryCarousel === true ? ' playful-carousel' : ''}` : ''; })()}`}
       data-card-layout={String(layout.cardLayout || layout.cards || 'grid')}
       data-grid-layout={String(layout.gridLayout || layout.grid || 'default')}
       data-layout-alignment={String(layout.alignment || layout.textAlign || 'left')}>
@@ -1164,6 +1185,9 @@ export default function Home({ site, onSelectElement, onSelectSection }: {
       {settings.showFooter !== false && (
         <footer className="site-footer relative z-10 border-t" style={{ borderColor: 'var(--border)', background: 'color-mix(in srgb, var(--bg-2) 72%, transparent)' }}>
           <Container className="flex flex-col items-center justify-between gap-4 py-10 text-sm sm:flex-row">
+            {asRecord(themeAny(site.theme).threeD).footerMonogram !== false && (
+              <span aria-hidden className="footer-monogram font-heading">AT.</span>
+            )}
             <p style={{ color: 'var(--muted)' }} data-editable="footer.text">
               {footerText || `© ${new Date().getFullYear()} Aranyan T.`}
               {resumeIn(site, 'footer') && (

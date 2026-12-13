@@ -242,6 +242,21 @@ export function createApp() {
     });
   }));
 
+  /* Lightweight real-time check: public clients poll this (paused when the
+     tab is hidden) and refetch /api/public/site only when it changes. */
+  app.get('/api/public/version', wrap(async (_req, res) => {
+    const [content, theme, latest] = await Promise.all([
+      getSingleton(PortfolioContent, defaultContent),
+      getSingleton(ThemeConfig, defaultTheme),
+      PublishedVersion.findOne({ label: 'published' }).sort({ createdAt: -1 }).select('createdAt').lean() as Promise<{ createdAt?: Date } | null>,
+    ]);
+    const stamps = [content.updatedAt, theme.updatedAt, latest?.createdAt]
+      .filter(Boolean).map((d) => new Date(d as Date).getTime());
+    res.set('Cache-Control', 'no-store');
+    res.json({ version: stamps.length ? String(Math.max(...stamps)) : '0',
+      publishedUpdatedAt: latest?.createdAt ? new Date(latest.createdAt).toISOString() : null });
+  }));
+
   app.get('/api/public/projects/:slug', wrap(async (req, res) => {
     const project = await Project.findOne({ slug: req.params.slug, published: true, visible: { $ne: false } }).lean();
     if (!project) { res.status(404).json({ error: 'Project not found' }); return; }

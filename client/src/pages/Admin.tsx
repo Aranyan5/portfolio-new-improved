@@ -35,7 +35,7 @@ interface AdminSite {
 
 type ModuleId =
   | 'dashboard' | 'pages' | 'sections' | 'appearance' | 'colours' | 'typography' | 'animation'
-  | 'threed' | 'cursor' | 'projects' | 'skills' | 'experience' | 'certificates' | 'education'
+  | 'threed' | 'cursor' | 'photo' | 'projects' | 'skills' | 'experience' | 'certificates' | 'education'
   | 'events' | 'shelf' | 'files' | 'seo' | 'website' | 'publish' | 'versions' | 'inbox' | 'guestbook' | 'settings';
 
 const MODULE_GROUPS: { group: string; items: { id: ModuleId; label: string }[] }[] = [
@@ -47,7 +47,7 @@ const MODULE_GROUPS: { group: string; items: { id: ModuleId; label: string }[] }
     { id: 'events', label: 'Event Organisation' }, { id: 'shelf', label: 'Shelf' },
   ] },
   { group: 'Design', items: [
-    { id: 'appearance', label: 'Appearance' }, { id: 'colours', label: 'Colour Palette' },
+    { id: 'appearance', label: 'Appearance' }, { id: 'photo', label: 'Photo' }, { id: 'colours', label: 'Colour Palette' },
     { id: 'typography', label: 'Typography' }, { id: 'animation', label: 'Animation Studio' },
     { id: 'threed', label: '3D Effects' }, { id: 'cursor', label: 'Cursor' },
   ] },
@@ -144,6 +144,16 @@ function hslToHex(h: number, s: number, l: number): string {
   return rgbToHex((r + m) * 255, (g + m) * 255, (b + m) * 255);
 }
 
+function contrastRatio(a: string, b: string): number | null {
+  const lum = (hex: string) => {
+    const rgb = hexToRgb(hex); if (!rgb) return null;
+    const [r, g, bl] = rgb.map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const la = lum(a); const lb = lum(b);
+  if (la === null || lb === null) return null;
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
 function fmtBytes(n?: number): string {
   if (!n && n !== 0) return '—';
   if (n < 1024) return `${n} B`;
@@ -789,15 +799,23 @@ export default function Admin() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /* Live inbox polling. */
+  /* Live inbox + guestbook + stats polling (paused when tab hidden).
+     Preview itself is instant: it renders draft state directly, no save
+     needed; autosave persists the draft 2.5s after edits. */
   useEffect(() => {
     if (!authed) return;
-    const id = setInterval(() => {
+    const tick = () => {
+      if (document.hidden) return;
       apiFetch<{ messages: ContactMessage[]; unread: number }>('/api/admin/messages')
         .then((r) => { setMessages(r.messages); setUnread(r.unread); })
         .catch(() => undefined);
-    }, 15000);
-    return () => clearInterval(id);
+      listGuestbook().then(setGuestbook).catch(() => undefined);
+      getAdminStats().then(setStats).catch(() => undefined);
+    };
+    const id = setInterval(tick, 15000);
+    const onVis = () => { if (!document.hidden) tick(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', onVis); };
   }, [authed]);
 
   /* Undo/redo over draft content+theme snapshots (debounced). */
@@ -1814,6 +1832,74 @@ export default function Admin() {
     </section>
   );
 
+
+  const renderPhoto = () => {
+    const photoUrl = String(getT('photoUrl', '') || '');
+    const shown = assetUrl(photoUrl || '/profile.png');
+    return (
+      <section className="space-y-6">
+        <div>
+          <h1 className="font-heading text-3xl font-bold">Photo</h1>
+          <p className="mt-2 text-sm" style={{ color: 'var(--muted)' }}>
+            Your hero photo — used on the ID card and blended into the hero background. Changes go to the draft;
+            preview on the right, then publish. It is never used in link-preview/social metadata.
+          </p>
+        </div>
+        <Card title="Photo" desc={photoUrl ? 'Custom photo selected.' : 'Using the default photo (/profile.png).'}>
+          <div className="flex flex-wrap items-start gap-6">
+            <span className="block overflow-hidden rounded-xl border" style={{ width: 220, aspectRatio: '4 / 3.4', borderColor: 'var(--border)' }}>
+              <img src={shown} alt="Current portfolio photo" className="h-full w-full object-cover"
+                style={{
+                  objectPosition: `${Number(getT('photoFocalX', 50))}% ${Number(getT('photoFocalY', 20))}%`,
+                  transform: `scale(${Number(getT('photoZoom', 1))}) rotate(${Number(getT('photoRotate', 0))}deg)`,
+                  filter: `grayscale(${Number(getT('photoGrayscale', 0))}) brightness(${Number(getT('photoBrightness', 1))}) contrast(${Number(getT('photoContrast', 1))}) saturate(${Number(getT('photoSaturation', 1))})`,
+                }} />
+            </span>
+            <div className="flex min-w-56 flex-col gap-3">
+              <UploadButton label="Upload new photo" accept="image/png,image/jpeg,image/webp,image/gif" folder="photo"
+                onDone={(url) => { setT('photoUrl', url); notify('Photo uploaded into the draft — publish to go live.'); }}
+                onError={(m) => notify(m)} />
+              <button type="button" className="btn-ghost inline-flex items-center gap-2 px-3.5 py-2 text-[13px] font-medium"
+                onClick={() => openPicker('Choose photo', (url) => { setT('photoUrl', url); notify('Photo selected from File Manager.'); }, 'image')}>
+                <FolderOpen size={14} /> Choose from File Manager
+              </button>
+              <button type="button" className="btn-ghost inline-flex items-center gap-2 px-3.5 py-2 text-[13px] font-medium"
+                disabled={!photoUrl}
+                onClick={() => { setT('photoUrl', ''); notify('Photo reset to the default /profile.png.'); }}>
+                <RotateCcw size={14} /> Remove / reset to default photo
+              </button>
+              <p className="text-xs" style={{ color: 'var(--muted)' }}>PNG, JPG, WebP or GIF, max 4 MB. Uploading replaces the photo everywhere it appears.</p>
+            </div>
+          </div>
+        </Card>
+        <Card title="Crop & framing" desc="Zoom and focal point apply to the ID card and the blended background.">
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <Slider label="Photo zoom" min={1} max={3} step={0.05} value={Number(getT('photoZoom', 1))} onChange={(v) => setT('photoZoom', v)} />
+            <Slider label="Focal position X (%)" min={0} max={100} step={1} value={Number(getT('photoFocalX', 50))} onChange={(v) => setT('photoFocalX', v)} />
+            <Slider label="Focal position Y (%)" min={0} max={100} step={1} value={Number(getT('photoFocalY', 20))} onChange={(v) => setT('photoFocalY', v)} />
+            <Slider label="Grayscale / duotone intensity" min={0} max={1} step={0.05} value={Number(getT('photoGrayscale', 0))} onChange={(v) => setT('photoGrayscale', v)} />
+            <Slider label="Rotate (°)" min={-180} max={180} step={1} value={Number(getT('photoRotate', 0))} onChange={(v) => setT('photoRotate', v)} />
+            <Slider label="Brightness" min={0.5} max={1.5} step={0.05} value={Number(getT('photoBrightness', 1))} onChange={(v) => setT('photoBrightness', v)} />
+            <Slider label="Contrast" min={0.5} max={1.5} step={0.05} value={Number(getT('photoContrast', 1))} onChange={(v) => setT('photoContrast', v)} />
+            <Slider label="Saturation" min={0} max={2} step={0.05} value={Number(getT('photoSaturation', 1))} onChange={(v) => setT('photoSaturation', v)} />
+          </div>
+        </Card>
+        <Card title="Where the photo appears">
+          <div className="flex flex-wrap gap-x-8 gap-y-4">
+            <Toggle label="ID card in hero" checked={Boolean(getT('idCardEnabled', true))} onChange={(v) => setT('idCardEnabled', v)} />
+            <Toggle label="Blended hero background" checked={Boolean(getT('imageBlendEnabled', true))} onChange={(v) => setT('imageBlendEnabled', v)} />
+          </div>
+          <div className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <Slider label="ID card tilt (°)" min={0} max={16} step={1} value={Number(getT('idCardTilt', 6))} onChange={(v) => setT('idCardTilt', v)} />
+            <Slider label="Blend opacity" min={0} max={0.85} step={0.01} value={Number(getT('imageBlendOpacity', 0.12))} onChange={(v) => setT('imageBlendOpacity', v)} />
+            <Slider label="Blend position (% across)" min={0} max={100} step={1} value={Number(getT('imageBlendPosition', 86))} onChange={(v) => setT('imageBlendPosition', v)} />
+            <Slider label="Blend size (% width)" min={25} max={110} step={1} value={Number(getT('imageBlendSize', 46))} onChange={(v) => setT('imageBlendSize', v)} />
+          </div>
+        </Card>
+      </section>
+    );
+  };
+
   const palettes: AnyObj[] = Array.isArray(T.palettes) ? T.palettes : [];
   const currentPaletteColours = (): AnyObj => Object.fromEntries(COLOUR_VARS.map(([k]) => [k, colourValue(k)]));
   const applyPaletteGlobal = (palette: AnyObj) => {
@@ -1853,6 +1939,26 @@ export default function Admin() {
           </div>
         </Card>
 
+        
+        <Card title="Contrast check (WCAG AA)" desc="Live check of your main text combinations. Aim for 4.5:1 or higher for body text.">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {([['text', 'bg', 'Body text on background'], ['muted', 'bg', 'Muted text on background'],
+               ['text', 'card', 'Text on cards'], ['buttonText', 'buttonBg', 'Button text'],
+               ['accent', 'bg', 'Accent on background'], ['accent2', 'bg', 'Second accent on background']] as [string, string, string][])
+              .map(([fg, bg, label]) => {
+                const ratio = contrastRatio(colourValue(fg), colourValue(bg));
+                const pass = ratio !== null && ratio >= 4.5;
+                return (
+                  <p key={label} className="rounded-xl border px-4 py-3 text-sm" style={{ borderColor: pass ? 'var(--border)' : '#B63A1F' }}>
+                    <span className="font-medium">{label}</span><br />
+                    <span style={{ color: pass ? 'var(--muted)' : '#B63A1F' }}>
+                      {ratio === null ? 'Pick hex colours to check' : `${ratio.toFixed(2)}:1 — ${pass ? 'passes AA ✓' : 'below AA ⚠ consider darkening/lightening'}`}
+                    </span>
+                  </p>
+                );
+              })}
+          </div>
+        </Card>
         <Card title="Gradient editor" desc="From/to colours, angle, and optional extra stops.">
           <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
             <ColourField label="Gradient from" value={colourValue('gradientFrom')} onChange={(v) => setT('gradientFrom', v)} />
@@ -2331,6 +2437,24 @@ export default function Admin() {
               <Toggle label="Parallax layers" checked={Boolean(td.parallaxEnabled)} onChange={(v) => set3('parallaxEnabled', v)} />
               <Toggle label="ID card 3D" checked={Boolean(getT('idCardEnabled', true))}
                 onChange={(v) => set3('idCardEnabled', v, ['idCardEnabled', v])} />
+              <Toggle label="Playful 3D (master)" checked={td.playfulEnabled !== false} onChange={(v) => set3('playfulEnabled', v)} />
+              <Toggle label="ID card flip" checked={td.idCardFlip !== false} onChange={(v) => set3('idCardFlip', v)} />
+              <Toggle label="Floating 3D shapes" checked={td.floatingShapes !== false} onChange={(v) => set3('floatingShapes', v, ['shapesEnabled', v])} />
+              <Toggle label="Project cards fan" checked={td.projectFan !== false} onChange={(v) => set3('projectFan', v)} />
+              <Toggle label="Skills wheel depth" checked={td.wheelDepth !== false} onChange={(v) => set3('wheelDepth', v)} />
+              <Toggle label="Certificate lift" checked={td.certLift !== false} onChange={(v) => set3('certLift', v)} />
+              <Toggle label="Button 3D press" checked={td.buttonPress !== false} onChange={(v) => set3('buttonPress', v)} />
+              <Toggle label="Scroll 3D reveal" checked={td.scrollReveal3d !== false} onChange={(v) => set3('scrollReveal3d', v)} />
+              <Toggle label="Mouse parallax" checked={td.mouseParallax !== false} onChange={(v) => set3('mouseParallax', v, ['parallaxEnabled', v])} />
+              <Toggle label="Confetti on success" checked={td.confetti !== false} onChange={(v) => set3('confetti', v)} />
+              <Toggle label="3D skill cube" checked={td.cube3d !== false} onChange={(v) => set3('cube3d', v)} />
+              <Toggle label="Paper-stack dividers" checked={td.paperStack !== false} onChange={(v) => set3('paperStack', v)} />
+              <Toggle label="Timeline card flip" checked={td.timelineFlip !== false} onChange={(v) => set3('timelineFlip', v)} />
+              <Toggle label="Contact ticket fold" checked={td.ticketFold !== false} onChange={(v) => set3('ticketFold', v)} />
+              <Toggle label="Footer 3D monogram" checked={td.footerMonogram !== false} onChange={(v) => set3('footerMonogram', v)} />
+              <Toggle label="Scroll rotating ring" checked={td.scrollRing !== false} onChange={(v) => set3('scrollRing', v)} />
+              <Toggle label="Project gallery 3D carousel" checked={td.galleryCarousel === true} onChange={(v) => set3('galleryCarousel', v)} />
+              <Slider label="Playful intensity" min={0} max={2} step={0.1} value={Number(td.playfulIntensity ?? 1)} onChange={(v) => set3('playfulIntensity', v)} />
               <Slider label="Tilt intensity (°)" min={0} max={24} step={1} value={Number(td.tiltIntensity ?? 8)} onChange={(v) => setTMany([['threeD.tiltIntensity', v], ['threeD.rotationIntensity', Math.min(3, v / 8)]])} />
               <Slider label="Perspective (px)" min={400} max={2400} step={50} value={perspective} onChange={(v) => set3('perspective', v)} />
               <Slider label="Rotate X (°)" min={-30} max={30} step={1} value={rotateX} onChange={(v) => set3('rotateX', v)} />
@@ -2867,7 +2991,8 @@ export default function Admin() {
     </>
   );
 
-  const applyFileTo = (target: 'resume' | 'favicon' | 'og', url: string) => {
+  const applyFileTo = (target: 'resume' | 'favicon' | 'og' | 'photo', url: string) => {
+    if (target === 'photo') { setT('photoUrl', url); notify('Set as portfolio photo in the draft — edit it in Photo, publish to go live.'); return; }
     if (target === 'resume') {
       const resumes = [...content.hero.resumes];
       if (resumes.length) resumes[0] = { ...resumes[0], url };
@@ -3053,6 +3178,8 @@ export default function Admin() {
                   <div>
                     <p className="text-[13px] font-medium" style={{ color: 'var(--muted)' }}>Use this file as…</p>
                     <div className="mt-2 flex flex-wrap gap-2">
+                      <button className="btn-ghost px-3 py-2 text-[13px] font-medium" onClick={() => applyFileTo('photo', fileUrl(selected))}>Portfolio photo</button>
+                      <button className="btn-ghost px-3 py-2 text-[13px] font-medium" onClick={() => { applyFileTo('photo', fileUrl(selected)); setModule('photo'); }}>Edit photo</button>
                       <button className="btn-ghost px-3 py-2 text-[13px] font-medium" onClick={() => applyFileTo('resume', fileUrl(selected))}>Résumé</button>
                       <button className="btn-ghost px-3 py-2 text-[13px] font-medium" onClick={() => applyFileTo('favicon', fileUrl(selected))}>Favicon</button>
                       <button className="btn-ghost px-3 py-2 text-[13px] font-medium" onClick={() => applyFileTo('og', fileUrl(selected))}>Social (OG) image</button>
@@ -3555,6 +3682,7 @@ export default function Admin() {
       case 'pages': return renderPages();
       case 'sections': return renderSections();
       case 'appearance': return renderAppearance();
+      case 'photo': return renderPhoto();
       case 'colours': return renderColours();
       case 'typography': return renderTypography();
       case 'animation': return renderAnimation();

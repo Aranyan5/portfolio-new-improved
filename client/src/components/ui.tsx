@@ -537,7 +537,7 @@ export function FloatingShapes({ theme }: { theme: Theme }) {
   const enabled = useMotionEnabled(theme);
   const td = asRecord(themeAny(theme).threeD);
   const on = enabled && td.performance !== 'low'
-    && (td.floatingShapes === true || td.floating === true || (theme.shapesEnabled ?? false));
+    && (td.floatingShapes === true || td.floating === true || td.playfulEnabled === true || (theme.shapesEnabled ?? false));
   if (!on) return null;
   const count = clamp(Math.round(num(td.shapeCount, 4)), 1, 8);
   const shapes = ['ring', 'square', 'diamond', 'plus', 'ring', 'diamond', 'square', 'plus'];
@@ -681,10 +681,17 @@ export function ScrollProgress({ theme }: { theme: Theme }) {
   const enabled = useMotionEnabled(theme) && (theme.scrollProgressEnabled ?? true);
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 120, damping: 28, mass: 0.4 });
+  const ringRotate = useTransform(scrollYProgress, [0, 1], [0, 360]);
+  const td = asRecord(themeAny(theme).threeD);
   if (!enabled) return null;
   return (
-    <motion.div aria-hidden className="fixed inset-x-0 top-0 z-[70] h-[2px] origin-left"
-      style={{ scaleX, background: 'var(--site-gradient, linear-gradient(90deg,var(--accent),var(--accent-3)))' }} />
+    <>
+      <motion.div aria-hidden className="fixed inset-x-0 top-0 z-[70] h-[2px] origin-left"
+        style={{ scaleX, background: 'var(--site-gradient, linear-gradient(90deg,var(--accent),var(--accent-3)))' }} />
+      {td.scrollRing !== false && td.playfulEnabled !== false && td.performance !== 'low' && (
+        <motion.span aria-hidden className="scroll-ring" style={{ rotate: ringRotate }}>AT ·</motion.span>
+      )}
+    </>
   );
 }
 
@@ -1002,6 +1009,44 @@ export function EasterEgg() {
     <div className="easter-egg" role="status" aria-live="polite" aria-label="Narutomaki easter egg">
       <span aria-hidden className={reduce ? 'easter-egg-static' : 'easter-egg-spin'}>🍥</span>
       <span className="easter-egg-text">Believe it.</span>
+    </div>
+  );
+}
+
+/** Tasteful paper confetti burst (palette colours). Render with a changing
+ *  `burst` key; pieces are transform/opacity only and auto-remove via CSS. */
+export function Confetti({ burst, theme }: { burst: number; theme: Theme }) {
+  const enabled = useMotionEnabled(theme);
+  const td = asRecord(themeAny(theme).threeD);
+  if (!burst || !enabled || td.confetti === false || td.playfulEnabled === false || td.performance === 'low') return null;
+  const colours = ['var(--accent)', 'var(--accent-2)', 'var(--accent-3, #8A5F0E)'];
+  return (
+    <span key={burst} aria-hidden className="confetti-burst">
+      {Array.from({ length: 26 }, (_, i) => (
+        <span key={i} className="confetti-piece" style={{
+          background: colours[i % 3],
+          ['--cx' as any]: `${(i % 9 - 4) * 34 + (i % 3) * 9}px`,
+          ['--cy' as any]: `${-70 - (i % 5) * 26}px`,
+          ['--cr' as any]: `${(i * 47) % 360}deg`,
+          animationDelay: `${(i % 6) * 35}ms`,
+        }} />
+      ))}
+    </span>
+  );
+}
+
+/** Small rotating paper cube with skill initials — physical-object 3D, not neon. */
+export function SkillCube({ theme, labels }: { theme: Theme; labels: string[] }) {
+  const enabled = useMotionEnabled(theme);
+  const td = asRecord(themeAny(theme).threeD);
+  if (td.cube3d === false || td.playfulEnabled === false || td.performance === 'low') return null;
+  const faces = (labels.length ? labels : ['Python', 'Spark', 'ML', 'SQL', 'FastAPI', 'Data']).slice(0, 6);
+  while (faces.length < 6) faces.push(faces[faces.length % Math.max(1, labels.length)] || 'Data');
+  return (
+    <div aria-hidden className="skill-cube-scene">
+      <div className={`skill-cube${enabled ? '' : ' is-still'}`}>
+        {faces.map((f, i) => <span key={i} className={`skill-cube-face face-${i}`}>{f}</span>)}
+      </div>
     </div>
   );
 }

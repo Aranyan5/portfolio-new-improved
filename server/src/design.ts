@@ -59,6 +59,7 @@ export const PAPER_INK_THEME = {
     floatingIntensity: 0.5, mouseSensitivity: 0.5,
     lightingDirection: 'top-left', shadowIntensity: 0.35,
     depth: 24, duration: 0.6, performance: 'balanced',
+    playfulEnabled: true, idCardFlip: true, floatingShapes: true, projectFan: true, wheelDepth: true, certLift: true, buttonPress: true, scrollReveal3d: true, mouseParallax: true, confetti: true, playfulIntensity: 0.7, cube3d: true, paperStack: true, timelineFlip: true, ticketFold: true, footerMonogram: true, scrollRing: true, galleryCarousel: false,
   },
   layout: {
     sectionPadding: 112, sectionMargin: 0, sectionWidth: 1200,
@@ -84,7 +85,7 @@ export const PAPER_INK_THEME = {
   heroSize: 125, buttonStyle: 'solid', buttonRadius: 10, borderWidth: 1,
   heroAnimation: 'chars',
   imageBlendEnabled: true, imageBlendOpacity: 0.12, imageBlendPosition: 86, imageBlendSize: 46,
-  idCardEnabled: true, idCardTilt: 6, pageTransitionStyle: 'mask',
+  idCardEnabled: true, idCardTilt: 6, photoUrl: '', photoZoom: 1, photoFocalX: 50, photoFocalY: 20, photoGrayscale: 0, photoRotate: 0, photoBrightness: 1, photoContrast: 1, photoSaturation: 1, pageTransitionStyle: 'mask',
   skillsWheelEnabled: true, skillsWheelSpeed: 1, skillsWheelDirection: 'clockwise',
   terminalEnabled: true, marqueeEnabled: true, marqueeSpeed: 1, magneticEnabled: true, scrollProgressEnabled: true,
 };

@@ -153,6 +153,13 @@ describe('paper & ink design config (designVersion 7)', () => {
     expect(themeSchema.safeParse({ threeD: { perspective: 10 } }).success).toBe(false);
     expect(themeSchema.safeParse({ cursor: { mode: 'neon' } }).success).toBe(false);
     expect(themeSchema.safeParse({ sectionColors: { hero: { bg: 'url(x)' } } }).success).toBe(false);
+    expect(themeSchema.safeParse({ photoUrl: '/api/files/abc', photoZoom: 1.5, photoFocalX: 40, photoFocalY: 30, photoGrayscale: 0.5 }).success).toBe(true);
+    expect(themeSchema.safeParse({ photoUrl: '' }).success).toBe(true);
+    expect(themeSchema.safeParse({ photoUrl: 'javascript:alert(1)' }).success).toBe(false);
+    expect(themeSchema.safeParse({ photoZoom: 9 }).success).toBe(false);
+    expect(themeSchema.safeParse({ photoRotate: 45, photoBrightness: 1.2, photoContrast: 0.9, photoSaturation: 1.4 }).success).toBe(true);
+    expect(themeSchema.safeParse({ photoRotate: 999 }).success).toBe(false);
+    expect(normalizeTheme({ designVersion: 7, photoUrl: '/api/files/abc', photoZoom: 2 }).photoUrl).toBe('/api/files/abc');
   });
   it('migrates a deployed DB theme still holding the old purple preset to Paper & Ink', () => {
     // Simulates the live bug: published theme in Mongo is the old

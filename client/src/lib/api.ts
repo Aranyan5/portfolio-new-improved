@@ -40,6 +40,14 @@ export async function loadSite(): Promise<SiteData> {
   }
 }
 
+/** Lightweight published-version check for real-time refresh. */
+export async function loadPublishedVersion(): Promise<string | null> {
+  try {
+    const r = await apiFetch<{ version: string }>('/api/public/version');
+    return r.version || null;
+  } catch { return null; }
+}
+
 /** A file record as returned by the admin file-manager endpoints.
  *  Field names are read defensively because older uploads only carry a
  *  subset (filename/contentType/size/createdAt). */
