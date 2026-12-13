@@ -163,9 +163,17 @@ function Hero({ site, preview, edit }: { site: SiteData; preview?: boolean; edit
     ? String(asRecord(content.hero).availability) : String(av.text || '');
   return (
     <section id="hero" className="site-section hero-section relative overflow-hidden" data-section="hero">
-      <Suspense fallback={<div aria-hidden className="scene3d scene3d-fallback" />}>
-        <Scene3D theme={theme} />
-      </Suspense>
+      {asRecord(themeAny(theme).scene3d).enabled === true ? (
+        <Suspense fallback={<div aria-hidden className="scene3d scene3d-fallback" />}>
+          <Scene3D theme={theme} />
+        </Suspense>
+      ) : (
+        <div aria-hidden className="spatial-bg">
+          <span className="spatial-grid" /><span className="spatial-ring" />
+          <span className="spatial-panel spatial-panel-a" /><span className="spatial-panel spatial-panel-b" />
+          <span className="spatial-panel spatial-panel-c" /><span className="spatial-beam" />
+        </div>
+      )}
       {blendOn && (
         <div aria-hidden className="hero-blend" style={{
           opacity: theme.imageBlendOpacity ?? 0.12,
@@ -176,7 +184,7 @@ function Hero({ site, preview, edit }: { site: SiteData; preview?: boolean; edit
         </div>
       )}
       <Container className="relative z-10 pb-16 pt-28 lg:pb-20 lg:pt-32">
-        <div className={`grid items-center gap-12 ${idCardOn ? 'lg:grid-cols-[minmax(0,1fr)_auto]' : ''}`}>
+        <div className={`grid items-center gap-12 ${idCardOn ? 'lg:grid-cols-[minmax(0,1fr)_auto]' : 'lg:grid-cols-[minmax(0,1.15fr)_minmax(300px,.85fr)]'}`}>
         <div className="min-w-0 max-w-3xl">
         <motion.p initial={animate ? { opacity: 0, y: 12 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
           className="eyebrow" {...editableProps('hero.eyebrow', edit)}>
@@ -221,6 +229,19 @@ function Hero({ site, preview, edit }: { site: SiteData; preview?: boolean; edit
           <a href={content.hero.linkedin} target="_blank" rel="noreferrer" aria-label="Aranyan on LinkedIn" className="btn-ghost inline-flex p-3"><Linkedin size={18} /></a>
         </motion.div>
         </div>
+        {!idCardOn && (
+          <motion.div initial={animate ? { opacity: 0, y: 30 } : false} animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            className="hero-depth-stack" aria-hidden>
+            <div className="depth-card depth-card-back"><span>AI · ML</span><strong>Intelligent systems</strong></div>
+            <div className="depth-card depth-card-mid"><span>Big Data</span><strong>Spark · MongoDB · SQL</strong></div>
+            <div className="depth-card depth-card-front">
+              <span>Aranyan T.</span><strong>Curious by Nature.</strong>
+              <small>B.Tech CSE — Big Data Analytics · SRM Trichy ’27</small>
+              <i className="depth-bars"><b /><b /><b /><b /></i>
+            </div>
+          </motion.div>
+        )}
         {idCardOn && (
           <motion.div initial={animate ? { opacity: 0, y: 28, rotate: 4 } : false} animate={{ opacity: 1, y: 0, rotate: 0 }}
             transition={{ duration: 0.8, delay: 0.35, ease: [0.22, 1, 0.36, 1] }} className="id-card-wrap mx-auto lg:mx-0">
@@ -1109,7 +1130,9 @@ export function SiteView({ site, preview, onSelectElement, onSelectSection }: Si
             </div>
           )}
           <div
-            className="site-section-wrap" data-section-wrap={id}
+            className={`site-section-wrap tpl-section tpl-section-${String(asRecord(asRecord(themeAny(theme).templateLibrary).sectionAssignments)[id]?.templateId || 'none')}`}
+            data-section-wrap={id}
+            data-template={String(asRecord(asRecord(themeAny(theme).templateLibrary).sectionAssignments)[id]?.templateId || '')}
             style={DARK_SECTIONS.has(id) ? undefined : sectionStyle(theme, id)}
             onClick={edit.editable ? (e) => {
               const target = e.target as HTMLElement;
@@ -1117,6 +1140,9 @@ export function SiteView({ site, preview, onSelectElement, onSelectSection }: Si
               if (!target.closest('[data-editable]')) onSelectSection?.(id);
             } : undefined}
           >
+            {asRecord(asRecord(themeAny(theme).templateLibrary).sectionAssignments)[id] && (
+              <div aria-hidden className="tpl-section-layer"><span /><span /><span /></div>
+            )}
             {renderSection(id)}
           </div>
         </div>
@@ -1134,9 +1160,9 @@ export function SiteView({ site, preview, onSelectElement, onSelectSection }: Si
  * created only inside this click handler. Admin theme.sound gates
  * availability/defaults; visitor volume preference persists locally.
  */
-function SoundToggle({ site, on, setOn, volume, setVolume }: {
+function SoundToggle({ site, on, setOn, volume, setVolume, floating }: {
   site: SiteData; on: boolean; setOn: (v: boolean) => void;
-  volume: number; setVolume: (v: number) => void;
+  volume: number; setVolume: (v: number) => void; floating?: boolean;
 }) {
   const cfg = asRecord(themeAny(site.theme).sound);
   useEffect(() => { configureSound(cfg); }, [site.theme]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1150,13 +1176,13 @@ function SoundToggle({ site, on, setOn, volume, setVolume }: {
     if (await enableSound(volume)) { setOn(true); playClick(); }
   };
   return (
-    <span className="sound-toggle">
+    <span className={`sound-toggle${floating ? ' sound-floating' : ''}`}>
       <button type="button" onClick={toggle} aria-pressed={on}
         aria-label={on ? 'Turn sound off' : 'Turn sound on'}
         title={on ? 'Sound on' : 'Sound off'}
-        className="btn-ghost inline-flex items-center gap-1.5 px-2.5 py-2 text-[13px] font-medium">
+        className={`${floating ? 'sound-fab' : 'btn-ghost sound-pill'} inline-flex items-center gap-1.5 px-3 py-2 text-[13px] font-semibold`}>
         {on ? <Volume2 size={16} /> : <VolumeX size={16} />}
-        <span>{on ? 'Sound on' : 'Sound off'}</span>
+        <span>{floating ? (on ? 'Sound on' : 'Sound') : (on ? 'Sound on' : 'Sound off')}</span>
       </button>
       <span className="sound-popover" role="group" aria-label="Sound volume">
         <label className="sound-volume-label" >Volume</label>
@@ -1290,6 +1316,7 @@ export default function Home({ site, onSelectElement, onSelectSection }: {
       <AmbientBackground theme={site.theme} />
       <CustomCursor theme={site.theme} />
       <ScrollProgress theme={site.theme} />
+      <SoundToggle floating site={site} on={soundOn} setOn={setSoundOn} volume={soundVol} setVolume={setSoundVol} />
       <EasterEgg />
       <KeyboardShortcuts navigate={navigate} />
       <a href="#about" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-[var(--ink)] focus:px-4 focus:py-2 focus:text-[var(--paper)]">

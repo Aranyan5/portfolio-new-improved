@@ -621,8 +621,9 @@ export function createApp() {
     '.pdf': ['application/pdf'], '.mp4': ['video/mp4'], '.webm': ['video/webm', 'audio/webm'],
     '.mp3': ['audio/mpeg', 'audio/mp3'], '.wav': ['audio/wav', 'audio/x-wav', 'audio/wave'],
     '.ogg': ['audio/ogg', 'application/ogg'], '.m4a': ['audio/mp4', 'audio/x-m4a'], '.aac': ['audio/aac', 'audio/x-aac'],
+    '.glb': ['model/gltf-binary', 'application/octet-stream'], '.gltf': ['model/gltf+json', 'application/json', 'application/octet-stream'],
   };
-  const UPLOAD_ERROR = 'Only PNG, JPEG, WebP, GIF, SVG images, PDF documents, MP4/WebM videos or MP3/WAV/OGG/M4A/AAC audio are allowed';
+  const UPLOAD_ERROR = 'Only PNG, JPEG, WebP, GIF, SVG images, PDF documents, MP4/WebM videos or MP3/WAV/OGG/M4A/AAC audio or GLB/GLTF 3D models are allowed';
   const uploadExt = (name: string) => path.extname(name || '').toLowerCase();
 
   /** Reject disguised content: magic bytes must match the claimed type, and
@@ -654,6 +655,8 @@ export function createApp() {
         }
         return null;
       }
+      case '.glb': return ascii(0, 4) === 'glTF' ? null : UPLOAD_ERROR;
+      case '.gltf': { try { const j = JSON.parse(b.toString('utf8')); return j && j.asset ? null : UPLOAD_ERROR; } catch { return UPLOAD_ERROR; } }
       default: return UPLOAD_ERROR;
     }
   };

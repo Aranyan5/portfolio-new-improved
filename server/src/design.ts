@@ -13,7 +13,7 @@ const spaceGrotesk = "'Space Grotesk', 'Inter', system-ui, sans-serif";
 /** Default 3D hero scene (theme.scene3d). Every control is admin-editable
  *  and range/enum-validated in validation.ts (scene3dSchema). */
 export const DEFAULT_SCENE3D = {
-  enabled: true,
+  enabled: false,
   background: '#0B0E12',
   lighting: 'studio',
   cameraX: 0, cameraY: 0, cameraZ: 9,
@@ -39,7 +39,7 @@ export const DEFAULT_SCENE3D = {
 /** Default sound config (theme.sound). Off by default; UI sounds opt-in
  *  via `enabled`, ambient audio stays off unless explicitly enabled. */
 export const DEFAULT_SOUND = {
-  enabled: false, theme: 'minecraft', defaultVolume: 0.4, ambient: false, uiSounds: true,
+  enabled: true, theme: 'minecraft', defaultVolume: 0.4, ambient: false, uiSounds: true,
   customUrls: { click: '', hover: '', transition: '', success: '', ambient: '' },
   volumes: { click: 1, hover: 1, transition: 1, success: 1, ambient: 1 },
 };
@@ -141,7 +141,7 @@ export const PAPER_INK_THEME = {
  */
 export const GRAPHITE_THEME = {
   ...PAPER_INK_THEME,
-  designVersion: 8,
+  designVersion: 9,
   colorPreset: 'graphite-3d',
   containerWidth: 1400,
   layout: { ...PAPER_INK_THEME.layout, sectionWidth: 1400, containerWidth: 1400, width: 1400 },
@@ -162,6 +162,10 @@ export const GRAPHITE_THEME = {
     enabled: true, graphStyle: 'flat',
   },
   scene3d: structuredClone(DEFAULT_SCENE3D),
+  templateLibrary: { favourites: [], recent: [], custom: [], sectionAssignments: {}, activeTemplate: '',
+    material: { type: 'chrome', roughness: 0.25, metallicness: 0.9, transparency: 0.15, reflectivity: 0.8, opacity: 1, color: '#B6C2CE', texture: 'none', shadow: 0.4 },
+    objects: [], animation: { preset: 'float', duration: 1, speed: 1, direction: 'normal', delay: 0, easing: 'ease-out' },
+    performance: { quality: 'auto', particleMax: 600, textureRes: 1024, shadowQuality: 'medium', fpsCap: 60, pauseInactive: true } },
   sound: { ...DEFAULT_SOUND },
   imageBlendEnabled: false,
   idCardEnabled: false,
@@ -326,9 +330,21 @@ export function normalizeTheme(input: unknown): Record<string, unknown> {
   const needsMigration = !explicitAdminSave
     && (version < 8 || preset !== 'graphite-3d' || !graphiteColours);
   if (!needsMigration) {
-    return deepMergeTheme(graphite, theme);
+    const merged = deepMergeTheme(graphite, theme);
+    // designVersion 9: rotating 3D background objects are off by default.
+    // A pre-v9 theme (even admin-marked) gets the scene disabled once;
+    // an admin who re-enables it in 3D Studio saves at v9 and is preserved.
+    if (version < 9) {
+      merged.designVersion = 9;
+      const sc = isPlainObject(merged.scene3d) ? merged.scene3d : {};
+      merged.scene3d = { ...sc, enabled: false };
+      const snd = isPlainObject(merged.sound) ? merged.sound : {};
+      merged.sound = { enabled: true, theme: 'minecraft', ...snd };
+      if (!snd.theme) (merged.sound as Record<string,unknown>).theme = 'minecraft';
+    }
+    return merged;
   }
-  const migrated: Record<string, unknown> = { ...theme, designVersion: 8, colorPreset: 'graphite-3d' };
+  const migrated: Record<string, unknown> = { ...theme, designVersion: 9, colorPreset: 'graphite-3d' };
   for (const key of PALETTE_REPLACE_KEYS) migrated[key] = graphite[key];
   migrated.containerWidth = 1400;
   const layout = isPlainObject(theme.layout) ? theme.layout : {};
@@ -360,7 +376,7 @@ export function markThemeAdminSaved(
   const theme = migrateFirst ? normalizeTheme(raw) : deepMergeTheme(graphite, raw);
   return {
     ...theme,
-    designVersion: Math.max(8, Number(theme.designVersion) || 8),
+    designVersion: Math.max(9, Number(theme.designVersion) || 9),
     themeUpdatedByAdminAt: now.toISOString(),
   };
 }

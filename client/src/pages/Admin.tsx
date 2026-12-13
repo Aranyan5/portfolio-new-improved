@@ -15,6 +15,7 @@ import {
 } from '../lib/api';
 import { BarChart3D, themeVars } from '../components/ui';
 import { SiteView } from './Home';
+import TemplateLibrary from './TemplateLibrary';
 import { ANIMATION_PRESET_LIST, ANIMATION_PRESETS, COLOR_PRESETS, DESIGN_PRESETS, TYPOGRAPHY_PRESETS } from '../lib/presets';
 
 /* Complete Admin Studio.
@@ -35,7 +36,7 @@ interface AdminSite {
 
 type ModuleId =
   | 'dashboard' | 'pages' | 'sections' | 'appearance' | 'colours' | 'typography' | 'animation'
-  | 'threed' | 'cursor' | 'photo' | 'projects' | 'skills' | 'experience' | 'certificates' | 'education'
+  | 'threed' | 'templates' | 'sound' | 'cursor' | 'photo' | 'projects' | 'skills' | 'experience' | 'certificates' | 'education'
   | 'events' | 'shelf' | 'files' | 'seo' | 'website' | 'publish' | 'versions' | 'inbox' | 'guestbook' | 'settings';
 
 const MODULE_GROUPS: { group: string; items: { id: ModuleId; label: string }[] }[] = [
@@ -49,7 +50,7 @@ const MODULE_GROUPS: { group: string; items: { id: ModuleId; label: string }[] }
   { group: 'Design', items: [
     { id: 'appearance', label: 'Appearance' }, { id: 'photo', label: 'Photo' }, { id: 'colours', label: 'Colour Palette' },
     { id: 'typography', label: 'Typography' }, { id: 'animation', label: 'Animation Studio' },
-    { id: 'threed', label: '3D Studio' }, { id: 'cursor', label: 'Cursor' },
+    { id: 'threed', label: '3D Studio' }, { id: 'templates', label: '3D Template Library' }, { id: 'sound', label: 'Sound' }, { id: 'cursor', label: 'Cursor' },
   ] },
   { group: 'Manage', items: [
     { id: 'files', label: 'File Manager' }, { id: 'seo', label: 'SEO' },
@@ -95,7 +96,7 @@ const DEFAULT_SCENE_OBJECT = {
   scale: 1, rotation: 0, speed: 0.6, positionX: 0, positionY: 0, positionZ: 0, hover: true,
 };
 const DEFAULT_SCENE = {
-  enabled: true, background: '#0B0E12', lighting: 'studio',
+  enabled: false, background: '#0B0E12', lighting: 'studio',
   cameraX: 0, cameraY: 0, cameraZ: 9, cameraMovement: 1, depth: 1,
   objects: [
     { id: 'scene-sphere', type: 'sphere', material: 'metal', color: '#B6C2CE', scale: 1.2, rotation: 0, speed: 0.6, positionX: -3.2, positionY: 1.4, positionZ: -1, hover: true },
@@ -112,7 +113,7 @@ const DEFAULT_SCENE = {
   duration: 1, speed: 1, easing: 'ease-out', scrollTriggers: true,
   objectMovement: true, cameraAnimation: true, quality: 'auto',
 };
-const DEFAULT_SOUND = { enabled: false, theme: 'minecraft', defaultVolume: 0.4, ambient: false, uiSounds: true, customUrls: { click: '', hover: '', transition: '', success: '', ambient: '' }, volumes: { click: 1, hover: 1, transition: 1, success: 1, ambient: 1 } };
+const DEFAULT_SOUND = { enabled: true, theme: 'minecraft', defaultVolume: 0.4, ambient: false, uiSounds: true, customUrls: { click: '', hover: '', transition: '', success: '', ambient: '' }, volumes: { click: 1, hover: 1, transition: 1, success: 1, ambient: 1 } };
 
 const SCENE_OBJECT_TYPES: [string, string][] = [['sphere','Sphere'],['torus','Torus'],['icosahedron','Icosahedron'],['box','Box'],['ring','Ring'],['panel','Glass panel']];
 const SCENE_MATERIALS: [string, string][] = [['metal','Metal'],['glass','Glass'],['matte','Matte'],['wireframe','Wireframe']];
@@ -2471,9 +2472,6 @@ export default function Admin() {
       id: `object-${Date.now().toString(36)}-${sceneObjects.length + 1}`,
       color: colourValue('accent'),
     });
-    const storedSound = (getT('sound', undefined) || {}) as AnyObj;
-    const sound: AnyObj = { ...DEFAULT_SOUND, ...storedSound };
-    const setSound = (patch: AnyObj) => setT('sound', { ...sound, ...patch });
     return (
       <section className="space-y-6">
         <div>
@@ -2745,7 +2743,26 @@ export default function Admin() {
           </div>
         </Card>
 
-        <Card title="Sound design" desc="Optional audio for the public site (theme.sound). Sound is off by default — visitors only hear anything after you enable it here, publish, and they interact with the page.">
+      </section>
+    );
+  };
+
+  const renderSound = () => {
+    const storedSound = (getT('sound', undefined) || {}) as AnyObj;
+    const sound: AnyObj = { ...DEFAULT_SOUND, ...storedSound };
+    const setSound = (patch: AnyObj) => setT('sound', { ...sound, ...patch });
+    return (
+      <section className="space-y-6">
+        <div>
+          <h1 className="font-heading text-3xl font-bold">Sound</h1>
+          <p className="mt-2 text-sm" style={{ color: 'var(--muted)' }}>
+            Add sounds for clicks, hovers, transitions, success and ambience — paste a link,
+            upload a file, or pick from File Manager. Theme presets: Minecraft-inspired,
+            Minimal, Ambient, Custom or Off. Publish to make changes live; visitors turn
+            sound on with the Sound button (off by default, no autoplay).
+          </p>
+        </div>
+        <Card title="Add sound" desc="Add a sound for each event: paste a link, upload an audio file, or choose from File Manager. Visitors hear nothing until they tap the Sound button on the site (no autoplay).">
           <div className="grid gap-5 sm:grid-cols-2">
             <Toggle label="Enable sound design" checked={Boolean(sound.enabled)}
               onChange={(v) => setSound({ enabled: v })} />
@@ -2760,7 +2777,7 @@ export default function Admin() {
               onChange={(v) => setSound({ uiSounds: v })} />
           </div>
           <div className="mt-6 space-y-5">
-            <p className="text-sm font-semibold">Custom sound per event</p>
+            <p className="text-sm font-semibold">Add sound per event</p>
             <p className="-mt-3 text-[13px]" style={{ color: 'var(--muted)' }}>
               Paste an https audio link (.mp3/.wav/.ogg/.m4a/.aac) or choose/upload via File Manager.
               Empty = generated theme sound. If a link fails, the generated sound plays instead.
@@ -2780,6 +2797,14 @@ export default function Admin() {
                       onClick={() => openPicker(`Choose ${ev} sound`, (u) => setSound({ customUrls: { ...urls, [ev]: u } }), 'audio')}>
                       File Manager
                     </button>
+                    <label className="btn-ghost cursor-pointer px-3.5 py-2 text-[13px] font-medium">
+                      Upload
+                      <input type="file" accept="audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac,.mp3,.wav,.ogg,.m4a,.aac" className="hidden"
+                        aria-label={`Upload ${ev} sound`}
+                        onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
+                          try { const u = await uploadFile(f, 'sounds'); setSound({ customUrls: { ...urls, [ev]: u }, theme: 'custom', enabled: true }); notify(`${ev} sound uploaded — test it, then publish.`); }
+                          catch { notify('Upload failed — use mp3/wav/ogg/m4a/aac under 4 MB.'); } }} />
+                    </label>
                     <button type="button" className="btn-ghost px-3.5 py-2 text-[13px] font-medium" disabled={!url}
                       title={url ? `Test play ${ev} sound` : 'Add a URL first'}
                       onClick={() => {
@@ -2788,6 +2813,11 @@ export default function Admin() {
                         void a.play().then(() => notify(`Playing ${ev} sound…`)).catch(() => notify(`Could not play that ${ev} link — check the URL.`));
                       }}>
                       ▶ Test
+                    </button>
+                    <button type="button" className="btn-ghost px-3.5 py-2 text-[13px] font-medium" disabled={!url}
+                      title={`Remove custom ${ev} sound (back to theme sound)`}
+                      onClick={() => { setSound({ customUrls: { ...urls, [ev]: '' } }); notify(`${ev} sound removed — theme sound will play.`); }}>
+                      Remove
                     </button>
                   </span>
                   <Slider label={`${ev[0].toUpperCase()}${ev.slice(1)} volume`} min={0} max={1} step={0.05}
@@ -2801,6 +2831,12 @@ export default function Admin() {
             Volume {Math.round(Number(sound.defaultVolume ?? DEFAULT_SOUND.defaultVolume) * 100)}%.
             Browsers block audio until the visitor clicks or taps, so nothing plays on page load even when enabled.
           </p>
+        </Card>
+        <Card title="Reset">
+          <button type="button" className="btn-ghost px-4 py-2.5 text-sm font-medium"
+            onClick={() => { setT('sound', structuredClone(DEFAULT_SOUND)); notify('Sound reset to Minecraft-inspired defaults in the draft.'); }}>
+            Reset sound to defaults
+          </button>
         </Card>
       </section>
     );
@@ -3979,6 +4015,8 @@ export default function Admin() {
       case 'typography': return renderTypography();
       case 'animation': return renderAnimation();
       case 'threed': return renderThreeD();
+      case 'templates': return <TemplateLibrary theme={theme as AnyObj} setTheme={(patch) => setTMany(Object.entries(patch))} notify={notify} openPicker={openPicker} />;
+      case 'sound': return renderSound();
       case 'cursor': return renderCursor();
       case 'projects': return renderProjects();
       case 'skills': return renderSkills();

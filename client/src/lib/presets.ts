@@ -47,7 +47,7 @@ export const DESIGN_PRESETS: DesignPreset[] = [
     shadowColor: 'rgba(0,0,0,0.55)', glassOpacity: 0.82, blurIntensity: 14,
     glowIntensity: 0.05, particleDensity: 0.6, shadowIntensity: 0.45,
     particlesEnabled: true, tiltEnabled: true, idCardEnabled: false, imageBlendEnabled: false,
-    scene3d: { enabled: true, quality: 'auto', speed: 1, rotation: 1, easing: 'ease-out',
+    scene3d: { enabled: false, quality: 'auto', speed: 1, rotation: 1, easing: 'ease-out',
       mouseParallax: true, scrollCamera: true, hover: true, clickImpulse: true,
       particles: { enabled: true, count: 850, color: '#B6C2CE', size: 0.035, opacity: 0.5 },
       grid: { enabled: true, color: '#2A333F', opacity: 0.16 },

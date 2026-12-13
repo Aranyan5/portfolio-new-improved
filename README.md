@@ -380,3 +380,24 @@ support (plus an admin animation toggle), lazy-loaded images, responsive layouts
 Graph meta. The client bundle includes Recharts + Framer Motion; Vite warns it exceeds
 500 kB minified (≈255 kB gzip) — acceptable for this feature set, and easy to code-split
 later if desired.
+
+## Admin: Sound & 3D Template Library
+
+- **Sound** (Admin sidebar → Sound, searchable): add a sound per event
+  (click / hover / transition / success / ambient) by pasting an https audio
+  link, uploading an audio file, or choosing from File Manager. Test-play,
+  per-event volume, remove/reset, and theme presets (Minecraft-inspired,
+  Minimal, Ambient, Custom, Off). Visitors hear nothing until they tap the
+  Sound button on the site (off by default, no autoplay).
+- **3D Template Library** (Admin sidebar → 3D Template Library): 8 built-in
+  templates (Spatial Studio, Glass Architecture, Chrome Objects, Dimension
+  Cards, Particle Universe, Isometric World, Dimensional Typography, Organic
+  Motion) with live previews, search/categories/favourites/recent/sort, an
+  interactive preview modal (drag rotate, zoom, perspective, device toggle,
+  fullscreen), material swatches + sliders, object library + scene-builder
+  layers (including validated GLB/GLTF import, max 4 MB), animation presets,
+  performance settings, per-section assignment (visual layer or replace
+  scene), and custom templates (save/duplicate/delete/export/import JSON).
+  Changes save to the draft and go live on publish; content is preserved.
+  Rotating background objects are off by default — templates animate only
+  when applied in Replace-scene mode or via the 3D Studio scene toggle.

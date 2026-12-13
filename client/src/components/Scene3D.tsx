@@ -36,7 +36,7 @@ const vec3 = (v: unknown, fb: [number, number, number]): [number, number, number
 
 interface ObjCfg {
   type: string; color: string; size: number; pos: [number, number, number];
-  rotSpeed: number; metalness: number; roughness: number; opacity: number;
+  rotSpeed: number; metalness: number; roughness: number; opacity: number; url?: string; material?: string;
 }
 
 export function sceneEnabled(theme: Theme): boolean {
@@ -71,7 +71,8 @@ function objectConfigs(theme: Theme, mobile: boolean, low: boolean): ObjCfg[] {
         type: str(r.type, str(r.kind, str(r.shape, d.type))).toLowerCase(),
         color: str(r.color, d.color),
         size: clamp(num(r.size, num(r.scale, d.size)), 0.05, 4),
-        pos: vec3(r.position ?? r.pos, d.pos),
+        pos: (r.position || r.pos) ? vec3(r.position ?? r.pos, d.pos) : [num(r.positionX, num(r.x, d.pos[0])), num(r.positionY, num(r.y, d.pos[1])), num(r.positionZ, num(r.z, d.pos[2]))],
+        url: str(r.url, ''), material: str(r.material, ''),
         rotSpeed: num(r.rotationSpeed, num(r.speed, d.rotSpeed)),
         metalness: clamp(num(r.metalness, d.metalness), 0, 1),
         roughness: clamp(num(r.roughness, d.roughness), 0, 1),
@@ -243,7 +244,9 @@ function build(THREE: typeof import('three'), host: HTMLDivElement, theme: Theme
     }
   };
   objectConfigs(theme, mobile, low).forEach((o, i) => {
-    const glass = o.type === 'panel' || o.type === 'glass' || o.type === 'plane';
+    const glass = o.type === 'panel' || o.type === 'glass' || o.type === 'plane' || o.material === 'glass' || o.material === 'frosted-glass' || o.material === 'transparent';
+    const matPreset: Record<string,[number,number,number]> = { chrome:[1,0.08,1],'brushed-metal':[0.95,0.38,1],'matte-metal':[0.75,0.62,1],glass:[0.1,0.06,0.28],'frosted-glass':[0.1,0.42,0.55],ceramic:[0.05,0.32,1],plastic:[0.05,0.5,1],stone:[0.02,0.85,1],wood:[0.02,0.72,1],transparent:[0.1,0.1,0.22] };
+    const mp = matPreset[o.material || '']; if (mp) { o.metalness = mp[0]; o.roughness = mp[1]; o.opacity = Math.min(o.opacity, mp[2]); }
     const mat = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color(o.color),
       metalness: glass ? o.metalness : o.metalness * reflection,
@@ -262,6 +265,17 @@ function build(THREE: typeof import('three'), host: HTMLDivElement, theme: Theme
     mesh.rotation.set(i * 0.7, i * 1.1, i * 0.35);
     mesh.castShadow = shadowOn && !glass;
     scene.add(mesh);
+    if (o.type === 'glb' && o.url) {
+      import('three/examples/jsm/loaders/GLTFLoader.js').then(({ GLTFLoader }) => {
+        new GLTFLoader().load(o.url!, (gltf) => {
+          const model = gltf.scene; model.scale.setScalar(o.size);
+          model.position.copy(mesh.position); model.rotation.copy(mesh.rotation);
+          model.traverse((n) => { const m = n as InstanceType<typeof THREE.Mesh>; if (m.isMesh) m.castShadow = shadowOn; });
+          scene.remove(mesh); scene.add(model);
+          const item = items.find((it) => it.mesh === mesh); if (item) (item as unknown as Rec).mesh = model;
+        }, undefined, () => { /* fallback: keep placeholder sphere */ });
+      }).catch(() => { /* fallback placeholder */ });
+    }
     items.push({
       mesh, baseY: o.pos[1], baseScale: 1, rotSpeed: o.rotSpeed,
       phase: i * 1.37, impulse: 0, impulseV: 0, hoverK: 0, mat,

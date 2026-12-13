@@ -12,13 +12,13 @@ import Admin from './pages/Admin';
 function Loading() {
   return (
     <div className="grid min-h-screen place-items-center" role="status" aria-label="Loading portfolio"
-      style={{ background: 'radial-gradient(60% 50% at 50% 38%, rgba(182,58,31,.12), transparent 70%), #F4EFE6' }}>
+      style={{ background: 'radial-gradient(60% 50% at 50% 38%, rgba(114,140,165,.16), transparent 70%), #0B0E12' }}>
       <div className="text-center">
-        <p className="loader-logo font-heading text-6xl font-extrabold tracking-tight" style={{ color: '#1A1D21' }}>
-          A<span style={{ background: 'linear-gradient(92deg,#B63A1F,#8A5F0E)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>T.</span>
+        <p className="loader-logo font-heading text-6xl font-extrabold tracking-tight" style={{ color: '#F3F4F2' }}>
+          A<span style={{ background: 'linear-gradient(92deg,#B6C2CE,#B18C68)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>T.</span>
         </p>
         <div className="mx-auto mt-7 h-[3px] w-44 overflow-hidden rounded-full" style={{ background: 'rgba(26,29,33,.14)' }} aria-hidden>
-          <div className="loader-bar h-full w-1/3 rounded-full" style={{ background: 'linear-gradient(90deg,#B63A1F,#14665A,#8A5F0E)' }} />
+          <div className="loader-bar h-full w-1/3 rounded-full" style={{ background: 'linear-gradient(90deg,#B6C2CE,#728CA5,#B18C68)' }} />
         </div>
         <p className="mt-5 text-sm" style={{ color: '#5C5548' }}>Loading portfolio…</p>
       </div>
@@ -32,11 +32,11 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
   render() {
     if (!this.state.failed) return this.props.children;
     return (
-      <div className="grid min-h-screen place-items-center px-6 text-center" style={{ background: '#F4EFE6', color: '#1A1D21' }}>
+      <div className="grid min-h-screen place-items-center px-6 text-center" style={{ background: '#0B0E12', color: '#F3F4F2' }}>
         <div>
           <p className="font-heading text-2xl font-bold">Something hiccuped.</p>
           <p className="mt-2 text-sm">The portfolio hit a display error — reloading usually fixes it.</p>
-          <button className="mt-5 rounded-lg px-5 py-2.5 text-sm font-medium text-white" style={{ background: '#B63A1F' }}
+          <button className="mt-5 rounded-lg px-5 py-2.5 text-sm font-medium text-white" style={{ background: '#B6C2CE', color: '#0B0E12' }}
             onClick={() => window.location.reload()}>Reload</button>
         </div>
       </div>

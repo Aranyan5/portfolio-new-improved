@@ -212,8 +212,10 @@ const cursorSchema = z.object({
 
 const scene3dObjectSchema = z.object({
   id: shortText(80).optional(),
-  type: z.enum(['sphere', 'torus', 'icosahedron', 'box', 'ring', 'panel']).optional(),
-  material: z.enum(['metal', 'glass', 'matte', 'wireframe']).optional(),
+  type: z.enum(['sphere', 'torus', 'icosahedron', 'box', 'ring', 'panel', 'particles', 'glb']).optional(),
+  name: shortText(120).optional(), group: shortText(80).optional(),
+  url: z.string().max(1000).refine((v) => v === '' || v.startsWith('/api/uploads/') || /^https:\/\/[^\s]+\.(glb|gltf)(\?[^\s]*)?$/i.test(v), 'Model must be uploaded or https .glb/.gltf').optional(),
+  material: z.enum(['metal', 'glass', 'matte', 'wireframe', 'chrome', 'brushed-metal', 'matte-metal', 'frosted-glass', 'ceramic', 'plastic', 'stone', 'wood', 'transparent']).optional(),
   color: color.optional(),
   scale: z.number().min(0.1).max(5).optional(),
   rotation: z.number().min(-360).max(360).optional(),
@@ -290,6 +292,46 @@ const layoutSchema = z.object({
   customSections: z.array(customSectionSchema).max(30).optional(),
 }).passthrough();
 
+
+export const templateLibrarySchema = z.object({
+  activeTemplate: shortText(80).optional(),
+  favourites: z.array(shortText(80)).max(50).optional(),
+  recent: z.array(shortText(80)).max(20).optional(),
+  custom: z.array(z.object({
+    id: shortText(80), name: shortText(120), category: shortText(80),
+    desc: z.string().max(600).optional(), material: shortText(40).optional(),
+    animation: shortText(40).optional(), accent: color.optional(), accent2: color.optional(),
+    shapes: z.array(shortText(40)).max(12).optional(), devices: shortText(120).optional(),
+    builtin: z.boolean().optional(), previewImage: z.string().max(1000).optional(),
+    config: z.object({}).passthrough().optional(),
+  }).passthrough()).max(50).optional(),
+  sectionAssignments: boundedRecord(z.object({
+    templateId: shortText(80), mode: z.enum(['visual-only', 'replace-scene']).optional(),
+    material: shortText(40).optional(), animation: shortText(40).optional(),
+  }).passthrough(), 30).optional(),
+  material: z.object({
+    type: z.enum(['chrome','brushed-metal','matte-metal','glass','frosted-glass','ceramic','plastic','stone','wood','transparent']).optional(),
+    roughness: z.number().min(0).max(1).optional(), metallicness: z.number().min(0).max(1).optional(),
+    transparency: z.number().min(0).max(1).optional(), reflectivity: z.number().min(0).max(1).optional(),
+    opacity: z.number().min(0).max(1).optional(), color: color.optional(),
+    texture: shortText(40).optional(), shadow: z.number().min(0).max(1).optional(),
+  }).passthrough().optional(),
+  objects: z.array(scene3dObjectSchema).max(24).optional(),
+  animation: z.object({
+    preset: shortText(40).optional(), duration: z.number().min(0).max(10).optional(),
+    speed: z.number().min(0).max(4).optional(), direction: z.enum(['normal','reverse','alternate']).optional(),
+    delay: z.number().min(0).max(5).optional(), easing: shortText(40).optional(),
+  }).passthrough().optional(),
+  performance: z.object({
+    quality: z.enum(['auto','low','balanced','high','ultra']).optional(),
+    particleMax: z.number().int().min(0).max(3000).optional(),
+    textureRes: z.number().int().min(64).max(4096).optional(),
+    shadowQuality: z.enum(['off','low','medium','high']).optional(),
+    fpsCap: z.number().int().min(10).max(120).optional(),
+    pauseInactive: z.boolean().optional(),
+  }).passthrough().optional(),
+}).passthrough();
+
 /** Validated Admin Studio design config. Unknown keys pass through for
  *  forward compatibility; every known control is range/enum checked. */
 export const themeSchema = z.object({
@@ -353,6 +395,7 @@ export const themeSchema = z.object({
   threeD: threeDSchema.optional(),
   scene3d: scene3dSchema.optional(),
   sound: soundSchema.optional(),
+  templateLibrary: templateLibrarySchema.optional(),
   cursor: cursorSchema.optional(),
   layout: layoutSchema.optional(),
   seo: seoSchema.optional(),

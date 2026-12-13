@@ -142,7 +142,7 @@ describe('HTTP surface (no Mongo required)', () => {
 describe('deep graphite design config (designVersion 8)', () => {
   it('accepts a valid Admin Studio theme with graphite defaults', () => {
     expect(themeSchema.safeParse({ ...V3_THEME }).success).toBe(true);
-    expect(V3_THEME.designVersion).toBe(8);
+    expect(V3_THEME.designVersion).toBe(9);
     expect(V3_THEME.colorPreset).toBe('graphite-3d');
     expect(V3_THEME.bg).toBe('#0B0E12');
     expect(V3_THEME.bgSecondary).toBe('#131820');
@@ -178,7 +178,7 @@ describe('deep graphite design config (designVersion 8)', () => {
   });
   it('ships scene3d + sound defaults', () => {
     const scene = V3_THEME.scene3d;
-    expect(scene.enabled).toBe(true);
+    expect(scene.enabled).toBe(false);
     expect(scene.background).toBe('#0B0E12');
     expect(scene.lighting).toBe('studio');
     expect([scene.cameraX, scene.cameraY, scene.cameraZ]).toEqual([0, 0, 9]);
@@ -217,7 +217,7 @@ describe('deep graphite design config (designVersion 8)', () => {
     expect(scene.objectMovement).toBe(true);
     expect(scene.cameraAnimation).toBe(true);
     expect(scene.quality).toBe('auto');
-    expect(V3_THEME.sound).toEqual({ enabled: false, theme: 'minecraft', defaultVolume: 0.4, ambient: false, uiSounds: true, customUrls: { click: '', hover: '', transition: '', success: '', ambient: '' }, volumes: { click: 1, hover: 1, transition: 1, success: 1, ambient: 1 } });
+    expect(V3_THEME.sound).toEqual({ enabled: true, theme: 'minecraft', defaultVolume: 0.4, ambient: false, uiSounds: true, customUrls: { click: '', hover: '', transition: '', success: '', ambient: '' }, volumes: { click: 1, hover: 1, transition: 1, success: 1, ambient: 1 } });
   });
   it('rejects out-of-range / invalid design values', () => {
     expect(themeSchema.safeParse({ cardRadius: 999 }).success).toBe(false);
@@ -235,13 +235,22 @@ describe('deep graphite design config (designVersion 8)', () => {
     expect(themeSchema.safeParse({ photoRotate: 999 }).success).toBe(false);
     expect(normalizeTheme({ designVersion: 8, photoUrl: '/api/files/abc', photoZoom: 2 }).photoUrl).toBe('/api/files/abc');
   });
+  it('validates template library config and GLB objects', () => {
+    expect(themeSchema.safeParse({ templateLibrary: {
+      favourites: ['spatial-studio'], sectionAssignments: { hero: { templateId: 'chrome-objects', mode: 'visual-only' } },
+      material: { type: 'chrome', roughness: 0.2 }, objects: [{ type: 'glb', url: '/api/uploads/abc', material: 'stone' }],
+      performance: { quality: 'auto', particleMax: 600, fpsCap: 60 },
+    } }).success).toBe(true);
+    expect(themeSchema.safeParse({ templateLibrary: { material: { type: 'neon' } } }).success).toBe(false);
+    expect(themeSchema.safeParse({ templateLibrary: { objects: [{ type: 'glb', url: 'http://x.test/a.exe' }] } }).success).toBe(false);
+  });
   it('validates scene3d and sound ranges/enums', () => {
     expect(themeSchema.safeParse({ scene3d: V3_THEME.scene3d, sound: V3_THEME.sound }).success).toBe(true);
     expect(themeSchema.safeParse({ scene3d: { enabled: false, quality: 'high', lighting: 'soft', easing: 'spring' } }).success).toBe(true);
     expect(themeSchema.safeParse({ scene3d: { objects: [{ id: 'a', type: 'sphere', material: 'metal', color: '#B6C2CE', scale: 1, rotation: 0, speed: 1, positionX: 0, positionY: 0, positionZ: 0, hover: true }] } }).success).toBe(true);
     expect(themeSchema.safeParse({ scene3d: { objects: Array.from({ length: 25 }, (_, i) => ({ id: `o-${i}`, type: 'box' })) } }).success).toBe(false);
     expect(themeSchema.safeParse({ scene3d: { objects: [{ type: 'pyramid' }] } }).success).toBe(false);
-    expect(themeSchema.safeParse({ scene3d: { objects: [{ material: 'chrome' }] } }).success).toBe(false);
+    expect(themeSchema.safeParse({ scene3d: { objects: [{ material: 'neon' }] } }).success).toBe(false);
     expect(themeSchema.safeParse({ scene3d: { objects: [{ color: 'url(x)' }] } }).success).toBe(false);
     expect(themeSchema.safeParse({ scene3d: { objects: [{ scale: 99 }] } }).success).toBe(false);
     expect(themeSchema.safeParse({ scene3d: { objects: [{ positionX: 999 }] } }).success).toBe(false);
@@ -278,7 +287,7 @@ describe('deep graphite design config (designVersion 8)', () => {
       sectionSpacing: 96, containerWidth: 1100,
     };
     const t = normalizeTheme(dbTheme);
-    expect(t.designVersion).toBe(8);
+    expect(t.designVersion).toBe(9);
     expect(t.colorPreset).toBe('graphite-3d');
     expect(t.bg).toBe('#0B0E12');
     expect(t.bgSecondary).toBe('#131820');
@@ -316,10 +325,10 @@ describe('deep graphite design config (designVersion 8)', () => {
     expect((t.threeD as any).perspective).toBe(1200); // other 3D choices kept
     expect((t.cursor as any).color).toBe('#B6C2CE');
     expect((t.cursor as any).size).toBe(40);
-    expect((t.scene3d as any).enabled).toBe(true);
+    expect((t.scene3d as any).enabled).toBe(false);
     expect((t.scene3d as any).background).toBe('#0B0E12');
     expect((t.scene3d as any).objects).toHaveLength(6);
-    expect(t.sound).toEqual({ enabled: false, theme: 'minecraft', defaultVolume: 0.4, ambient: false, uiSounds: true, customUrls: { click: '', hover: '', transition: '', success: '', ambient: '' }, volumes: { click: 1, hover: 1, transition: 1, success: 1, ambient: 1 } });
+    expect(t.sound).toEqual({ enabled: true, theme: 'minecraft', defaultVolume: 0.4, ambient: false, uiSounds: true, customUrls: { click: '', hover: '', transition: '', success: '', ambient: '' }, volumes: { click: 1, hover: 1, transition: 1, success: 1, ambient: 1 } });
     expect((t.seo as any).ogImageUrl).toBe('');
   });
   it('migrates a mixed dark-navy/paper theme to Deep Graphite consistently', () => {
@@ -337,7 +346,7 @@ describe('deep graphite design config (designVersion 8)', () => {
       cursor: { color: '#B63A1F', outline: '#B63A1F' },
       sectionSpacing: 96,
     });
-    expect(t.designVersion).toBe(8);
+    expect(t.designVersion).toBe(9);
     expect(t.colorPreset).toBe('graphite-3d');
     expect(t.bg).toBe('#0B0E12');
     expect(t.bgSecondary).toBe('#131820');
@@ -368,7 +377,7 @@ describe('deep graphite design config (designVersion 8)', () => {
       { designVersion: 3, bg: '#090B10', accent: '#8B5CF6', text: '#F1F5F9' },
     ]) {
       const t = normalizeTheme(old);
-      expect(t.designVersion).toBe(8);
+      expect(t.designVersion).toBe(9);
       expect(t.bg).toBe('#0B0E12');
       expect(t.accent).toBe('#B6C2CE');
       expect(t.text).toBe('#F3F4F2');
@@ -382,15 +391,15 @@ describe('deep graphite design config (designVersion 8)', () => {
       designVersion: 7, bg: '#123123', accent: '#FF0000', text: '#FEFEFE', card: '#0A0A0A',
       idCardEnabled: true, imageBlendEnabled: true, particlesEnabled: false,
     });
-    expect(t.designVersion).toBe(8);
+    expect(t.designVersion).toBe(9);
     expect(t.colorPreset).toBe('graphite-3d');
     expect(t.bg).toBe('#0B0E12');
     expect(t.accent).toBe('#B6C2CE');
     expect(t.idCardEnabled).toBe(false);
     expect(t.imageBlendEnabled).toBe(false);
-    expect((t.scene3d as any).enabled).toBe(true);
+    expect((t.scene3d as any).enabled).toBe(false);
     expect((t.scene3d as any).objects).toHaveLength(6);
-    expect(t.sound).toEqual({ enabled: false, theme: 'minecraft', defaultVolume: 0.4, ambient: false, uiSounds: true, customUrls: { click: '', hover: '', transition: '', success: '', ambient: '' }, volumes: { click: 1, hover: 1, transition: 1, success: 1, ambient: 1 } });
+    expect(t.sound).toEqual({ enabled: true, theme: 'minecraft', defaultVolume: 0.4, ambient: false, uiSounds: true, customUrls: { click: '', hover: '', transition: '', success: '', ambient: '' }, volumes: { click: 1, hover: 1, transition: 1, success: 1, ambient: 1 } });
   });
   it('regression: exact live modern-editorial payload migrates to graphite', () => {
     for (const designVersion of [7, 8]) {
@@ -404,7 +413,7 @@ describe('deep graphite design config (designVersion 8)', () => {
         idCardEnabled: true, imageBlendEnabled: true, containerWidth: 1200,
         layout: { sectionWidth: 1200, alignment: 'left' },
       });
-      expect(t.designVersion).toBe(8);
+      expect(t.designVersion).toBe(9);
       expect(t.colorPreset).toBe('graphite-3d');
       expect(t.bg).toBe('#0B0E12');
       expect(t.accent).toBe('#B6C2CE');
@@ -441,17 +450,17 @@ describe('deep graphite design config (designVersion 8)', () => {
       bg: '#F4EFE6', accent: '#B63A1F', text: '#1A1D21', card: '#FFFDF8',
       idCardEnabled: true, imageBlendEnabled: true,
     });
-    expect(t.designVersion).toBe(8);
+    expect(t.designVersion).toBe(9);
     expect(t.bg).toBe('#F4EFE6');
     expect(t.accent).toBe('#B63A1F');
     expect(t.idCardEnabled).toBe(true);
     expect(t.imageBlendEnabled).toBe(true);
-    expect((t.scene3d as any).enabled).toBe(true); // nested defaults still filled
+    expect((t.scene3d as any).enabled).toBe(false); // nested defaults still filled
     expect((t.threeD as any).enabled).toBe(true);
   });
   it('upgrades a pre-V3 preset-derived theme to Deep Graphite, keeping layout choices', () => {
     const upgraded = normalizeTheme({ bg: '#0F1416', accent: '#6FA8A0', cardRadius: 4, sectionSpacing: 96, animationsEnabled: false });
-    expect(upgraded.designVersion).toBe(8);
+    expect(upgraded.designVersion).toBe(9);
     expect(upgraded.bg).toBe('#0B0E12');
     expect(upgraded.accent).toBe('#B6C2CE');
     expect(upgraded.cardRadius).toBe(16);

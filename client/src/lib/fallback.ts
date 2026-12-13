@@ -2,7 +2,7 @@
 // if the API is unreachable (e.g. static preview). Live data from the API
 // always takes precedence; the contact form requires the API.
 export const fallbackTheme = {
-  designVersion: 8, colorPreset: 'graphite-3d', typographyPreset: 'editorial',
+  designVersion: 9, colorPreset: 'graphite-3d', typographyPreset: 'editorial',
   fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif",
   headingFont: "'Space Grotesk', 'Inter', system-ui, sans-serif",
   displayFont: "'Space Grotesk', 'Inter', system-ui, sans-serif",
@@ -31,7 +31,7 @@ export const fallbackTheme = {
   cursorEnabled: true, cursorSize: 36, cursorStyle: 'ring', cursorSpeed: 1, cursorHoverScale: 1.55,
   cursor: { enabled: true, mode: 'ring', style: 'ring', color: '#B6C2CE', outline: '#728CA5', size: 36, speed: 1, hoverScale: 1.55, trailIntensity: 0, clickFeedback: true },
   threeD: { enabled: true, perspective: 1000, rotationIntensity: 1, rotateX: 0, rotateY: 0, rotateZ: 0, scale: 1, speed: 1, floatingIntensity: 0.5, mouseSensitivity: 0.5, lightingDirection: 'top-left', shadowIntensity: 0.35, depth: 24, duration: 0.6, performance: 'auto', playfulEnabled: true, idCardFlip: true, floatingShapes: true, projectFan: true, wheelDepth: true, certLift: true, buttonPress: true, scrollReveal3d: true, mouseParallax: true, confetti: true, playfulIntensity: 0.7, cube3d: true, paperStack: true, timelineFlip: true, ticketFold: true, footerMonogram: true, scrollRing: true, galleryCarousel: false, graphEnabled: true, graphStyle: 'graphite', graphHeight: 180, graphRotation: -8, graphColourMode: 'palette', },
-  scene3d: { enabled: true, quality: 'auto', speed: 1, rotation: 1, easing: 'ease-out', mouseParallax: true, mouseSensitivity: 0.55, scrollCamera: true, hover: true, clickImpulse: true,
+  scene3d: { enabled: false, quality: 'auto', speed: 1, rotation: 1, easing: 'ease-out', mouseParallax: true, mouseSensitivity: 0.55, scrollCamera: true, hover: true, clickImpulse: true,
     objects: [
       { type: 'sphere', color: '#B6C2CE', size: 1.05, position: [2.35, 0.55, -0.4], rotationSpeed: 0.25, metalness: 0.92, roughness: 0.24 },
       { type: 'torus', color: '#B18C68', size: 0.72, position: [3.35, -0.85, 0.35], rotationSpeed: 0.4, metalness: 0.9, roughness: 0.3 },
