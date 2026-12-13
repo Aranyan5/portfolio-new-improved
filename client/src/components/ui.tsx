@@ -3,26 +3,35 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, ty
 import type { Theme } from '../lib/types';
 
 /* ------------------------------------------------------------------ */
-/* Paper & Ink — light editorial palette (designVersion 7 defaults).   */
-/* Cream paper, ink text, vermilion / mustard / deep-teal accents,     */
-/* warm-white cards, dark ink sections for contrast. All pairs below   */
-/* meet WCAG AA for normal text on their intended background.          */
+/* Graphite — immersive dark palette (designVersion 8 defaults).       */
+/* Near-black blue-grey surfaces, silver / slate / bronze accents,     */
+/* glass-metal cards. Pairs below meet WCAG AA on their background.    */
 /* ------------------------------------------------------------------ */
-export const PAPER = {
-  bg: '#F4EFE6', bgSecondary: '#EDE4D3', card: '#FFFBF2',
-  text: '#1A1D21', muted: '#4E4A42', border: '#D8CDB8',
-  accent: '#B93A1E', accent2: '#8A6414', accent3: '#0F5C5C',
-  gradientFrom: '#B93A1E', gradientTo: '#0F5C5C',
-  buttonBg: '#1A1D21', buttonText: '#F4EFE6', hover: '#B93A1E',
-  shadow: 'rgba(26,29,33,0.28)',
+export const GRAPHITE = {
+  bg: '#0B0E12', bgSecondary: '#131820', card: '#1B222C',
+  text: '#F3F4F2', muted: '#A8B0B9', border: '#2A333F',
+  accent: '#B6C2CE', accent2: '#728CA5', accent3: '#B18C68',
+  gradientFrom: '#B6C2CE', gradientTo: '#728CA5',
+  buttonBg: '#C9D2DC', buttonText: '#0B0E12', hover: '#DCE4EC',
+  shadow: 'rgba(0,0,0,0.55)',
+} as const;
+/** Back-compat alias: the default palette is graphite since designVersion 8. */
+export const PAPER = GRAPHITE;
+
+/** Graphite section tokens (skills / contact) — light text on graphite. */
+export const INK_SECTION = {
+  bg: '#131820', bgSecondary: '#0B0E12', card: '#1B222C',
+  text: '#F3F4F2', muted: '#A8B0B9', border: '#2A333F',
+  accent: '#B6C2CE', accent2: '#93A9BF', accent3: '#C4A075',
+  buttonBg: '#C9D2DC', buttonText: '#0B0E12', hover: '#DCE4EC',
 } as const;
 
-/** Dark ink section tokens (skills / contact) — cream text on ink. */
-export const INK_SECTION = {
-  bg: '#1A1D21', bgSecondary: '#22262C', card: '#23272E',
-  text: '#F4EFE6', muted: '#D8D0BE', border: '#3A3F47',
-  accent: '#FF9A76', accent2: '#E9C46A', accent3: '#7FC8BC',
-  buttonBg: '#B93A1E', buttonText: '#FFF7EA', hover: '#0F5C5C',
+/** Deliberate Paper & Ink tokens, only when a v8 preset/palette asks for them. */
+const PAPER_TOKENS = {
+  bg: '#F4EFE6', bgSecondary: '#EDE4D3', card: '#FFFDF8',
+  text: '#1A1D21', muted: '#5C5548', border: '#D8CDB8',
+  accent: '#B63A1F', accent2: '#14665A', accent3: '#8A5F0E',
+  buttonBg: '#B63A1F', buttonText: '#FFFDF8', hover: '#93300F',
 } as const;
 
 export type AnyRecord = Record<string, any>;
@@ -63,6 +72,42 @@ export function isDarkColor(value: unknown): boolean {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.18;
 }
 /** Hue in degrees (0-360) + saturation 0-1, for purple-family detection. */
+/** WCAG relative luminance 0..1, or null for unparseable colours. */
+export function luminance(value: unknown): number | null {
+  const c = parseColor(value);
+  if (!c) return null;
+  const [r, g, b] = c.map((v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+export function contrastRatio(a: unknown, b: unknown): number {
+  const la = luminance(a); const lb = luminance(b);
+  if (la == null || lb == null) return 0;
+  const [hi, lo] = la >= lb ? [la, lb] : [lb, la];
+  return (hi + 0.05) / (lo + 0.05);
+}
+/** Pick the readable foreground for a background (light vs dark ink). */
+export function readableOn(bg: unknown, light = '#F3F4F2', dark = '#14181E'): string {
+  return contrastRatio(light, bg) >= contrastRatio(dark, bg) ? light : dark;
+}
+/** Keep `preferred` if it is AA on `bg`, otherwise derive a readable colour. */
+export function ensureContrast(preferred: string, bg: string, min = 4.5): string {
+  if (contrastRatio(preferred, bg) >= min) return preferred;
+  const darkBg = isDarkColor(bg);
+  const candidates = darkBg
+    ? ['#F3F4F2', '#D8DEE6', '#B6C2CE', '#A8B0B9']
+    : ['#14181E', '#2A333F', '#43505E', '#5C5548'];
+  return candidates.find((c) => contrastRatio(c, bg) >= min) || readableOn(bg);
+}
+/** On-card foreground tokens derived from the card background itself, so
+ *  card text stays AA for every preset/custom palette combination. */
+export function cardTokens(card: string, text: string, muted: string, accent: string) {
+  const cardText = ensureContrast(text, card);
+  return {
+    cardText,
+    cardMuted: ensureContrast(muted, card),
+    cardAccent: contrastRatio(accent, card) >= 4.5 ? accent : cardText,
+  };
+}
 function hueSat(value: unknown): { hue: number; sat: number } | null {
   const c = parseColor(value);
   if (!c) return null;
@@ -82,49 +127,75 @@ const isPurpleFamily = (value: unknown): boolean => {
 };
 
 /**
- * Known pre-v7 preset palettes still sitting in the DB (violet/lavender
- * family first, plus the other retired dark presets). Exact signatures are
- * mapped to Paper & Ink client-side as belt-and-braces — the server
- * migration is primary, but a stale DB theme must never repaint the site
- * purple. A deliberate v7 custom palette (not an exact old signature) is
- * respected.
+ * Known pre-v8 preset palettes still sitting in the DB (paper, clay & sage,
+ * purple/violet, charcoal, coastal and the other retired presets). Exact
+ * signatures (or a known preset id) map to graphite client-side as
+ * belt-and-braces — the server migration is primary, but a stale DB theme
+ * must never repaint the site cream/purple. A deliberate v8 palette —
+ * including a v8 Paper & Ink preset choice — is always respected, and an
+ * unknown pre-v8 custom palette is preserved as-is.
  */
 const OLD_PRESET_SIGNATURES: Array<[string, string]> = [
-  ['#0b0714', '#a78bfa'], // Violet Mono
-  ['#090b10', '#8b5cf6'], // Midnight Neon / V3 electric violet
-  ['#081114', '#2dd4bf'], // Vibrant Coastal Dusk (periwinkle accent2)
-  ['#050a12', '#22d3ee'], // Cyan Abyss
-  ['#101613', '#e08a63'], // Editorial Clay & Sage (v6 default)
+  ['#f4efe6', '#b63a1f'], ['#f4efe6', '#b93a1e'], // Paper & Ink
+  ['#faf7f2', '#9a3412'], // Modern Editorial
+  ['#ffffff', '#c8102e'], // Swiss Minimal
+  ['#121417', '#e0a458'], // Dark Graphite (amber)
+  ['#fbf3e7', '#a63d1f'], // Warm Minimal
+  ['#f1ead9', '#9c4221'], // Earthy Creative
+  ['#f5f5f4', '#111111'], // Monochrome
+  ['#0f172a', '#f0b429'], // Midnight Slate
+  ['#101613', '#e08a63'], // Editorial Clay & Sage
   ['#0b0d10', '#c7cbd1'], // Charcoal Cinematic
+  ['#0b0714', '#a78bfa'], // Violet Mono
+  ['#090b10', '#8b5cf6'], // Midnight Neon / electric violet
+  ['#081114', '#2dd4bf'], // Vibrant Coastal Dusk
+  ['#050a12', '#22d3ee'], // Cyan Abyss
   ['#0f1416', '#6fa8a0'], // Coastal Dusk legacy
 ];
+const OLD_PRESET_IDS = new Set([
+  'paper-ink', 'editorial-clay-sage', 'charcoal', 'violet-mono',
+  'midnight-neon', 'vibrant-coastal', 'coastal-dusk', 'cyan-abyss',
+]);
+const OLD_BG_MARKERS = new Set(['#f4efe6', '#101613', '#0b0d10', '#0b0714', '#090b10']);
 const OLD_PURPLE_MARKERS = new Set(['#a78bfa', '#8b5cf6', '#7c3aed', '#c4b5fd', '#e879f9', '#818cf8', '#8b9dff']);
 const norm = (v: unknown) => (typeof v === 'string' ? v.trim().toLowerCase() : '');
 
-/** True when the stored theme is a retired palette that must become Paper & Ink. */
+/** True when the stored theme is a retired pre-v8 palette that must become graphite. */
 export function isLegacyPalette(theme: Theme): boolean {
   const t = themeAny(theme);
-  const version = num(t.designVersion, 0);
+  if (num(t.designVersion, 0) >= 8) return false; // deliberate v8 choice — respect it
   const bg = norm(t.bg); const accent = norm(t.accent);
   if (OLD_PRESET_SIGNATURES.some(([b, a]) => b === bg && a === accent)) return true;
-  if (version >= 7) return false; // deliberate new palette — respect it
-  // Pre-v7: any purple/lavender family colour, or a dark retired background.
+  if (OLD_PRESET_IDS.has(norm(t.colorPreset))) return true;
+  if (OLD_BG_MARKERS.has(bg)) return true;
   const purple = [t.bg, t.bgSecondary, t.card, t.accent, t.accent2, t.gradientFrom, t.gradientTo]
     .some((c) => OLD_PURPLE_MARKERS.has(norm(c)) || isPurpleFamily(c));
-  if (purple) return true;
-  return isDarkColor(t.bg);
+  return purple;
 }
 
-/** Map an individual retired colour (e.g. in section overrides) to Paper & Ink. */
+/** Map an individual retired colour (section overrides, cursor) to graphite.
+ *  Deliberate v8 themes pass through untouched. */
 const OLD_COLOR_MAP: Record<string, string> = {
-  '#a78bfa': PAPER.accent, '#8b5cf6': PAPER.accent, '#7c3aed': PAPER.accent,
-  '#c4b5fd': PAPER.bgSecondary, '#e879f9': PAPER.accent2, '#818cf8': PAPER.accent3,
-  '#8b9dff': PAPER.accent3, '#22d3ee': PAPER.accent3, '#2dd4bf': PAPER.accent3,
-  '#0b0714': PAPER.bg, '#140d24': PAPER.bgSecondary, '#1b1230': PAPER.card,
-  '#090b10': PAPER.bg, '#111622': PAPER.bgSecondary, '#191f2d': PAPER.card,
+  '#f4efe6': GRAPHITE.bg, '#ede4d3': GRAPHITE.bgSecondary, '#fffdf8': GRAPHITE.card,
+  '#fffbf2': GRAPHITE.card, '#1a1d21': GRAPHITE.text, '#5c5548': GRAPHITE.muted,
+  '#4e4a42': GRAPHITE.muted, '#d8cdb8': GRAPHITE.border,
+  '#b63a1f': GRAPHITE.accent3, '#b93a1e': GRAPHITE.accent3, '#93300f': GRAPHITE.accent3,
+  '#e08a63': GRAPHITE.accent3, '#c96f4a': GRAPHITE.accent3,
+  '#14665a': GRAPHITE.accent2, '#0f5c5c': GRAPHITE.accent2, '#a9c29a': GRAPHITE.accent2,
+  '#8a5f0e': GRAPHITE.accent3, '#8a6414': GRAPHITE.accent3, '#d6b47c': GRAPHITE.accent3,
+  '#101613': GRAPHITE.bg, '#171f1a': GRAPHITE.bgSecondary, '#1c2620': GRAPHITE.card,
+  '#35443a': GRAPHITE.border, '#f2ede4': GRAPHITE.text, '#c9c0ac': GRAPHITE.muted,
+  '#0b0d10': GRAPHITE.bg, '#12151a': GRAPHITE.bgSecondary, '#191d23': GRAPHITE.card,
+  '#292d34': GRAPHITE.border, '#c7cbd1': GRAPHITE.accent, '#b08d57': GRAPHITE.accent3,
+  '#a78bfa': GRAPHITE.accent2, '#8b5cf6': GRAPHITE.accent2, '#7c3aed': GRAPHITE.accent2,
+  '#c4b5fd': GRAPHITE.accent, '#e879f9': GRAPHITE.accent3, '#818cf8': GRAPHITE.accent2,
+  '#8b9dff': GRAPHITE.accent2, '#22d3ee': GRAPHITE.accent2, '#2dd4bf': GRAPHITE.accent2,
+  '#0b0714': GRAPHITE.bg, '#140d24': GRAPHITE.bgSecondary, '#1b1230': GRAPHITE.card,
+  '#090b10': GRAPHITE.bg, '#111622': GRAPHITE.bgSecondary, '#191f2d': GRAPHITE.card,
 };
-export const mapLegacyColor = (value: unknown): string | undefined => {
+export const mapLegacyColor = (value: unknown, theme?: Theme): string | undefined => {
   if (typeof value !== 'string' || !value.trim()) return undefined;
+  if (theme && num(themeAny(theme).designVersion, 0) >= 8) return value;
   return OLD_COLOR_MAP[norm(value)] || value;
 };
 
@@ -132,39 +203,51 @@ export function themeVars(theme: Theme): CSSProperties {
   const t = themeAny(theme);
   const legacy = isLegacyPalette(theme);
   const core = legacy
-    ? { ...PAPER }
+    ? { ...GRAPHITE }
     : {
-        bg: str(t.bg, PAPER.bg), bgSecondary: str(t.bgSecondary, PAPER.bgSecondary),
-        card: str(t.card, PAPER.card), text: str(t.text, PAPER.text),
-        muted: str(t.muted, PAPER.muted), border: str(t.border, PAPER.border),
-        accent: str(t.accent, PAPER.accent), accent2: str(t.accent2, PAPER.accent2),
-        accent3: str(t.accent3, PAPER.accent3),
-        gradientFrom: str(t.gradientFrom, PAPER.gradientFrom),
-        gradientTo: str(t.gradientTo, PAPER.gradientTo),
+        bg: str(t.bg, GRAPHITE.bg), bgSecondary: str(t.bgSecondary, GRAPHITE.bgSecondary),
+        card: str(t.card, GRAPHITE.card), text: str(t.text, GRAPHITE.text),
+        muted: str(t.muted, GRAPHITE.muted), border: str(t.border, GRAPHITE.border),
+        accent: str(t.accent, GRAPHITE.accent), accent2: str(t.accent2, GRAPHITE.accent2),
+        accent3: str(t.accent3, GRAPHITE.accent3),
+        gradientFrom: str(t.gradientFrom, GRAPHITE.gradientFrom),
+        gradientTo: str(t.gradientTo, GRAPHITE.gradientTo),
       };
   const cursor = asRecord(t.cursor);
   const threeD = asRecord(t.threeD);
   const layout = asRecord(t.layout);
-  const buttonBg = legacy ? PAPER.buttonBg : str(t.buttonBg, str(layout.buttonBg, core.text));
-  const buttonText = legacy ? PAPER.buttonText : str(t.buttonText, str(layout.buttonText, core.bg));
-  const hover = legacy ? PAPER.hover : str(t.hoverColor, str(t.hover, core.accent));
-  const shadowColor = str(t.shadowColor, PAPER.shadow);
+  const rawButtonBg = legacy ? GRAPHITE.buttonBg : str(t.buttonBg, str(layout.buttonBg, core.text));
+  const buttonBg = rawButtonBg;
+  const buttonText = ensureContrast(
+    legacy ? GRAPHITE.buttonText : str(t.buttonText, str(layout.buttonText, core.bg)), buttonBg);
+  const hover = legacy ? GRAPHITE.hover : str(t.hoverColor, str(t.hover, core.accent));
+  const shadowColor = legacy ? GRAPHITE.shadow : str(t.shadowColor, GRAPHITE.shadow);
   const headingFont = str(t.headingFont, "'Space Grotesk', 'Inter', system-ui, sans-serif");
   const bodyFont = str(t.fontFamily, "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif");
   const align = str(t.textAlign, str(layout.alignment, str(layout.textAlign, '')));
   const layoutWidth = num(layout.width, num(layout.containerWidth, num(t.containerWidth, 1200)));
-  const gradientAngle = num(t.gradientAngle, 92);
-  const gradient = str(t.backgroundGradient,
-    `linear-gradient(${gradientAngle}deg, ${core.gradientFrom}, ${core.gradientTo})`);
+  const gradientAngle = num(t.gradientAngle, 135);
+  const gradient = legacy
+    ? `linear-gradient(${gradientAngle}deg, ${GRAPHITE.gradientFrom}, ${GRAPHITE.gradientTo})`
+    : str(t.backgroundGradient,
+      `linear-gradient(${gradientAngle}deg, ${core.gradientFrom}, ${core.gradientTo})`);
+  const sectionBg = legacy ? GRAPHITE.bgSecondary
+    : (mapLegacyColor(str(t.sectionBg, ''), theme) || core.bgSecondary);
+  const { cardText, cardMuted, cardAccent } = cardTokens(core.card, core.text, core.muted, core.accent);
   return {
-    '--bg': core.bg, '--bg-2': core.bgSecondary, '--section-bg': str(t.sectionBg, core.bgSecondary),
+    '--bg': core.bg, '--bg-2': core.bgSecondary, '--section-bg': sectionBg,
     '--accent': core.accent, '--accent-2': core.accent2, '--accent-3': core.accent3,
-    '--text': core.text, '--muted': core.muted, '--card': core.card, '--border': core.border,
-    '--ink': PAPER.text, '--paper': PAPER.bg, '--vermilion': PAPER.accent,
-    '--mustard': PAPER.accent2, '--teal': PAPER.accent3,
+    '--text': ensureContrast(core.text, core.bg), '--muted': ensureContrast(core.muted, core.bg),
+    '--card': core.card, '--border': core.border,
+    '--card-text': cardText, '--card-muted': cardMuted, '--card-accent': cardAccent,
+    '--on-accent': readableOn(core.accent), '--on-accent-2': readableOn(core.accent2),
+    '--on-accent-3': readableOn(core.accent3),
+    '--ink': core.text, '--paper': core.bg, '--vermilion': core.accent3,
+    '--mustard': core.accent3, '--teal': core.accent2,
     '--gradient-from': core.gradientFrom, '--gradient-to': core.gradientTo,
     '--gradient-angle': `${gradientAngle}deg`, '--site-gradient': gradient,
     '--button-bg': buttonBg, '--button-text': buttonText, '--hover-color': hover,
+    '--hover-text': ensureContrast(buttonText, hover),
     '--shadow-color': shadowColor,
     '--radius': `${num(t.cardRadius, 16)}px`,
     '--section-spacing': `${num(layout.sectionSpacing, num(t.sectionSpacing, 112))}px`,
@@ -175,9 +258,9 @@ export function themeVars(theme: Theme): CSSProperties {
     '--layout-margin-inline': align === 'left' ? '0 auto' : align === 'right' ? 'auto 0' : 'auto',
     '--heading-font': headingFont, '--display-font': str(t.displayFont, headingFont),
     '--nav-font': str(t.navFont, bodyFont), '--button-font': str(t.buttonFont, bodyFont),
-    '--glass-opacity': String(num(t.glassOpacity, 0.96)), '--blur': `${num(t.blurIntensity, 8)}px`,
+    '--glass-opacity': String(num(t.glassOpacity, 0.82)), '--blur': `${num(t.blurIntensity, 14)}px`,
     '--heading-weight': String(num(t.headingFontWeight, 600)),
-    '--shadow': String(num(t.shadowIntensity, 0.35)), '--glow': String(num(t.glowIntensity, 0.04)),
+    '--shadow': String(num(t.shadowIntensity, 0.45)), '--glow': String(num(t.glowIntensity, 0.05)),
     '--transition-speed': `${num(t.transitionSpeed, 350)}ms`,
     '--heading-size': `${num(t.headingSize, 52)}px`,
     '--heading-size-tablet': `${num(t.tabletHeadingSize, num(t.headingSize, 52) * 0.82)}px`,
@@ -194,15 +277,16 @@ export function themeVars(theme: Theme): CSSProperties {
     '--anim-distance': `${num(t.animationDistance, 26)}px`,
     '--anim-stagger': `${num(t.animationStagger, num(t.stagger, 0.08))}s`,
     '--anim-intensity': String(clamp(num(t.animationIntensity, num(t.intensity, 1)), 0, 2)),
-    '--cursor-color': str(cursor.color, core.accent),
-    '--cursor-outline': str(cursor.outline, str(cursor.outlineColor, core.accent3)),
+    '--cursor-color': legacy ? GRAPHITE.accent : (mapLegacyColor(str(cursor.color, ''), theme) || core.accent),
+    '--cursor-outline': legacy ? GRAPHITE.accent2
+      : (mapLegacyColor(str(cursor.outline, str(cursor.outlineColor, '')), theme) || core.accent2),
     '--tilt-perspective': `${num(threeD.perspective, 1100)}px`,
     '--tilt-depth': `${num(threeD.depth, 0)}px`,
     '--tilt-duration': `${num(threeD.duration, 450)}ms`,
     fontFamily: bodyFont, fontSize: `${num(t.baseFontSize, 16)}px`,
     fontWeight: num(t.fontWeight, 400), lineHeight: num(t.lineHeight, 1.65),
     letterSpacing: `${num(t.letterSpacing, 0)}px`,
-    background: core.bg, color: core.text,
+    background: core.bg, color: ensureContrast(core.text, core.bg),
   } as CSSProperties;
 }
 
@@ -221,16 +305,22 @@ function resolvePalette(theme: Theme, ref: unknown): AnyRecord {
     const found = asRecord(palettes)[ref as string];
     if (found) return { ...asRecord(asRecord(found).colors), ...asRecord(found) };
   }
-  if (ref === 'paper' || ref === 'paper-ink' || ref === 'light') return { ...PAPER };
-  if (ref === 'ink' || ref === 'dark') return { ...INK_SECTION };
+  const v8 = num(themeAny(theme).designVersion, 0) >= 8;
+  if (ref === 'paper' || ref === 'paper-ink' || ref === 'light') {
+    return v8 ? { ...PAPER_TOKENS } : { ...GRAPHITE };
+  }
+  if (ref === 'ink' || ref === 'dark' || ref === 'graphite') return { ...INK_SECTION };
   return {};
 }
 
 /**
- * Per-section style: dark-ink default for contrast sections, overridden by
- * theme.sectionPalettes[id] / theme.sectionColors[id] (bg/text/accent/…)
- * and theme.layout.sections[id] (padding/margin/width/alignment).
- * Retired purple values inside overrides are mapped to Paper & Ink too.
+ * Per-section style. Dark sections (skills/contact) blend into the unified
+ * background with a faded gradient instead of a hard seam: graphite themes
+ * use their own section tokens, light deliberate themes keep a graphite
+ * contrast section. Overrides come from theme.sectionPalettes[id] /
+ * theme.sectionColors[id] / theme.layout.sections[id]; retired pre-v8
+ * colours inside overrides are mapped to graphite, and text/card tokens
+ * are contrast-derived against whatever background wins.
  */
 export function sectionStyle(theme: Theme, id: string, opts?: { dark?: boolean }): CSSProperties {
   const t = themeAny(theme);
@@ -239,50 +329,83 @@ export function sectionStyle(theme: Theme, id: string, opts?: { dark?: boolean }
   const merged: AnyRecord = { ...palette, ...colors };
   const layoutSec = { ...asRecord(asRecord(t.layout).sections)[id], ...asRecord(asRecord(t.layout)[id]) };
   const style: AnyRecord = {};
+  const legacy = isLegacyPalette(theme);
+  const coreBg = legacy ? GRAPHITE.bg : str(t.bg, GRAPHITE.bg);
   if (opts?.dark && !merged.bg && !merged.background && !merged.sectionBg) {
+    const darkTheme = legacy || isDarkColor(coreBg);
+    const tok = darkTheme
+      ? {
+          bg: legacy ? GRAPHITE.bgSecondary : str(t.bgSecondary, GRAPHITE.bgSecondary),
+          card: legacy ? GRAPHITE.card : str(t.card, GRAPHITE.card),
+          text: legacy ? GRAPHITE.text : str(t.text, GRAPHITE.text),
+          muted: legacy ? GRAPHITE.muted : str(t.muted, GRAPHITE.muted),
+          border: legacy ? GRAPHITE.border : str(t.border, GRAPHITE.border),
+          accent: legacy ? GRAPHITE.accent : str(t.accent, GRAPHITE.accent),
+          accent2: INK_SECTION.accent2, accent3: INK_SECTION.accent3,
+          buttonBg: legacy ? GRAPHITE.buttonBg : str(t.buttonBg, GRAPHITE.buttonBg),
+          buttonText: legacy ? GRAPHITE.buttonText : str(t.buttonText, GRAPHITE.buttonText),
+          hover: legacy ? GRAPHITE.hover : str(t.hoverColor, GRAPHITE.hover),
+        }
+      : { ...INK_SECTION, accent2: INK_SECTION.accent2 };
+    const ct = cardTokens(tok.card, tok.text, tok.muted, tok.accent);
     Object.assign(style, {
-      background: INK_SECTION.bg, color: INK_SECTION.text,
-      '--bg': INK_SECTION.bg, '--bg-2': INK_SECTION.bgSecondary, '--section-bg': INK_SECTION.bg,
-      '--card': INK_SECTION.card, '--text': INK_SECTION.text, '--muted': INK_SECTION.muted,
-      '--border': INK_SECTION.border, '--accent': INK_SECTION.accent,
-      '--accent-2': INK_SECTION.accent2, '--accent-3': INK_SECTION.accent3,
-      // A paper-theme ink button would vanish on ink — use vermilion there.
-      '--button-bg': isDarkColor(str(t.buttonBg, '')) || !str(t.buttonBg, '') ? INK_SECTION.buttonBg : str(t.buttonBg, INK_SECTION.buttonBg),
-      '--button-text': isDarkColor(str(t.buttonBg, '')) || !str(t.buttonBg, '') ? INK_SECTION.buttonText : str(t.buttonText, INK_SECTION.buttonText),
-      '--hover-color': str(t.hoverColor, '') && norm(t.hoverColor) !== INK_SECTION.bg.toLowerCase() ? str(t.hoverColor, INK_SECTION.hover) : INK_SECTION.hover,
+      background: `linear-gradient(180deg, transparent, ${tok.bg} 9%, ${tok.bg} 91%, transparent)`,
+      color: ensureContrast(tok.text, tok.bg),
+      '--bg': tok.bg, '--bg-2': tok.bg, '--section-bg': tok.bg,
+      '--card': tok.card, '--text': ensureContrast(tok.text, tok.bg),
+      '--muted': ensureContrast(tok.muted, tok.bg),
+      '--card-text': ct.cardText, '--card-muted': ct.cardMuted, '--card-accent': ct.cardAccent,
+      '--border': tok.border, '--accent': tok.accent,
+      '--accent-2': ensureContrast(tok.accent2, tok.bg, 3),
+      '--accent-3': ensureContrast(tok.accent3, tok.bg, 3),
+      '--button-bg': tok.buttonBg,
+      '--button-text': ensureContrast(tok.buttonText, tok.buttonBg),
+      '--hover-color': tok.hover, '--hover-text': ensureContrast(tok.buttonText, tok.hover),
     });
   }
   const set = (cssVar: string, ...keys: string[]) => {
     for (const k of keys) {
-      const v = mapLegacyColor(merged[k]);
+      const v = mapLegacyColor(merged[k], theme);
       if (v) { style[cssVar] = v; return v; }
     }
     return undefined;
   };
-  const rawBg = merged.sectionBg || merged.bg || merged.background;
   const bg = set('--section-bg', 'sectionBg', 'bg', 'background');
-  if (bg) { style.background = bg; style['--bg'] = bg; }
-  // If a retired dark/purple bg was mapped to paper, its near-white text
-  // must become ink too — otherwise it is invisible on cream.
-  const bgWasMapped = !!rawBg && norm(rawBg) !== norm(bg);
+  if (bg) {
+    style.background = `linear-gradient(180deg, transparent, ${bg} 9%, ${bg} 91%, transparent)`;
+    style['--bg'] = bg;
+  }
   let text = set('--text', 'text', 'color', 'foreground');
-  if (bgWasMapped && text && !isDarkColor(text)) {
-    text = PAPER.text; style['--text'] = text;
+  if (bg) {
+    text = ensureContrast(text || str(t.text, GRAPHITE.text), bg);
+    style['--text'] = text;
+    const muted = mapLegacyColor(merged.muted, theme);
+    style['--muted'] = ensureContrast(muted || str(t.muted, GRAPHITE.muted), bg);
   }
   if (text) style.color = text;
-  if (bgWasMapped) {
-    const muted = mapLegacyColor(merged.muted);
-    if (muted && !isDarkColor(muted)) style['--muted'] = PAPER.muted;
-  }
   set('--bg-2', 'bgSecondary', 'secondaryBg');
   if (!style['--muted']) set('--muted', 'muted');
-  set('--card', 'card'); set('--border', 'border');
+  const card = set('--card', 'card')
+    || (bg && isDarkColor(bg) !== isDarkColor(coreBg)
+      ? (isDarkColor(bg) ? INK_SECTION.card : PAPER_TOKENS.card) : undefined);
+  if (card) {
+    style['--card'] = card;
+    const ct = cardTokens(card,
+      style['--text'] || str(t.text, GRAPHITE.text),
+      style['--muted'] || str(t.muted, GRAPHITE.muted),
+      mapLegacyColor(merged.accent, theme) || str(t.accent, GRAPHITE.accent));
+    style['--card-text'] = ct.cardText;
+    style['--card-muted'] = ct.cardMuted;
+    style['--card-accent'] = ct.cardAccent;
+  }
+  set('--border', 'border');
   set('--accent', 'accent'); set('--accent-2', 'accent2'); set('--accent-3', 'accent3');
-  set('--button-bg', 'buttonBg'); set('--button-text', 'buttonText');
+  const btnBg = set('--button-bg', 'buttonBg');
+  const btnText = set('--button-text', 'buttonText');
+  if (btnBg) style['--button-text'] = ensureContrast(btnText || str(t.buttonText, GRAPHITE.buttonText), btnBg);
   set('--hover-color', 'hoverColor', 'hover'); set('--shadow-color', 'shadowColor');
   set('--gradient-from', 'gradientFrom'); set('--gradient-to', 'gradientTo');
-  if (merged.gradient) style.background = String(merged.gradient);
-  // Layout overrides for this section.
+  if (merged.gradient && num(t.designVersion, 0) >= 8) style.background = String(merged.gradient);
   if (layoutSec.padding != null) style.paddingBlock = typeof layoutSec.padding === 'number' ? `${layoutSec.padding}px` : layoutSec.padding;
   if (layoutSec.paddingX != null) style.paddingInline = typeof layoutSec.paddingX === 'number' ? `${layoutSec.paddingX}px` : layoutSec.paddingX;
   if (layoutSec.margin != null) style.marginBlock = typeof layoutSec.margin === 'number' ? `${layoutSec.margin}px` : layoutSec.margin;
@@ -345,9 +468,12 @@ export function Reveal({ children, theme, delay = 0, className, variant, section
     'blur': { y: d * 0.5 }, 'rotate': { y: d * 0.6, rotate: 2 * cfg.intensity },
     'flip': { rotateX: 10 * cfg.intensity, y: d * 0.5 }, 'none': {},
   };
-  const from = variant === 'card'
+  const baseFrom = variant === 'card'
     ? { y: 44 * cfg.intensity, rotateX: 7 * cfg.intensity, scale: 0.975 }
     : (variants[cfg.type] || variants['fade-up']);
+  // Scroll depth: every entrance carries a slight perspective tilt.
+  const from = cfg.type === 'none' ? baseFrom
+    : { rotateX: 4 * cfg.intensity, ...baseFrom };
   const threshold = cfg.threshold > 1 ? cfg.threshold / 100 : cfg.threshold;
   const totalDelay = delay + cfg.delay + index * cfg.stagger;
   return (
@@ -357,11 +483,11 @@ export function Reveal({ children, theme, delay = 0, className, variant, section
       data-anim-delay={totalDelay} data-anim-distance={cfg.distance}
       data-anim-stagger={cfg.stagger} data-anim-threshold={threshold}
       data-anim-once={String(cfg.once !== false)} data-anim-intensity={cfg.intensity}
-      style={variant === 'card' ? { transformPerspective: num(asRecord(themeAny(theme).threeD).perspective, 1100) } : undefined}
+      style={{ transformPerspective: num(asRecord(themeAny(theme).threeD).perspective, 1100) }}
       initial={enabled && cfg.type !== 'none'
-        ? { opacity: 0, filter: `blur(${6 * cfg.intensity}px)`, clipPath: 'inset(6% 0% 6% 0% round 18px)', ...from }
+        ? { opacity: 0, filter: `blur(${4 * cfg.intensity}px)`, ...from }
         : false}
-      whileInView={{ opacity: 1, x: 0, y: 0, scale: 1, rotate: 0, rotateX: 0, filter: 'blur(0px)', clipPath: 'inset(0% 0% 0% 0% round 18px)' }}
+      whileInView={{ opacity: 1, x: 0, y: 0, scale: 1, rotate: 0, rotateX: 0, filter: 'blur(0px)' }}
       viewport={{ once: cfg.once !== false, amount: clamp(threshold, 0.01, 0.9) }}
       transition={{ duration: scaledDuration(theme, cfg.duration * 1.25), delay: totalDelay, ease: [0.22, 1, 0.36, 1] }}
     >
@@ -372,7 +498,7 @@ export function Reveal({ children, theme, delay = 0, className, variant, section
 
 /** Cursor-following luminous glow; fine pointers + motion-enabled only. */
 export function CursorGlow({ theme }: { theme: Theme }) {
-  const enabled = useMotionEnabled(theme) && (theme.glowEnabled ?? true);
+  const enabled = useMotionEnabled(theme) && theme.glowEnabled === true;
   const x = useMotionValue(-600); const y = useMotionValue(-600);
   const sx = useSpring(x, { stiffness: 55, damping: 18, mass: 0.6 });
   const sy = useSpring(y, { stiffness: 55, damping: 18, mass: 0.6 });
@@ -537,9 +663,9 @@ export function FloatingShapes({ theme }: { theme: Theme }) {
   const enabled = useMotionEnabled(theme);
   const td = asRecord(themeAny(theme).threeD);
   const on = enabled && td.performance !== 'low'
-    && (td.floatingShapes === true || td.floating === true || td.playfulEnabled === true || (theme.shapesEnabled ?? false));
+    && (td.floatingShapes === true || td.floating === true || theme.shapesEnabled === true);
   if (!on) return null;
-  const count = clamp(Math.round(num(td.shapeCount, 4)), 1, 8);
+  const count = clamp(Math.round(num(td.shapeCount, 3)), 1, 6);
   const shapes = ['ring', 'square', 'diamond', 'plus', 'ring', 'diamond', 'square', 'plus'];
   return (
     <div aria-hidden className="float-shapes">
@@ -551,7 +677,7 @@ export function FloatingShapes({ theme }: { theme: Theme }) {
   );
 }
 
-const PARTICLE_COLORS = ['185,58,30', '138,100,20', '15,92,92'];
+const PARTICLE_COLORS = ['182,194,206', '114,140,165', '177,140,104'];
 
 /**
  * Fixed ambient backdrop: paper-toned gradient mesh, floating outlines and a
@@ -567,7 +693,7 @@ export function AmbientBackground({ theme }: { theme: Theme }) {
   const perfLow = td.performance === 'low' || td.performanceMode === 'low';
   const particlesOn = enabled && (theme.particlesEnabled ?? true) && !perfLow;
   const shapesOn = enabled && !perfLow
-    && (td.floatingShapes === true || (theme.shapesEnabled ?? true));
+    && (td.floatingShapes === true || theme.shapesEnabled === true);
 
   useEffect(() => {
     if (!particlesOn) return;
@@ -592,7 +718,7 @@ export function AmbientBackground({ theme }: { theme: Theme }) {
         vx: (Math.random() - 0.5) * 0.14 * dpr,
         vy: (-0.05 - Math.random() * 0.16) * dpr,
         c: PARTICLE_COLORS[i % PARTICLE_COLORS.length],
-        a: 0.14 + Math.random() * 0.3,
+        a: 0.1 + Math.random() * 0.22,
       }));
     };
     const tick = () => {
@@ -699,8 +825,8 @@ export function Container({ children, className = '', style }: {
   children: ReactNode; className?: string; style?: CSSProperties;
 }) {
   return (
-    <div className={`mx-auto w-full px-5 sm:px-8 ${className}`}
-      style={{ maxWidth: 'var(--layout-width, var(--container))', marginInline: 'var(--layout-margin-inline, auto)', ...style }}>
+    <div className={`mx-auto w-full min-w-0 px-5 sm:px-8 ${className}`}
+      style={{ maxWidth: 'min(100%, var(--layout-width, var(--container)))', marginInline: 'var(--layout-margin-inline, auto)', boxSizing: 'border-box', ...style }}>
       {children}
     </div>
   );
@@ -798,7 +924,7 @@ export function applySeo(theme: Theme, fallback?: { title?: string; description?
   upsertMeta('name', 'twitter:card', 'summary');
   upsertMeta('name', 'twitter:title', str(seo.twitterTitle, str(seo.ogTitle, title)) || undefined);
   upsertMeta('name', 'twitter:description', str(seo.twitterDescription, str(seo.ogDescription, description)) || undefined);
-  upsertMeta('name', 'theme-color', str(seo.themeColor, str(settings.themeColor, PAPER.bg)));
+  upsertMeta('name', 'theme-color', str(seo.themeColor, str(settings.themeColor, isLegacyPalette(theme) ? GRAPHITE.bg : str(themeAny(theme).bg, GRAPHITE.bg))));
   const canonical = str(seo.canonicalUrl, str(seo.canonical, ''));
   if (canonical) {
     let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
@@ -826,8 +952,8 @@ export function CustomCursor({ theme }: { theme: Theme }) {
   const enabled = useMotionEnabled(theme) && (cfg.enabled ?? theme.cursorEnabled ?? true)
     && !['none', 'hidden', 'off', 'default'].includes(mode);
   const size = clamp(num(cfg.size, num(theme.cursorSize, 36)), 16, 72);
-  const color = mapLegacyColor(str(cfg.color, '')) || 'var(--cursor-color, var(--accent))';
-  const outline = mapLegacyColor(str(cfg.outline, str(cfg.outlineColor, ''))) || 'var(--cursor-outline, var(--accent-3))';
+  const color = mapLegacyColor(str(cfg.color, ''), theme) || 'var(--cursor-color, var(--accent))';
+  const outline = mapLegacyColor(str(cfg.outline, str(cfg.outlineColor, '')), theme) || 'var(--cursor-outline, var(--accent-2))';
   const trailIntensity = clamp(num(cfg.trailIntensity, mode === 'trail' ? 0.6 : 0), 0, 1);
   const clickFeedback = cfg.clickFeedback === true;
   const x = useMotionValue(-100); const y = useMotionValue(-100);
@@ -1019,7 +1145,7 @@ export function Confetti({ burst, theme }: { burst: number; theme: Theme }) {
   const enabled = useMotionEnabled(theme);
   const td = asRecord(themeAny(theme).threeD);
   if (!burst || !enabled || td.confetti === false || td.playfulEnabled === false || td.performance === 'low') return null;
-  const colours = ['var(--accent)', 'var(--accent-2)', 'var(--accent-3, #8A5F0E)'];
+  const colours = ['var(--accent)', 'var(--accent-2)', 'var(--accent-3, #B18C68)'];
   return (
     <span key={burst} aria-hidden className="confetti-burst">
       {Array.from({ length: 26 }, (_, i) => (
@@ -1035,24 +1161,28 @@ export function Confetti({ burst, theme }: { burst: number; theme: Theme }) {
   );
 }
 
-/** Small rotating paper cube with skill initials — physical-object 3D, not neon. */
+/** Integrated skill-category constellation: upright, readable labels in a
+ *  shallow perspective tray (replaces the old mirrored-label cube). */
 export function SkillCube({ theme, labels }: { theme: Theme; labels: string[] }) {
-  const enabled = useMotionEnabled(theme);
   const td = asRecord(themeAny(theme).threeD);
-  if (td.cube3d === false || td.playfulEnabled === false || td.performance === 'low') return null;
-  const faces = (labels.length ? labels : ['Python', 'Spark', 'ML', 'SQL', 'FastAPI', 'Data']).slice(0, 6);
-  while (faces.length < 6) faces.push(faces[faces.length % Math.max(1, labels.length)] || 'Data');
+  if (td.cube3d === false || td.playfulEnabled === false || !labels.length) return null;
   return (
-    <div aria-hidden className="skill-cube-scene">
-      <div className={`skill-cube${enabled ? '' : ' is-still'}`}>
-        {faces.map((f, i) => <span key={i} className={`skill-cube-face face-${i}`}>{f}</span>)}
-      </div>
+    <div className="skill-constellation" aria-label="Skill categories">
+      {labels.map((label, i) => (
+        <span key={label} className="skill-constellation-node"
+          style={{ '--node-i': i } as CSSProperties}>
+          <span aria-hidden className="skill-constellation-dot" />
+          {label}
+        </span>
+      ))}
     </div>
   );
 }
 
-/** 3D column graph from real counts only. Hover tooltip via title, plus an
- *  accessible list alternative. Reduced-motion / performance-low = flat bars. */
+/** Dimensional column graph from real counts only. Labels sit in normal
+ *  flow beneath each bar (reserved two-line height, never clipped or
+ *  wrapped under the axis); the stage itself is not rotated, so nothing
+ *  clips at the container edge. Accessible list alternative included. */
 export function BarChart3D({ data, theme, title }: {
   data: { label: string; value: number }[]; theme: Theme; title: string;
 }) {
@@ -1063,18 +1193,20 @@ export function BarChart3D({ data, theme, title }: {
   const flat = td.performance === 'low' || td.graphStyle === 'flat';
   const colours = td.graphColourMode === 'mono'
     ? ['var(--text)'] : td.graphColourMode === 'accent'
-      ? ['var(--accent)'] : ['var(--accent)', 'var(--accent-2)', 'var(--accent-3, #8A5F0E)'];
+      ? ['var(--accent)'] : ['var(--accent)', 'var(--accent-2)', 'var(--accent-3, #B18C68)'];
   return (
     <figure className="bar3d" aria-label={title}>
       <div className="bar3d-stage" role="img" aria-label={`${title}: ${data.map((d) => `${d.label} ${d.value}`).join(', ')}`}
-        style={{ height, transform: flat ? undefined : `rotateX(8deg) rotateY(${num(td.graphRotation, -8)}deg)` }}>
+        style={{ minHeight: height }}>
         {data.map((d, i) => (
           <div key={d.label} className="bar3d-col" title={`${d.label}: ${d.value}`}>
             <span className="bar3d-value">{d.value}</span>
-            <span className={`bar3d-bar${flat ? ' is-flat' : ''}`} style={{
-              height: `${Math.max(4, (d.value / max) * 100)}%`,
-              background: colours[i % colours.length],
-            }} />
+            <span className="bar3d-track">
+              <span className={`bar3d-bar${flat ? ' is-flat' : ''}`} style={{
+                height: `${Math.max(4, (d.value / max) * 100)}%`,
+                background: `linear-gradient(180deg, color-mix(in srgb, ${colours[i % colours.length]} 72%, #fff), ${colours[i % colours.length]})`,
+              }} />
+            </span>
             <span className="bar3d-label">{d.label}</span>
           </div>
         ))}

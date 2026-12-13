@@ -2,7 +2,7 @@ import type { Theme } from './types';
 
 /** Admin Studio presets. Applying one writes the token set into the draft
  *  theme (undoable; publish to go live). Every colour preset is
- *  designVersion 7 so the server migration never overrides a deliberate
+ *  designVersion 8 so the server/client migration never overrides a deliberate
  *  choice, and text/muted/accent colours are chosen for WCAG AA on `bg`. */
 export interface DesignPreset { id: string; name: string; blurb: string; theme: Partial<Theme> }
 export interface TypographyPreset { id: string; name: string; blurb: string; theme: Partial<Theme> }
@@ -23,7 +23,7 @@ const colorPreset = (
 ): DesignPreset => ({
   id, name, blurb,
   theme: {
-    designVersion: 7, colorPreset: id,
+    designVersion: 8, colorPreset: id,
     sectionBg: p.bgSecondary, buttonBg: p.accent, buttonText: p.card,
     hoverColor: p.accent, shadowColor: 'rgba(26,29,33,0.18)',
     gradientAngle: 135, cardRadius: 16, glassOpacity: 0.92, blurIntensity: 6,
@@ -36,7 +36,26 @@ const colorPreset = (
 });
 
 export const DESIGN_PRESETS: DesignPreset[] = [
-  colorPreset('paper-ink', 'Paper & Ink (default)', 'Warm cream paper, ink, vermilion, deep teal and mustard', {
+  colorPreset('graphite-3d', 'Graphite 3D (default)', 'Immersive graphite, silver, slate and restrained bronze', {
+    fontFamily: inter, headingFont: spaceGrotesk, displayFont: spaceGrotesk, navFont: inter, buttonFont: inter,
+    baseFontSize: 16, headingSize: 52, headingFontWeight: 600, letterSpacing: -0.2,
+    bg: '#0B0E12', bgSecondary: '#131820', sectionBg: '#131820',
+    accent: '#B6C2CE', accent2: '#728CA5', accent3: '#B18C68',
+    text: '#F3F4F2', muted: '#A8B0B9', card: '#1B222C', border: '#2A333F',
+    buttonBg: '#C9D2DC', buttonText: '#0B0E12', hoverColor: '#DCE4EC',
+    gradientFrom: '#B6C2CE', gradientTo: '#728CA5',
+    shadowColor: 'rgba(0,0,0,0.55)', glassOpacity: 0.82, blurIntensity: 14,
+    glowIntensity: 0.05, particleDensity: 0.6, shadowIntensity: 0.45,
+    particlesEnabled: true, tiltEnabled: true, idCardEnabled: false, imageBlendEnabled: false,
+    scene3d: { enabled: true, quality: 'auto', speed: 1, rotation: 1, easing: 'ease-out',
+      mouseParallax: true, scrollCamera: true, hover: true, clickImpulse: true,
+      particles: { enabled: true, count: 850, color: '#B6C2CE', size: 0.035, opacity: 0.5 },
+      grid: { enabled: true, color: '#2A333F', opacity: 0.16 },
+      lights: { intensity: 1, shadow: true, reflection: 0.85 },
+      camera: { position: [0, 0.15, 7.2], fov: 42, movement: 0.7 } },
+    sound: { enabled: true, theme: 'minecraft', defaultVolume: 0.5, ambient: true, uiSounds: true },
+  }),
+  colorPreset('paper-ink', 'Paper & Ink', 'Warm cream paper, ink, vermilion, deep teal and mustard', {
     fontFamily: inter, headingFont: spaceGrotesk, displayFont: spaceGrotesk, navFont: inter, buttonFont: inter,
     baseFontSize: 16, headingSize: 52, headingFontWeight: 600, letterSpacing: -0.2,
     bg: '#F4EFE6', bgSecondary: '#EDE4D3', sectionBg: '#EDE4D3',
@@ -102,7 +121,7 @@ export const DESIGN_PRESETS: DesignPreset[] = [
   }),
   {
     id: 'custom', name: 'Custom', blurb: 'Keep your own colours — edit every token by hand',
-    theme: { designVersion: 7, colorPreset: 'custom' },
+    theme: { designVersion: 8, colorPreset: 'custom' },
   },
 ];
 /** Alias: these are the Admin Studio colour presets. */

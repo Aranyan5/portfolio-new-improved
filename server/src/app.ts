@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 import multer from 'multer';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ZodError } from 'zod';
@@ -250,11 +251,15 @@ export function createApp() {
       getSingleton(ThemeConfig, defaultTheme),
       PublishedVersion.findOne({ label: 'published' }).sort({ createdAt: -1 }).select('createdAt').lean() as Promise<{ createdAt?: Date } | null>,
     ]);
-    const stamps = [content.updatedAt, theme.updatedAt, latest?.createdAt]
-      .filter(Boolean).map((d) => new Date(d as Date).getTime());
+    // Stable version: hash of published payload + publish timestamp only.
+    // (updatedAt is touched by findOneAndUpdate upserts on every read, so it
+    // must never feed the version or clients refetch on every poll.)
+    const publishedUpdatedAt = latest?.createdAt ? new Date(latest.createdAt).toISOString() : null;
+    const version = createHash('sha256')
+      .update(JSON.stringify({ c: content.published, t: normalizeTheme(theme.published), p: publishedUpdatedAt }))
+      .digest('hex').slice(0, 24);
     res.set('Cache-Control', 'no-store');
-    res.json({ version: stamps.length ? String(Math.max(...stamps)) : '0',
-      publishedUpdatedAt: latest?.createdAt ? new Date(latest.createdAt).toISOString() : null });
+    res.json({ version, publishedUpdatedAt });
   }));
 
   app.get('/api/public/projects/:slug', wrap(async (req, res) => {
@@ -610,9 +615,11 @@ export function createApp() {
   const ALLOWED_UPLOADS: Record<string, string[]> = {
     '.png': ['image/png'], '.jpg': ['image/jpeg'], '.jpeg': ['image/jpeg'],
     '.webp': ['image/webp'], '.gif': ['image/gif'], '.svg': ['image/svg+xml'],
-    '.pdf': ['application/pdf'], '.mp4': ['video/mp4'], '.webm': ['video/webm'],
+    '.pdf': ['application/pdf'], '.mp4': ['video/mp4'], '.webm': ['video/webm', 'audio/webm'],
+    '.mp3': ['audio/mpeg', 'audio/mp3'], '.wav': ['audio/wav', 'audio/x-wav', 'audio/wave'],
+    '.ogg': ['audio/ogg', 'application/ogg'], '.m4a': ['audio/mp4', 'audio/x-m4a'], '.aac': ['audio/aac', 'audio/x-aac'],
   };
-  const UPLOAD_ERROR = 'Only PNG, JPEG, WebP, GIF, SVG images, PDF documents or MP4/WebM videos are allowed';
+  const UPLOAD_ERROR = 'Only PNG, JPEG, WebP, GIF, SVG images, PDF documents, MP4/WebM videos or MP3/WAV/OGG/M4A/AAC audio are allowed';
   const uploadExt = (name: string) => path.extname(name || '').toLowerCase();
 
   /** Reject disguised content: magic bytes must match the claimed type, and
@@ -631,6 +638,11 @@ export function createApp() {
       case '.pdf': return ascii(0, 5) === '%PDF-' ? null : UPLOAD_ERROR;
       case '.mp4': return ascii(4, 8) === 'ftyp' ? null : UPLOAD_ERROR;
       case '.webm': return starts(0x1a, 0x45, 0xdf, 0xa3) ? null : UPLOAD_ERROR;
+      case '.mp3': return (ascii(0, 3) === 'ID3' || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0)) ? null : UPLOAD_ERROR;
+      case '.wav': return (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WAVE') ? null : UPLOAD_ERROR;
+      case '.ogg': return ascii(0, 4) === 'OggS' ? null : UPLOAD_ERROR;
+      case '.m4a': return ascii(4, 8) === 'ftyp' ? null : UPLOAD_ERROR;
+      case '.aac': return (ascii(0, 3) === 'ID3' || (b[0] === 0xff && (b[1] & 0xf0) === 0xf0)) ? null : UPLOAD_ERROR;
       case '.svg': {
         const text = b.toString('utf8');
         if (!/<svg[\s>]/i.test(text)) return UPLOAD_ERROR;

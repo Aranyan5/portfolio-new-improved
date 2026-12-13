@@ -1,43 +1,49 @@
 @import "tailwindcss";
 
-/* Paper & Ink (designVersion 7) — cream paper, ink text, vermilion,
-   mustard and deep teal, warm-white cards, dark ink sections.
-   Tokens are driven by the admin Visual Studio via CSS variables;
-   these fallbacks keep homepage, cards and admin login light + AA
-   even before/without a theme payload. */
+/* Graphite (designVersion 8) — immersive dark surfaces, silver/slate/
+   bronze. Tokens are driven by the admin studio via CSS variables;
+   these fallbacks keep loader, homepage, cards and admin login graphite
+   + AA even before/without a theme payload (never a cream flash). */
 :root {
-  color-scheme: light;
-  --bg: #F4EFE6;
-  --bg-2: #EDE4D3;
-  --section-bg: #EDE4D3;
-  --accent: #B93A1E;
-  --accent-2: #8A6414;
-  --accent-3: #0F5C5C;
-  --text: #1A1D21;
-  --muted: #4E4A42;
-  --card: #FFFBF2;
-  --border: #D8CDB8;
-  --ink: #1A1D21;
-  --paper: #F4EFE6;
-  --vermilion: #B93A1E;
-  --mustard: #8A6414;
-  --teal: #0F5C5C;
-  --gradient-from: #B93A1E;
-  --gradient-to: #0F5C5C;
-  --site-gradient: linear-gradient(92deg, #B93A1E, #0F5C5C);
-  --button-bg: #1A1D21;
-  --button-text: #F4EFE6;
-  --hover-color: #B93A1E;
-  --shadow-color: rgba(26,29,33,0.28);
+  color-scheme: dark;
+  --bg: #0B0E12;
+  --bg-2: #131820;
+  --section-bg: #131820;
+  --accent: #B6C2CE;
+  --accent-2: #728CA5;
+  --accent-3: #B18C68;
+  --text: #F3F4F2;
+  --muted: #A8B0B9;
+  --card: #1B222C;
+  --card-text: #F3F4F2;
+  --card-muted: #A8B0B9;
+  --card-accent: #B6C2CE;
+  --on-accent: #14181E;
+  --on-accent-2: #F3F4F2;
+  --on-accent-3: #14181E;
+  --border: #2A333F;
+  --ink: #F3F4F2;
+  --paper: #0B0E12;
+  --vermilion: #B18C68;
+  --mustard: #B18C68;
+  --teal: #728CA5;
+  --gradient-from: #B6C2CE;
+  --gradient-to: #728CA5;
+  --site-gradient: linear-gradient(135deg, #B6C2CE, #728CA5);
+  --button-bg: #C9D2DC;
+  --button-text: #0B0E12;
+  --hover-color: #DCE4EC;
+  --hover-text: #0B0E12;
+  --shadow-color: rgba(0,0,0,0.55);
   --radius: 16px;
   --section-spacing: 112px;
   --container: 1200px;
   --layout-width: 1200px;
   --layout-gap: 24px;
   --sand: #EDE4D3;
-  --glass-opacity: 0.96;
-  --blur: 8px;
-  --glow: 0.04;
+  --glass-opacity: 0.82;
+  --blur: 14px;
+  --glow: 0.05;
   --transition-speed: 350ms;
   --gradient-angle: 92deg;
   --heading-size: 52px;
@@ -50,8 +56,8 @@
   --text-transform: none;
   --text-decoration: none;
   --text-opacity: 1;
-  --cursor-color: #B93A1E;
-  --cursor-outline: #0F5C5C;
+  --cursor-color: #B6C2CE;
+  --cursor-outline: #728CA5;
 }
 
 html { scroll-behavior: smooth; }
@@ -416,7 +422,7 @@ html { scrollbar-color: var(--accent) var(--bg-2); }
 }
 .id-chip {
   width: 34px; height: 24px; border-radius: 5px;
-  background: linear-gradient(145deg, #E9C46A, color-mix(in srgb, #E9C46A 55%, var(--accent)));
+  background: linear-gradient(145deg, var(--accent-3), color-mix(in srgb, var(--accent-3) 55%, var(--accent)));
   box-shadow: inset 0 0 0 1px rgba(0,0,0,.25), inset 0 8px 0 -6px rgba(0,0,0,.35), inset 0 -8px 0 -6px rgba(0,0,0,.35);
 }
 .id-card-photo-wrap { display: block; overflow: hidden; border-radius: 12px; margin-top: 16px; aspect-ratio: 4 / 3.4; }
@@ -808,3 +814,283 @@ html { scrollbar-color: var(--accent) var(--bg-2); }
 .bar3d-label { position: absolute; top: calc(100% + 8px); font-size: .72rem; text-align: center; color: var(--muted); max-width: 110px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .bar3d-stage { transform: none !important; } .bar3d-bar { transition: none; } }
+
+/* ================================================================== */
+/* Graphite 3D (designVersion 8) — unified environment, glass-metal    */
+/* surfaces, dimensional controls. Overrides legacy paper-era rules.   */
+/* ================================================================== */
+html { background: var(--bg); overflow-x: clip; }
+body {
+  background:
+    radial-gradient(58% 42% at 82% -6%, color-mix(in srgb, var(--accent-2) 13%, transparent), transparent 70%),
+    radial-gradient(46% 38% at 8% 22%, color-mix(in srgb, var(--accent-3) 7%, transparent), transparent 72%),
+    linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 46%, var(--bg) 100%);
+  background-attachment: fixed;
+  color: var(--text);
+  overflow-x: clip;
+}
+::selection { background: var(--accent); color: var(--on-accent, #14181E); }
+
+/* Loader (App.tsx inline colours are paper-era; graphite wins here) */
+.loader-logo { color: var(--text) !important; }
+.loader-bar { background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent-3)) !important; }
+
+/* Fixed unified environment: subtle spatial grid + ambient washes.
+   Decorative only — behind content, never interactive, never over
+   headings (fixed layer, sections paint above it). */
+.ambient-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.ambient-bg::before {
+  content: ""; position: absolute; inset: 0; opacity: .5;
+  background:
+    linear-gradient(color-mix(in srgb, var(--border) 34%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--border) 34%, transparent) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: radial-gradient(85% 70% at 50% 18%, #000 30%, transparent 100%);
+  -webkit-mask-image: radial-gradient(85% 70% at 50% 18%, #000 30%, transparent 100%);
+}
+.ambient-mesh {
+  position: absolute; inset: -12% -6%;
+  background:
+    radial-gradient(40% 34% at 18% 16%, color-mix(in srgb, var(--accent-2) 10%, transparent), transparent 72%),
+    radial-gradient(36% 32% at 84% 10%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 72%),
+    radial-gradient(44% 40% at 62% 94%, color-mix(in srgb, var(--accent-3) 7%, transparent), transparent 74%);
+}
+.ambient-particles { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* Outline shapes: corner safe-zones only, faint, behind everything. */
+.ambient-shape { opacity: .16; pointer-events: none; z-index: 0; }
+.ambient-shape-ring { top: 6%; right: 3%; }
+.ambient-shape-square { bottom: 8%; left: 2.5%; top: auto; }
+.ambient-shape-diamond { bottom: 14%; right: 4%; top: auto; left: auto; }
+.ambient-shape-plus { top: 10%; left: 3%; }
+.float-shapes { z-index: 0; pointer-events: none; }
+.float-shape { opacity: .14; pointer-events: none; }
+.float-shape-ring { top: 8%; right: 3%; }
+.float-shape-square { top: auto; bottom: 8%; left: 3%; }
+.float-shape-diamond { top: auto; bottom: 16%; right: 5%; left: auto; }
+.float-shape-plus { top: 12%; left: 4%; right: auto; }
+
+/* Sections blend into the environment — no abrupt seams. */
+.site-section, .site-section-wrap { position: relative; }
+#about, #projects, #experience, #certifications, #now, #shelf, #guestbook {
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--bg-2) 42%, transparent) 14%, color-mix(in srgb, var(--bg-2) 42%, transparent) 86%, transparent);
+}
+.section-dark { background: linear-gradient(180deg, transparent, var(--section-bg, var(--bg-2)) 9%, var(--section-bg, var(--bg-2)) 91%, transparent); color: var(--text); }
+.marquee-strip { background: color-mix(in srgb, var(--bg-2) 55%, transparent); border-block: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
+.marquee-item, .marquee-item:nth-child(3n+1), .marquee-item:nth-child(3n+2), .marquee-item:nth-child(3n) { color: var(--muted); }
+
+/* Glass-metal cards with derived on-card text (AA on every palette). */
+.card, .glass, .project-card, .dossier, .shortcuts-card {
+  color: var(--card-text, var(--text));
+  --muted: var(--card-muted, var(--muted));
+  --accent: var(--card-accent, var(--accent));
+  background:
+    linear-gradient(155deg, color-mix(in srgb, #fff 7%, transparent), transparent 42%),
+    color-mix(in srgb, var(--card) calc(var(--glass-opacity) * 100%), transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  backdrop-filter: blur(var(--blur));
+  -webkit-backdrop-filter: blur(var(--blur));
+  box-shadow: 0 24px 48px -30px var(--shadow-color), inset 0 1px 0 color-mix(in srgb, #fff 9%, transparent);
+}
+.card:hover, .project-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  box-shadow: 0 32px 60px -32px var(--shadow-color), inset 0 1px 0 color-mix(in srgb, #fff 12%, transparent);
+}
+.project-card { position: relative; overflow: hidden; }
+/* Spotlight sheen follows the tilt pointer. */
+.project-card::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(420px circle at var(--tilt-x, 50%) var(--tilt-y, 50%),
+    color-mix(in srgb, var(--accent) 10%, transparent), transparent 65%);
+  opacity: 0; transition: opacity var(--transition-speed) ease;
+}
+.project-card:hover::after { opacity: 1; }
+.projects-grid .project-card, .projects-grid > *:nth-child(3n+2) .project-card,
+.projects-grid > *:nth-child(3n) .project-card { border-top: 1px solid var(--border); }
+#skills .card, #skills .grid > *:nth-child(2) .card, #skills .grid > *:nth-child(3) .card,
+#skills .grid > *:nth-child(4) .card { border-top: 1px solid var(--border); }
+.cert-polaroid { transform: none; background: color-mix(in srgb, var(--card) 94%, transparent); color: var(--card-text, var(--text)); padding-bottom: 1.5rem; }
+@media (hover: hover) and (pointer: fine) {
+  .playful-cert .cert-polaroid:hover { transform: translateY(-8px) rotateX(4deg); }
+  .playful-fan #projects .grid > *:nth-child(odd):hover .project-card { transform: translateY(-8px) scale(1.012); }
+  .playful-fan #projects .grid > *:nth-child(even):hover .project-card { transform: translateY(-8px) scale(1.012); }
+}
+.guestbook-note { transform: none; border-top: 1px solid var(--border); }
+.shelf-card { border-top: 1px solid var(--border); }
+.shelf-status { color: var(--on-accent-3); background: var(--accent-3); border-color: var(--accent-3); }
+.shelf-kind { color: var(--card-accent, var(--accent)); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.case-tab { color: var(--on-accent-2); background: var(--accent-2); }
+.projects-grid > *:nth-child(3n+2) .case-tab { background: var(--accent-3); color: var(--on-accent-3); }
+.projects-grid > *:nth-child(3n) .case-tab { background: var(--accent); color: var(--on-accent); }
+.chip { color: var(--muted); background: color-mix(in srgb, var(--card) 72%, transparent); }
+.card .chip, .project-card .chip { color: var(--card-muted, var(--muted)); }
+.chip:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Dimensional silver buttons; ghost buttons are glass. */
+.btn-primary {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--button-bg) 82%, #fff), var(--button-bg) 55%, color-mix(in srgb, var(--button-bg) 88%, #000));
+  color: var(--button-text);
+  border: 1px solid color-mix(in srgb, var(--button-bg) 70%, var(--border));
+  box-shadow: 0 14px 28px -16px var(--shadow-color), inset 0 1px 0 color-mix(in srgb, #fff 55%, transparent);
+}
+.btn-primary:hover { background: linear-gradient(180deg, color-mix(in srgb, var(--hover-color) 85%, #fff), var(--hover-color)); color: var(--hover-text, var(--button-text)); transform: translateY(-1px); }
+.btn-ghost {
+  color: var(--text); border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--card) 55%, transparent);
+  backdrop-filter: blur(var(--blur)); -webkit-backdrop-filter: blur(var(--blur));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 8%, transparent);
+}
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.section-dark .btn-ghost { color: var(--text); border-color: var(--border); background: color-mix(in srgb, var(--card) 55%, transparent); }
+.section-dark .btn-ghost:hover { color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.btn-style-outline .btn-primary:hover { color: var(--hover-text, var(--button-text)); }
+
+/* Inputs on card surfaces everywhere (contact/guestbook/admin login). */
+.input, select.input, textarea.input, .section-dark .input {
+  background: color-mix(in srgb, var(--card) 88%, var(--bg));
+  color: var(--card-text, var(--text));
+  border: 1px solid var(--border);
+}
+.input::placeholder, .section-dark .input::placeholder { color: var(--card-muted, var(--muted)); opacity: .85; }
+.input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 26%, transparent); }
+select.input option { background: var(--card); color: var(--card-text, var(--text)); }
+
+/* Hero + 3D scene */
+.hero-section { min-height: min(92svh, 880px); display: flex; align-items: center; }
+.hero-section > .relative { width: 100%; }
+.scene3d { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.scene3d canvas { display: block; width: 100%; height: 100%; }
+.scene3d::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--bg) 72%, transparent) 0%, transparent 46%),
+    linear-gradient(180deg, transparent 62%, var(--bg) 100%);
+}
+.scene3d-fallback {
+  background:
+    radial-gradient(34% 44% at 78% 38%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+    radial-gradient(26% 34% at 88% 66%, color-mix(in srgb, var(--accent-3) 13%, transparent), transparent 72%),
+    radial-gradient(40% 40% at 64% 78%, color-mix(in srgb, var(--accent-2) 14%, transparent), transparent 72%),
+    linear-gradient(color-mix(in srgb, var(--border) 30%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--border) 30%, transparent) 1px, transparent 1px);
+  background-size: auto, auto, auto, 72px 72px, 72px 72px;
+}
+.hero-name {
+  font-size: clamp(1.6rem, 3.4vw, 2.4rem); font-weight: 700; letter-spacing: .01em;
+  color: var(--accent);
+}
+.hero-title { font-size: clamp(2.6rem, 6.2vw, 4.9rem); text-wrap: balance; }
+.availability-line { display: flex; align-items: center; gap: .55rem; font-size: .92rem; font-weight: 600; color: var(--text); }
+.availability-dot { background: var(--accent-3); box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-3) 45%, transparent); flex: none; }
+.hero-blend { z-index: 0; pointer-events: none; }
+
+/* ID card (only when explicitly re-enabled): graphite glass, filled back */
+.id-card {
+  color: var(--card-text, var(--text));
+  background: linear-gradient(160deg, color-mix(in srgb, var(--card) 82%, #fff 8%), var(--card) 58%, color-mix(in srgb, var(--card) 88%, var(--accent-2) 12%));
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--border));
+  box-shadow: 0 34px 64px -30px var(--shadow-color), inset 0 1px 0 color-mix(in srgb, #fff 14%, transparent);
+  min-height: 430px;
+}
+.id-card:hover { box-shadow: 0 44px 76px -32px var(--shadow-color), inset 0 1px 0 color-mix(in srgb, #fff 18%, transparent); }
+.id-card-band, .id-card-role { color: var(--card-accent, var(--accent)); }
+.id-card-name { color: var(--card-text, var(--text)); }
+.id-card-meta, .id-card-foot { color: var(--card-muted, var(--muted)); }
+.id-card-back { justify-content: flex-start; }
+.id-card-back .id-card-foot { margin-top: auto; }
+
+/* Skills: constellation, wheel, panels, graphs — full container width */
+.skill-constellation {
+  display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 2rem;
+  padding: 1rem 1.1rem; border: 1px solid var(--border); border-radius: var(--radius);
+  background: linear-gradient(155deg, color-mix(in srgb, #fff 6%, transparent), transparent 45%),
+    color-mix(in srgb, var(--card) 78%, transparent);
+  transform: perspective(1100px) rotateX(3deg);
+  box-shadow: 0 26px 44px -32px var(--shadow-color);
+}
+.skill-constellation-node {
+  display: inline-flex; align-items: center; gap: .5rem;
+  padding: .5rem .9rem; border-radius: 999px; font-size: .88rem; font-weight: 600;
+  color: var(--card-text, var(--text));
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border));
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+}
+.skill-constellation-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-3); flex: none; }
+.skill-constellation-node:nth-child(3n+2) .skill-constellation-dot { background: var(--accent-2); }
+.skill-constellation-node:nth-child(3n) .skill-constellation-dot { background: var(--accent); }
+.skills-wheel-hub { background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--card) 80%, #fff 10%), var(--card)); color: var(--card-text, var(--text)); }
+.skills-wheel-node { color: var(--card-text, var(--text)); background: color-mix(in srgb, var(--card) 92%, transparent); }
+.skills-wheel-node.is-selected, .section-dark .skills-wheel-node.is-selected {
+  background: var(--button-bg); color: var(--button-text);
+  border: 2px solid var(--node-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--node-accent) 40%, transparent), 0 14px 28px -16px var(--shadow-color);
+}
+.skills-panel { transform: perspective(1100px) rotateX(1.5deg); transition: transform var(--transition-speed) ease, border-color var(--transition-speed) ease; }
+.skills-panel:hover { transform: perspective(1100px) rotateX(0deg) translateY(-4px); }
+
+/* Graphs: labels in flow, reserved height, nothing clipped at edges */
+.bar3d { width: 100%; min-width: 0; }
+.bar3d-stage {
+  display: flex; align-items: stretch; gap: clamp(8px, 2.4vw, 28px);
+  padding: 10px 6px 0; border-bottom: 1px solid var(--border);
+  transform: none; perspective: none; overflow: visible;
+}
+.bar3d-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; }
+.bar3d-track { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; min-height: 90px; }
+.bar3d-bar {
+  width: min(58px, 82%); border-radius: 7px 7px 2px 2px; position: relative; min-height: 4px;
+  box-shadow: 8px 0 0 color-mix(in srgb, #000 26%, transparent), 0 18px 24px -18px var(--shadow-color),
+    inset 0 1px 0 color-mix(in srgb, #fff 35%, transparent);
+  transition: transform .35s cubic-bezier(.22,1,.36,1); transform-origin: 50% 100%;
+}
+.bar3d-bar.is-flat { box-shadow: none; }
+.bar3d-value { font-weight: 800; font-size: .95rem; color: var(--text); }
+.bar3d-label {
+  position: static; max-width: 100%; min-height: 2.5em;
+  font-size: .72rem; line-height: 1.25; text-align: center; color: var(--muted);
+  overflow-wrap: anywhere; text-wrap: balance;
+}
+
+/* Terminal, timeline, ticket on graphite */
+.terminal { border: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 88%, #000); color: var(--text); box-shadow: 0 24px 48px -30px var(--shadow-color); }
+.terminal-bar span:nth-child(1) { background: var(--accent-3); }
+.terminal-bar span:nth-child(2) { background: var(--accent); }
+.terminal-bar span:nth-child(3) { background: var(--accent-2); }
+.terminal-caret { color: var(--accent); }
+.journey-dot { border-color: var(--bg); box-shadow: 0 0 0 3px color-mix(in srgb, var(--border) 65%, transparent); }
+.ticket-head { color: var(--card-muted, var(--muted)); }
+.now-card { border-left: 1px solid var(--border); }
+.footer-monogram { color: var(--button-text); background: linear-gradient(150deg, var(--button-bg), var(--accent-2)); box-shadow: 5px 7px 0 color-mix(in srgb, var(--accent-3) 55%, transparent); }
+.brand-mark { background: linear-gradient(135deg, var(--accent) 0 52%, var(--accent-2) 52% 76%, var(--accent-3) 76%); }
+.scroll-ring { border-color: var(--accent-3); color: var(--accent-3); background: color-mix(in srgb, var(--card) 88%, transparent); }
+.grad-text { background: linear-gradient(var(--gradient-angle), var(--gradient-from), var(--accent-2), var(--gradient-to)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.eyebrow { color: var(--accent-3); }
+#skills .eyebrow, #contact .eyebrow { color: var(--accent-3); }
+#experience .eyebrow, #certifications .eyebrow { color: var(--accent-3); }
+.section-rule { background: linear-gradient(90deg, var(--accent-3), var(--border), transparent); }
+html { scrollbar-color: var(--accent-2) var(--bg-2); }
+::-webkit-scrollbar-track { background: var(--bg-2); }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--accent-2) 72%, var(--bg)); border-color: var(--bg-2); }
+
+/* Sound toggle + volume popover */
+.sound-toggle { position: relative; display: inline-flex; }
+.sound-popover {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 60;
+  display: flex; align-items: center; gap: .6rem; padding: .6rem .8rem;
+  border: 1px solid var(--border); border-radius: 12px;
+  background: color-mix(in srgb, var(--card) 94%, transparent);
+  backdrop-filter: blur(var(--blur)); -webkit-backdrop-filter: blur(var(--blur));
+  box-shadow: 0 20px 40px -24px var(--shadow-color);
+  opacity: 0; visibility: hidden; transform: translateY(-4px);
+  transition: opacity .18s ease, transform .18s ease, visibility .18s;
+}
+.sound-toggle:hover .sound-popover, .sound-toggle:focus-within .sound-popover {
+  opacity: 1; visibility: visible; transform: translateY(0);
+}
+.sound-volume-label { font-size: .75rem; font-weight: 600; color: var(--card-muted, var(--muted)); }
+.sound-popover input[type="range"] { width: 104px; accent-color: var(--accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .skills-panel, .skill-constellation { transform: none; }
+  .scene3d-fallback { background-size: auto, auto, auto, 72px 72px, 72px 72px; }
+}

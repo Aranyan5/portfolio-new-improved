@@ -6,6 +6,38 @@ export interface ThreeDSettings {
   depth: number; duration: number; performance: string;
   [key: string]: unknown;
 }
+export interface Scene3DObject {
+  type?: string; kind?: string; shape?: string; enabled?: boolean;
+  color?: string; size?: number; scale?: number;
+  position?: number[] | { x?: number; y?: number; z?: number };
+  rotationSpeed?: number; speed?: number; metalness?: number; roughness?: number; opacity?: number;
+  [key: string]: unknown;
+}
+export interface Scene3DSettings {
+  enabled?: boolean; quality?: string; performance?: string;
+  speed?: number; rotation?: number; easing?: string;
+  objects?: Scene3DObject[] | Record<string, boolean>;
+  particles?: boolean | { enabled?: boolean; count?: number; color?: string; size?: number; opacity?: number };
+  grid?: boolean | { enabled?: boolean; color?: string; opacity?: number };
+  lights?: {
+    ambient?: { color?: string; intensity?: number } | number;
+    directional?: { color?: string; intensity?: number; position?: number[] } | number;
+    point?: { color?: string; intensity?: number; position?: number[] } | number;
+    intensity?: number; ambientIntensity?: number; directionalIntensity?: number; pointIntensity?: number;
+    shadow?: boolean; shadowIntensity?: number; reflection?: number;
+    [key: string]: unknown;
+  };
+  camera?: { position?: number[] | { x?: number; y?: number; z?: number }; fov?: number; movement?: number };
+  mouseParallax?: boolean; mouseSensitivity?: number; scrollCamera?: boolean;
+  hover?: boolean; clickImpulse?: boolean; shadow?: boolean; reflection?: number;
+  [key: string]: unknown;
+}
+export interface SoundSettings {
+  enabled?: boolean; defaultVolume?: number; ambient?: boolean; uiSounds?: boolean;
+  /** Sound character; 'off' hides the visitor toggle. Default 'minecraft'. */
+  theme?: 'minecraft' | 'minimal' | 'ambient' | 'off' | string;
+  [key: string]: unknown;
+}
 export interface CursorSettings {
   enabled: boolean; mode: string; style?: string; color: string; outline: string;
   size: number; speed: number; hoverScale: number;
@@ -88,6 +120,8 @@ export interface Theme {
   sectionStyles?: Record<string, Record<string, unknown>>;
   typographyPresets?: SavedPreset[]; savedTypographyPresets?: SavedPreset[];
   threeD?: Partial<ThreeDSettings>;
+  scene3d?: Scene3DSettings;
+  sound?: SoundSettings;
   cursor?: Partial<CursorSettings>;
   layout?: Partial<LayoutSettings>;
   seo?: Partial<SeoSettings>;

@@ -40,10 +40,17 @@ describe('public site + contact → live inbox', () => {
   it('serves published content with Aranyan’s real data', async () => {
     const res = await request(app).get('/api/public/site');
     expect(res.status).toBe(200);
-    expect(res.body.content.hero.headline).toBe('Aranyan T.');
-    expect(res.body.theme.bg).toBe('#F4EFE6'); // Paper & Ink cream
-    expect(res.body.theme.accent).toBe('#B63A1F');
-    expect(res.body.theme.accent2).toBe('#14665A');
+    expect(res.body.content.hero.headline).toBe('Curious by Nature. Built to Create.');
+    expect(res.body.content.hero.subheadline).toBe('I explore ideas, engineer intelligent systems and create meaningful digital experiences.');
+    expect(res.body.theme.designVersion).toBe(8);
+    expect(res.body.theme.bg).toBe('#0B0E12'); // Deep Graphite
+    expect(res.body.theme.accent).toBe('#B6C2CE');
+    expect(res.body.theme.accent2).toBe('#728CA5');
+    expect(res.body.theme.idCardEnabled).toBe(false);
+    expect(res.body.theme.imageBlendEnabled).toBe(false);
+    expect(res.body.theme.scene3d.enabled).toBe(true);
+    expect(res.body.theme.scene3d.objects).toHaveLength(6);
+    expect(res.body.theme.sound).toEqual({ enabled: false, theme: 'minecraft', defaultVolume: 0.4, ambient: false, uiSounds: true, customUrls: { click: '', hover: '', transition: '', success: '', ambient: '' }, volumes: { click: 1, hover: 1, transition: 1, success: 1, ambient: 1 } });
     expect(res.body.theme.headingFont).toContain('Space Grotesk');
     expect(res.body.theme.fontFamily).toContain('Inter');
     expect(res.body.projects).toHaveLength(3);
@@ -85,7 +92,7 @@ describe('draft → publish → restore', () => {
     expect(save.status).toBe(200);
 
     let pub = await request(app).get('/api/public/site');
-    expect(pub.body.content.hero.headline).toBe('Aranyan T.');
+    expect(pub.body.content.hero.headline).toBe('Curious by Nature. Built to Create.');
 
     const publish = await agent.post('/api/admin/publish');
     expect(publish.status).toBe(200);
@@ -95,14 +102,14 @@ describe('draft → publish → restore', () => {
     const restore = await agent.post('/api/admin/restore-previous');
     expect(restore.status).toBe(200);
     pub = await request(app).get('/api/public/site');
-    expect(pub.body.content.hero.headline).toBe('Aranyan T.');
+    expect(pub.body.content.hero.headline).toBe('Curious by Nature. Built to Create.');
     expect(pub.body.projects).toHaveLength(3);
   });
 
   it('Visual Studio theme validates, publishes, section order + version restore work', async () => {
     const site = await agent.get('/api/admin/site');
-    expect(site.body.draftTheme.designVersion).toBe(7);
-    expect(site.body.draftTheme.bg).toBe('#F4EFE6');
+    expect(site.body.draftTheme.designVersion).toBe(8);
+    expect(site.body.draftTheme.bg).toBe('#0B0E12');
 
     const bad = await agent.put('/api/admin/draft/theme').send({ data: { ...site.body.draftTheme, cardRadius: 999 } });
     expect(bad.status).toBe(400);
@@ -257,7 +264,7 @@ describe('first-run setup + auto-seed (no manual seed)', () => {
     // Public site auto-seeds defaults on an empty DB.
     const site = await fresh.get('/api/public/site');
     expect(site.status).toBe(200);
-    expect(site.body.content.hero.headline).toBe('Aranyan T.');
+    expect(site.body.content.hero.headline).toBe('Curious by Nature. Built to Create.');
     expect(site.body.projects).toHaveLength(3);
     expect(site.body.skills).toHaveLength(17);
     expect(site.body.certificates).toHaveLength(7);

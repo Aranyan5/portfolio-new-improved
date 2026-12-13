@@ -1,13 +1,55 @@
 /**
- * Paper & Ink design tokens (designVersion 7) — warm cream paper, near-black
- * ink, vermilion, deep teal and mustard. Light by default; every text colour
- * meets WCAG AA on the cream background. The previous Editorial Clay & Sage
- * palette remains available as an admin preset (client/src/lib/presets.ts);
- * untouched V6 defaults migrate here, admin-chosen colours are preserved.
+ * Deep Graphite design tokens (designVersion 8) — near-black graphite,
+ * silver, steel blue and a restrained warm accent. This is the current
+ * default theme. The Paper & Ink palette (designVersion 7) is retained
+ * below as the base token set / a deliberate admin preset; untouched or
+ * preset-derived pre-V8 themes (including the live V7 Paper & Ink theme
+ * and mixed navy/paper signatures) migrate to Deep Graphite on read,
+ * while truly custom colours and deliberate V8 choices are preserved.
  */
 const inter = "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif";
 const spaceGrotesk = "'Space Grotesk', 'Inter', system-ui, sans-serif";
 
+/** Default 3D hero scene (theme.scene3d). Every control is admin-editable
+ *  and range/enum-validated in validation.ts (scene3dSchema). */
+export const DEFAULT_SCENE3D = {
+  enabled: true,
+  background: '#0B0E12',
+  lighting: 'studio',
+  cameraX: 0, cameraY: 0, cameraZ: 9,
+  cameraMovement: 1, depth: 1,
+  objects: [
+    { id: 'scene-sphere', type: 'sphere', material: 'metal', color: '#B6C2CE', scale: 1.2, rotation: 0, speed: 0.6, positionX: -3.2, positionY: 1.4, positionZ: -1, hover: true },
+    { id: 'scene-torus', type: 'torus', material: 'glass', color: '#728CA5', scale: 1, rotation: 45, speed: 0.4, positionX: 3.4, positionY: 1.8, positionZ: -2, hover: true },
+    { id: 'scene-icosahedron', type: 'icosahedron', material: 'wireframe', color: '#B6C2CE', scale: 0.9, rotation: 20, speed: 0.8, positionX: 2.6, positionY: -1.6, positionZ: -0.5, hover: true },
+    { id: 'scene-box', type: 'box', material: 'matte', color: '#3A4656', scale: 0.8, rotation: -25, speed: 0.5, positionX: -2.8, positionY: -1.8, positionZ: -1.5, hover: true },
+    { id: 'scene-ring', type: 'ring', material: 'metal', color: '#B18C68', scale: 1.1, rotation: 70, speed: 0.35, positionX: 0.4, positionY: 2.4, positionZ: -3, hover: true },
+    { id: 'scene-panel', type: 'panel', material: 'glass', color: '#728CA5', scale: 1.3, rotation: -15, speed: 0.3, positionX: -0.6, positionY: -2.2, positionZ: -2.5, hover: true },
+  ],
+  ambientLight: 0.55, directionalLight: 1.4, pointLight: 1, lightIntensity: 1,
+  shadowIntensity: 0.4, reflection: 0.6,
+  mouseSensitivity: 1, scrollSensitivity: 1,
+  hoverEffects: true, clickInteractions: true,
+  rotationIntensity: 1, parallaxIntensity: 1,
+  duration: 1, speed: 1, easing: 'ease-out',
+  scrollTriggers: true, objectMovement: true, cameraAnimation: true,
+  quality: 'auto',
+};
+
+/** Default sound config (theme.sound). Off by default; UI sounds opt-in
+ *  via `enabled`, ambient audio stays off unless explicitly enabled. */
+export const DEFAULT_SOUND = {
+  enabled: false, theme: 'minecraft', defaultVolume: 0.4, ambient: false, uiSounds: true,
+  customUrls: { click: '', hover: '', transition: '', success: '', ambient: '' },
+  volumes: { click: 1, hover: 1, transition: 1, success: 1, ambient: 1 },
+};
+
+/**
+ * Paper & Ink tokens (designVersion 7) — warm cream paper, near-black ink,
+ * vermilion, deep teal and mustard. Retained as the shared token base
+ * (typography/layout/animation/studio defaults) and as a deliberate preset;
+ * it is no longer the default for fresh or migrated themes.
+ */
 export const PAPER_INK_THEME = {
   designVersion: 7,
   colorPreset: 'paper-ink',
@@ -23,7 +65,7 @@ export const PAPER_INK_THEME = {
   textAlign: 'left', textTransform: 'none', textDecoration: 'none', textOpacity: 1,
   bg: '#F4EFE6', bgSecondary: '#EDE4D3', sectionBg: '#EDE4D3',
   accent: '#B63A1F', accent2: '#14665A', accent3: '#8A5F0E',
-  text: '#1A1D21', muted: '#5C5548', card: '#FFFDF8', border: '#D8CDB8',
+  text: '#1A1D21', muted: '#5C5548', card: '#FFFDF8', elevated: '#FFFDF8', border: '#D8CDB8',
   buttonBg: '#B63A1F', buttonText: '#FFFDF8', hoverColor: '#93300F',
   shadowColor: 'rgba(26,29,33,0.18)',
   gradientFrom: '#B63A1F', gradientTo: '#8A5F0E', gradientAngle: 135,
@@ -90,43 +132,44 @@ export const PAPER_INK_THEME = {
   terminalEnabled: true, marqueeEnabled: true, marqueeSpeed: 1, magneticEnabled: true, scrollProgressEnabled: true,
 };
 
-/** Current default theme, kept under its historical name for existing imports. */
-export const EDITORIAL_THEME = PAPER_INK_THEME;
-export const DEFAULT_THEME = PAPER_INK_THEME;
-/** Back-compat alias (seedData/tests import V3_THEME). */
-export const V3_THEME = PAPER_INK_THEME;
+/**
+ * Deep Graphite (designVersion 8) — the current default. Inherits the
+ * shared typography/layout/animation/studio tokens and overrides the
+ * palette, effects, hero photo treatment, cursor, 3D and sound defaults.
+ * The ID card and hero image blend are off by default (the photo editor
+ * fields remain available); particles/tilt/shapes are on, glow is off.
+ */
+export const GRAPHITE_THEME = {
+  ...PAPER_INK_THEME,
+  designVersion: 8,
+  colorPreset: 'deep-graphite',
+  bg: '#0B0E12', bgSecondary: '#131820', sectionBg: '#131820',
+  accent: '#B6C2CE', accent2: '#728CA5', accent3: '#B18C68',
+  text: '#F3F4F2', muted: '#A8B0B9', card: '#1B222C', elevated: '#232C38', border: '#2A333F',
+  buttonBg: '#B6C2CE', buttonText: '#0B0E12', hoverColor: '#D3DCE5',
+  shadowColor: 'rgba(0,0,0,0.45)',
+  gradientFrom: '#242D38', gradientTo: '#131820', gradientAngle: 135,
+  glassOpacity: 0.72, blurIntensity: 14, glowIntensity: 0.08, particleDensity: 0.5, shadowIntensity: 0.45,
+  particlesEnabled: true, meshEnabled: true, tiltEnabled: true, glowEnabled: false, shapesEnabled: true,
+  cursor: {
+    ...PAPER_INK_THEME.cursor,
+    color: '#B6C2CE', outline: '#B6C2CE',
+  },
+  threeD: {
+    ...PAPER_INK_THEME.threeD,
+    enabled: true, graphStyle: 'flat',
+  },
+  scene3d: structuredClone(DEFAULT_SCENE3D),
+  sound: { ...DEFAULT_SOUND },
+  imageBlendEnabled: false,
+  idCardEnabled: false,
+};
 
-/** Untouched V6 Editorial Clay & Sage defaults, for upgrade detection. */
-const CLAY_DEFAULTS: Record<string, unknown> = {
-  bg: '#101613', bgSecondary: '#171F1A', accent: '#E08A63', accent2: '#A9C29A', accent3: '#D6B47C',
-  text: '#F2EDE4', muted: '#C9C0AC', card: '#1C2620', border: '#35443A',
-  gradientFrom: '#C96F4A', gradientTo: '#C9A86A', gradientAngle: 135,
-  glassOpacity: 0.9, blurIntensity: 8, glowIntensity: 0.04, particleDensity: 0.35, shadowIntensity: 0.35,
-};
-/** Untouched V5 charcoal defaults. */
-const CHARCOAL_DEFAULTS: Record<string, unknown> = {
-  bg: '#0B0D10', bgSecondary: '#12151A', accent: '#C7CBD1', accent2: '#B08D57', accent3: '#8A8F98',
-  text: '#F4F4F5', muted: '#A1A1AA', card: '#191D23', border: '#292D34',
-  gradientFrom: '#2A2E35', gradientTo: '#171A1F',
-};
-/** Untouched V3 (electric violet/cyan) defaults. */
-const V3_DEFAULTS: Record<string, unknown> = {
-  bg: '#090B10', bgSecondary: '#111622', accent: '#8B5CF6', accent2: '#22D3EE',
-  text: '#F1F5F9', muted: '#94A3B8', card: '#191F2D', border: 'rgba(139,92,246,0.2)',
-  gradientFrom: '#8B5CF6', gradientTo: '#22D3EE', glowIntensity: 0.5, particleDensity: 1,
-};
-const V4_DEFAULTS: Record<string, unknown> = {
-  fontFamily: inter, headingFont: inter,
-  bg: '#081114', bgSecondary: '#0C1A1E', accent: '#2DD4BF', accent2: '#8B9DFF', accent3: '#EFC27F',
-  text: '#F2F0E9', muted: '#B7C4C0', card: '#122227', border: 'rgba(45,212,191,0.32)',
-  gradientFrom: '#2DD4BF', gradientTo: '#8B9DFF', cardRadius: 18,
-  glassOpacity: 0.55, blurIntensity: 14, glowIntensity: 0.75, particleDensity: 1.2,
-  particlesEnabled: true, tiltEnabled: true, glowEnabled: true, shapesEnabled: true,
-};
-const PALETTE_KEYS = [
-  'fontFamily', 'headingFont', 'baseFontSize', 'headingSize', 'letterSpacing', 'bg', 'bgSecondary',
-  'accent', 'accent2', 'accent3', 'text', 'muted', 'card', 'border', 'gradientFrom', 'gradientTo', 'cardRadius',
-] as const;
+/** Current default theme, kept under its historical names for existing imports. */
+export const EDITORIAL_THEME = GRAPHITE_THEME;
+export const DEFAULT_THEME = GRAPHITE_THEME;
+/** Back-compat alias (tests import V3_THEME). */
+export const V3_THEME = GRAPHITE_THEME;
 
 const isPlainObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -146,33 +189,84 @@ export function deepMergeTheme(
   return out;
 }
 
-
 /**
  * Known historical palettes (old defaults AND old admin presets). A stored
- * theme whose bg/accent/text match one of these families is preset-derived,
- * not a deliberate custom design — e.g. a deployed DB still carrying the old
- * purple/violet preset must not override the Paper & Ink default forever.
- * Such themes get their whole palette replaced on read (draft + published);
- * colours matching no known family are treated as truly custom and kept.
+ * pre-V8 theme whose colours match one of these families is preset-derived,
+ * not a deliberate custom design — e.g. the live V7 Paper & Ink theme, an
+ * older purple preset, or a mixed dark-navy/paper theme (ink-navy bg with
+ * cream cards) must not override the Deep Graphite default forever. Such
+ * themes get their whole palette/effects replaced on read (draft +
+ * published); colours matching no known signature are truly custom and kept.
+ * `colors` lists every signature colour of the family, so mixed themes
+ * combining signatures from different families are still detected.
  */
-const KNOWN_PALETTE_FAMILIES: { name: string; bg: string; accent: string; text: string }[] = [
-  { name: 'editorial-clay-sage', bg: '#101613', accent: '#E08A63', text: '#F2EDE4' },
-  { name: 'charcoal-cinematic', bg: '#0B0D10', accent: '#C7CBD1', text: '#F4F4F5' },
-  { name: 'vibrant-coastal', bg: '#081114', accent: '#2DD4BF', text: '#F2F0E9' },
-  { name: 'cyan-abyss', bg: '#050A12', accent: '#22D3EE', text: '#EAF6FF' },
-  { name: 'violet-mono', bg: '#0B0714', accent: '#A78BFA', text: '#F3EFFF' },
-  { name: 'midnight-neon', bg: '#090B10', accent: '#8B5CF6', text: '#F1F5F9' },
-  { name: 'coastal-dusk', bg: '#0F1416', accent: '#6FA8A0', text: '#E8E6DF' },
-  // Lavender/purple variants seen in older deployed themes.
-  { name: 'lavender-dark', bg: '#0B0714', accent: '#8B5CF6', text: '#F3EFFF' },
-  { name: 'lavender-dark-2', bg: '#090B10', accent: '#A78BFA', text: '#F1F5F9' },
+const KNOWN_PALETTE_FAMILIES: { name: string; bg: string; accent: string; text: string; colors: string[] }[] = [
+  { name: 'paper-ink', bg: '#F4EFE6', accent: '#B63A1F', text: '#1A1D21',
+    colors: ['#F4EFE6', '#EDE4D3', '#B63A1F', '#14665A', '#8A5F0E', '#1A1D21', '#5C5548', '#FFFDF8', '#D8CDB8', '#93300F'] },
+  { name: 'editorial-clay-sage', bg: '#101613', accent: '#E08A63', text: '#F2EDE4',
+    colors: ['#101613', '#171F1A', '#E08A63', '#A9C29A', '#D6B47C', '#F2EDE4', '#C9C0AC', '#1C2620', '#35443A', '#C96F4A', '#C9A86A'] },
+  { name: 'charcoal-cinematic', bg: '#0B0D10', accent: '#C7CBD1', text: '#F4F4F5',
+    colors: ['#0B0D10', '#12151A', '#C7CBD1', '#B08D57', '#8A8F98', '#F4F4F5', '#A1A1AA', '#191D23', '#292D34', '#2A2E35', '#171A1F'] },
+  { name: 'vibrant-coastal', bg: '#081114', accent: '#2DD4BF', text: '#F2F0E9',
+    colors: ['#081114', '#0C1A1E', '#2DD4BF', '#8B9DFF', '#EFC27F', '#F2F0E9', '#B7C4C0', '#122227'] },
+  { name: 'cyan-abyss', bg: '#050A12', accent: '#22D3EE', text: '#EAF6FF',
+    colors: ['#050A12', '#22D3EE', '#EAF6FF'] },
+  { name: 'violet-mono', bg: '#0B0714', accent: '#A78BFA', text: '#F3EFFF',
+    colors: ['#0B0714', '#A78BFA', '#F3EFFF', '#7C3AED', '#140D24', '#1B1230', '#C4B5FD'] },
+  { name: 'midnight-neon', bg: '#090B10', accent: '#8B5CF6', text: '#F1F5F9',
+    colors: ['#090B10', '#111622', '#8B5CF6', '#22D3EE', '#F1F5F9', '#94A3B8', '#191F2D'] },
+  { name: 'coastal-dusk', bg: '#0F1416', accent: '#6FA8A0', text: '#E8E6DF',
+    colors: ['#0F1416', '#6FA8A0', '#E8E6DF'] },
+  // Ink-navy surfaces seen mixed with Paper & Ink cream cards/text.
+  { name: 'ink-navy', bg: '#0E1626', accent: '#B63A1F', text: '#F5F1E8',
+    colors: ['#0E1626', '#16233A', '#1B2A44', '#F5F1E8'] },
+  // Graphite applied before the version bump is still preset-derived, so
+  // its effects/ID-card/blend defaults are normalised too.
+  { name: 'deep-graphite', bg: '#0B0E12', accent: '#B6C2CE', text: '#F3F4F2',
+    colors: ['#0B0E12', '#131820', '#B6C2CE', '#728CA5', '#B18C68', '#F3F4F2', '#A8B0B9', '#1B222C', '#232C38', '#2A333F', '#D3DCE5', '#242D38'] },
 ];
+
+/** Preset ids that mark a stored theme as preset-derived (pre-V8 only). */
+const KNOWN_PRESET_NAMES = new Set([
+  'paper-ink', 'editorial-clay-sage', 'clay-sage', 'charcoal', 'charcoal-cinematic',
+  'vibrant-coastal', 'coastal', 'cyan-abyss', 'violet-mono', 'midnight-neon',
+  'coastal-dusk', 'lavender-dark', 'ink-navy', 'deep-graphite', 'graphite',
+]);
+
+const SIGNATURE_COLORS = new Set(
+  KNOWN_PALETTE_FAMILIES.flatMap((f) => f.colors.map((c) => c.toLowerCase())),
+);
+
+/** Palette-bearing fields scanned for known signature colours. */
+const SIGNATURE_FIELDS = [
+  'bg', 'bgSecondary', 'sectionBg', 'accent', 'accent2', 'accent3', 'text', 'muted',
+  'card', 'elevated', 'border', 'buttonBg', 'buttonText', 'hoverColor',
+  'gradientFrom', 'gradientTo',
+] as const;
 
 const normColor = (v: unknown): string => (typeof v === 'string' ? v.trim().toLowerCase() : '');
 
+/** Distinct known signature colours present anywhere in the palette
+ *  (including cursor / scene background), across all families. */
+function signatureHits(theme: Record<string, unknown>): Set<string> {
+  const hits = new Set<string>();
+  const check = (v: unknown) => {
+    const c = normColor(v);
+    if (c && SIGNATURE_COLORS.has(c)) hits.add(c);
+  };
+  for (const key of SIGNATURE_FIELDS) check(theme[key]);
+  if (isPlainObject(theme.cursor)) { check(theme.cursor.color); check(theme.cursor.outline); }
+  if (isPlainObject(theme.scene3d)) check(theme.scene3d.background);
+  return hits;
+}
+
 /** Name of the known palette family this theme derives from, if any.
- *  Requires at least two of bg/accent/text to match exactly (case-insensitive),
- *  so a single coincidentally-equal custom colour is never enough. */
+ *  A family matches when at least two of bg/accent/text match exactly
+ *  (case-insensitive). Failing that, two or more distinct signature
+ *  colours from any known families (a mixed theme, e.g. ink-navy bg +
+ *  cream card) also count as preset-derived, as does a known preset id
+ *  backed by at least one signature colour. A single coincidentally-equal
+ *  custom colour is never enough on its own. */
 export function knownPaletteFamily(theme: Record<string, unknown>): string | null {
   for (const fam of KNOWN_PALETTE_FAMILIES) {
     const matches = [normColor(theme.bg) === normColor(fam.bg),
@@ -180,81 +274,71 @@ export function knownPaletteFamily(theme: Record<string, unknown>): string | nul
       normColor(theme.text) === normColor(fam.text)].filter(Boolean).length;
     if (matches >= 2) return fam.name;
   }
+  const hits = signatureHits(theme);
+  if (hits.size >= 2) return 'mixed-known-signatures';
+  const preset = typeof theme.colorPreset === 'string' ? theme.colorPreset.trim().toLowerCase() : '';
+  if (preset && KNOWN_PRESET_NAMES.has(preset) && hits.size >= 1) return preset;
   return null;
 }
 
+/** Palette + effects keys replaced wholesale for preset-derived themes. */
 const PALETTE_REPLACE_KEYS = [
   'bg', 'bgSecondary', 'sectionBg', 'accent', 'accent2', 'accent3', 'text', 'muted',
-  'card', 'border', 'buttonBg', 'buttonText', 'hoverColor', 'shadowColor',
+  'card', 'elevated', 'border', 'buttonBg', 'buttonText', 'hoverColor', 'shadowColor',
   'gradientFrom', 'gradientTo', 'gradientAngle',
   'glassOpacity', 'blurIntensity', 'glowIntensity', 'particleDensity', 'shadowIntensity',
-  'particlesEnabled', 'tiltEnabled', 'glowEnabled', 'shapesEnabled', 'cardRadius',
+  'particlesEnabled', 'meshEnabled', 'tiltEnabled', 'glowEnabled', 'shapesEnabled', 'cardRadius',
+  'idCardEnabled', 'imageBlendEnabled',
 ] as const;
 
-const paper = PAPER_INK_THEME as unknown as Record<string, unknown>;
+const graphite = GRAPHITE_THEME as unknown as Record<string, unknown>;
 
 /**
- * Backward-compatible upgrade to Paper & Ink (designVersion 7):
- * - V3–V6: fields still at untouched defaults of that version move to Paper
- *   & Ink; any colour the admin actually chose is preserved.
- * - Pre-V3: adopts the full Paper & Ink palette/typography/radius, keeping
- *   layout/animation choices.
- * - V7+: only gains missing fields (deep-merged nested studio objects).
+ * Backward-compatible upgrade to Deep Graphite (designVersion 8):
+ * - V8+: only gains missing fields (deep-merged nested studio objects), so
+ *   a deliberate V8 Paper & Ink preset choice is preserved as-is.
+ * - Pre-V8 preset-derived (known family / mixed known signatures / known
+ *   preset id — including the live V7 Paper & Ink theme): the whole
+ *   palette, effects, ID-card/blend defaults, cursor colour and scene3d
+ *   are replaced with Deep Graphite, keeping layout/animation/typography
+ *   and photo-editor choices.
+ * - Pre-V8 truly custom colours (no known signature): colours and choices
+ *   such as idCardEnabled/imageBlendEnabled are preserved; the theme is
+ *   version-bumped and gains the scene3d/sound (and other missing) defaults.
  */
 export function normalizeTheme(input: unknown): Record<string, unknown> {
   const theme = (isPlainObject(input) ? input : {}) as Record<string, unknown>;
   const version = Number(theme.designVersion) || 0;
-  if (version >= 7) {
-    // Retire the old strong hero-blend defaults (ghost portrait behind the
-    // ID card): only exact untouched defaults move to the faint wash.
-    const t7: Record<string, unknown> = { ...theme };
-    if (t7.imageBlendOpacity === 0.32) t7.imageBlendOpacity = paper.imageBlendOpacity;
-    if (t7.imageBlendPosition === 78) t7.imageBlendPosition = paper.imageBlendPosition;
-    if (t7.imageBlendSize === 62) t7.imageBlendSize = paper.imageBlendSize;
-    return deepMergeTheme(paper, t7);
+  if (version >= 8) {
+    return deepMergeTheme(graphite, theme);
   }
 
-  const migrated: Record<string, unknown> = { ...theme, designVersion: 7 };
-  const adoptUntouched = (defaults: Record<string, unknown>) => {
-    for (const [key, oldDefault] of Object.entries(defaults)) {
-      if (theme[key] === oldDefault && key in paper) migrated[key] = paper[key];
-    }
-  };
+  const migrated: Record<string, unknown> = { ...theme, designVersion: 8 };
 
-  // Preset-derived old palette (any pre-V7 version): replace the whole
-  // palette + effects with Paper & Ink, keeping layout/animation/typography
-  // choices. This is what makes Paper & Ink actually go live on a deployed
-  // database whose published theme still holds e.g. the purple preset.
-  // (V7 themes are exempt above: applying Clay & Sage from the new preset
-  // list is a deliberate current choice and is preserved.)
   if (knownPaletteFamily(theme)) {
-    for (const key of PALETTE_REPLACE_KEYS) migrated[key] = paper[key];
-    migrated.colorPreset = 'paper-ink';
+    for (const key of PALETTE_REPLACE_KEYS) migrated[key] = graphite[key];
+    migrated.colorPreset = 'deep-graphite';
     const cursor = isPlainObject(theme.cursor) ? theme.cursor : {};
-    migrated.cursor = { ...cursor, color: PAPER_INK_THEME.cursor.color, outline: PAPER_INK_THEME.cursor.outline };
-    return deepMergeTheme(paper, migrated);
+    migrated.cursor = { ...cursor, color: GRAPHITE_THEME.cursor.color, outline: GRAPHITE_THEME.cursor.outline };
+    const threeD = isPlainObject(theme.threeD) ? theme.threeD : {};
+    migrated.threeD = { ...threeD, enabled: true, graphStyle: 'flat' };
+    migrated.scene3d = structuredClone(DEFAULT_SCENE3D);
+    return deepMergeTheme(graphite, migrated);
   }
 
-  if (version === 6) {
-    adoptUntouched(CLAY_DEFAULTS);
-    // Studio colour fields did not exist in V6; derive them from an
-    // admin-recoloured site instead of forcing vermilion on it.
-    if (migrated.accent !== paper.accent && typeof migrated.accent === 'string') {
-      migrated.buttonBg = migrated.accent;
-      migrated.hoverColor = migrated.accent;
+  // Truly custom colours: keep them (and idCard/blend/effects choices).
+  // Studio colour fields that did not exist when the theme was saved are
+  // derived from the custom palette instead of forcing graphite silver.
+  if (typeof migrated.accent === 'string' && migrated.accent) {
+    if (migrated.buttonBg === undefined) migrated.buttonBg = migrated.accent;
+    if (migrated.hoverColor === undefined) migrated.hoverColor = migrated.accent;
+    const cursor = isPlainObject(theme.cursor) ? theme.cursor : undefined;
+    if (!cursor || (cursor.color === undefined && cursor.outline === undefined)) {
+      migrated.cursor = { ...(cursor ?? {}), color: migrated.accent, outline: migrated.accent };
     }
-    if (migrated.bgSecondary !== paper.bgSecondary) migrated.sectionBg = migrated.bgSecondary;
-  } else if (version === 5) {
-    adoptUntouched(CHARCOAL_DEFAULTS);
-  } else if (version === 3 || version === 4) {
-    adoptUntouched(version === 4 ? V4_DEFAULTS : V3_DEFAULTS);
-    if (version === 4 && theme.headingFont === V4_DEFAULTS.headingFont) migrated.headingFont = PAPER_INK_THEME.headingFont;
-  } else {
-    for (const key of PALETTE_KEYS) migrated[key] = paper[key];
-    migrated.particlesEnabled = PAPER_INK_THEME.particlesEnabled;
-    migrated.tiltEnabled = PAPER_INK_THEME.tiltEnabled;
-    migrated.glowEnabled = PAPER_INK_THEME.glowEnabled;
-    migrated.shapesEnabled = PAPER_INK_THEME.shapesEnabled;
   }
-  return deepMergeTheme(paper, migrated);
+  if (migrated.sectionBg === undefined && typeof migrated.bgSecondary === 'string') {
+    migrated.sectionBg = migrated.bgSecondary;
+  }
+  return deepMergeTheme(graphite, migrated);
 }

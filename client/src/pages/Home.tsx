@@ -1,15 +1,22 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactElement } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactElement } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight, Award, BrainCircuit, Briefcase, ChevronDown, Cloud, Code2, Database, Download,
   ExternalLink, Github, GraduationCap, Linkedin, Mail, MapPin, Send, CheckCircle2, AlertCircle,
-  Sparkles, Wrench, X,
+  Sparkles, Volume2, VolumeX, Wrench, X,
 } from 'lucide-react';
 import type { SiteData, Project } from '../lib/types';
 import { apiFetch, assetUrl } from '../lib/api';
 import {
-  AmbientBackground, CharReveal, Container, CustomCursor, FloatingShapes, Magnetic, Marquee,
+  configureSound, dispatchSuccessSound, disableSound, enableSound, playClick,
+  playHover, playSuccess, playTransition, setSoundVolume, soundAvailable,
+} from '../lib/sound';
+
+/** Lazy 3D hero scene — three.js stays out of the main bundle. */
+const Scene3D = lazy(() => import('../components/Scene3D'));
+import {
+  AmbientBackground, CharReveal, Container, CustomCursor, Magnetic, Marquee,
   Reveal, RichText, ScrollProgress, SectionHeading, Tilt, applySeo, asRecord, editableProps,
   BarChart3D, Confetti, EasterEgg, SkillCube, KeyboardShortcuts, isVisibleItem, sectionStyle, themeAny, useButtonRipple,
   useMotionEnabled, useViewBeacon,
@@ -20,6 +27,28 @@ const NAV = [
   ['About', '#about'], ['Skills', '#skills'], ['Projects', '#projects'],
   ['Leadership', '#experience'], ['Certificates', '#certifications'], ['Contact', '#contact'],
 ] as const;
+
+/* Hero copy migration: old known defaults render as the v8 headline/sub;
+   any custom copy is preserved exactly. */
+const OLD_HEADLINES = new Set([
+  'Aranyan T.', 'Aranyan T',
+  'Building Intelligent Systems. Creating Meaningful Digital Experiences.',
+  'Building Intelligent Systems', 'Building intelligent systems.',
+]);
+const OLD_SUBHEADLINES = new Set([
+  'Building Intelligent Systems. Creating Meaningful Digital Experiences.',
+  'Building Intelligent Systems', 'Building intelligent systems.',
+]);
+export const heroHeadline = (site: SiteData): string => {
+  const h = (site.content.hero.headline || '').trim();
+  return !h || OLD_HEADLINES.has(h) ? 'Curious by Nature. Built to Create.' : h;
+};
+export const heroSubheadline = (site: SiteData): string => {
+  const sub = (site.content.hero.subheadline || '').trim();
+  return !sub || OLD_SUBHEADLINES.has(sub)
+    ? 'I explore ideas, engineer intelligent systems and create meaningful digital experiences.'
+    : sub;
+};
 
 export type { EditContext, SelectHandler };
 export interface SiteViewProps {
@@ -124,55 +153,64 @@ function Hero({ site, preview, edit }: { site: SiteData; preview?: boolean; edit
   const flipOn = td.playfulEnabled !== false && td.idCardFlip !== false && td.performance !== 'low';
   const reduce = useReducedMotion();
   const animate = theme.animationsEnabled && !reduce && !preview;
+  const headline = heroHeadline(site);
+  const subheadline = heroSubheadline(site);
+  // No photograph by default: blend/ID card render only when explicitly enabled.
+  const blendOn = theme.imageBlendEnabled === true;
+  const idCardOn = theme.idCardEnabled === true;
+  const av = asRecord(asRecord(content.hero).availability);
+  const avText = typeof asRecord(content.hero).availability === 'string'
+    ? String(asRecord(content.hero).availability) : String(av.text || '');
   return (
-    <section id="hero" className="site-section relative overflow-hidden" data-section="hero">
-      <FloatingShapes theme={theme} />
-      {(theme.imageBlendEnabled ?? true) && (
+    <section id="hero" className="site-section hero-section relative overflow-hidden" data-section="hero">
+      <Suspense fallback={<div aria-hidden className="scene3d scene3d-fallback" />}>
+        <Scene3D theme={theme} />
+      </Suspense>
+      {blendOn && (
         <div aria-hidden className="hero-blend" style={{
           opacity: theme.imageBlendOpacity ?? 0.12,
           width: `min(${theme.imageBlendSize ?? 46}%, 560px)`,
           left: `${theme.imageBlendPosition ?? 86}%`,
         }}>
-          <img src={assetUrl(theme.photoUrl || '/profile.png')} alt="" style={{ objectPosition: `${theme.photoFocalX ?? 50}% ${theme.photoFocalY ?? 20}%`, transform: `scale(${theme.photoZoom ?? 1}) rotate(${theme.photoRotate ?? 0}deg)`, filter: `grayscale(${Math.min(1, 0.85 + (theme.photoGrayscale ?? 0))}) sepia(.3) saturate(${0.45 * (theme.photoSaturation ?? 1)}) contrast(${0.96 * (theme.photoContrast ?? 1)}) brightness(${1.08 * (theme.photoBrightness ?? 1)}) blur(3px)` }} />
+          <img src={assetUrl(theme.photoUrl || '/profile.png')} alt="" style={{ objectPosition: `${theme.photoFocalX ?? 50}% ${theme.photoFocalY ?? 20}%`, transform: `scale(${theme.photoZoom ?? 1}) rotate(${theme.photoRotate ?? 0}deg)`, filter: `grayscale(${Math.min(1, 0.85 + (theme.photoGrayscale ?? 0))}) saturate(${0.5 * (theme.photoSaturation ?? 1)}) contrast(${0.96 * (theme.photoContrast ?? 1)}) brightness(${1.02 * (theme.photoBrightness ?? 1)}) blur(3px)` }} />
         </div>
       )}
-      <Container className="relative z-10 pb-24 pt-36 lg:pt-44">
-        <div className="grid items-center gap-14 lg:grid-cols-[minmax(0,1fr)_auto]">
-        <div>
-        {(() => {
-          const av = asRecord(asRecord(content.hero).availability);
-          const avText = typeof asRecord(content.hero).availability === 'string'
-            ? String(asRecord(content.hero).availability) : String(av.text || 'Open to internships');
-          if (av.enabled === false || !avText) return null;
-          return (
-            <p className="availability-badge" {...editableProps('hero.availability', edit)}>
-              <span aria-hidden className="availability-dot" /> {avText}
-            </p>
-          );
-        })()}
+      <Container className="relative z-10 pb-16 pt-28 lg:pb-20 lg:pt-32">
+        <div className={`grid items-center gap-12 ${idCardOn ? 'lg:grid-cols-[minmax(0,1fr)_auto]' : ''}`}>
+        <div className="min-w-0 max-w-3xl">
         <motion.p initial={animate ? { opacity: 0, y: 12 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
           className="eyebrow" {...editableProps('hero.eyebrow', edit)}>
           {content.hero.eyebrow}
         </motion.p>
-        <h1 className="font-heading display-font hero-title mt-8 font-semibold leading-[0.95] tracking-tight"
+        <motion.p initial={animate ? { opacity: 0, y: 14 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, delay: 0.08 }}
+          className="font-heading hero-name mt-4">
+          Aranyan T.
+        </motion.p>
+        <h1 className="font-heading display-font hero-title mt-3 font-semibold leading-[1.02] tracking-tight"
           {...editableProps('hero.headline', edit)}>
           {(theme.heroAnimation || 'chars') === 'chars' && animate
-            ? <CharReveal text={content.hero.headline} theme={theme} animate={animate} />
-            : <motion.span initial={animate && theme.heroAnimation !== 'none' ? { opacity: 0, y: theme.heroAnimation === 'words' ? 24 : 0 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }} className="inline-block">{content.hero.headline}</motion.span>}
+            ? <CharReveal text={headline} theme={theme} animate={animate} />
+            : <motion.span initial={animate && theme.heroAnimation !== 'none' ? { opacity: 0, y: theme.heroAnimation === 'words' ? 24 : 0 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }} className="inline-block">{headline}</motion.span>}
         </h1>
         <motion.p initial={animate ? { opacity: 0, y: 16 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.25 }}
-          className={`font-heading mt-8 max-w-3xl text-2xl font-medium leading-snug sm:text-[2rem] ${themeAny(theme).gradientEnabled === false ? '' : 'grad-text'}`}
-          style={themeAny(theme).gradientEnabled === false ? { color: 'var(--accent)' } : undefined}
+          className="mt-5 max-w-2xl text-xl font-medium leading-snug sm:text-2xl"
+          style={{ color: 'var(--muted)' }}
           {...editableProps('hero.subheadline', edit)}>
-          {content.hero.subheadline}
+          {subheadline}
         </motion.p>
         <motion.div initial={animate ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ duration: 0.7, delay: 0.4 }}
-          className="mt-6 max-w-2xl text-[1.05rem]" style={{ color: 'var(--muted)' }}
+          className="mt-5 max-w-2xl text-[1.05rem]" style={{ color: 'var(--muted)' }}
           {...editableProps('hero.intro', edit)}>
           <RichText text={content.hero.intro} />
         </motion.div>
+        {av.enabled !== false && avText && (
+          <p className="availability-line mt-5" {...editableProps('hero.availability', edit)}>
+            <span aria-hidden className="availability-dot" /> {avText}
+            {content.hero.location ? <span style={{ color: 'var(--muted)' }}> · {content.hero.location}</span> : null}
+          </p>
+        )}
         <motion.div initial={animate ? { opacity: 0, y: 14 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, delay: 0.55 }}
-          className="mt-10 flex flex-wrap items-center gap-3">
+          className="mt-8 flex flex-wrap items-center gap-3">
           <Magnetic theme={theme}>
             <a href="#projects" className="btn-primary inline-flex items-center gap-2 px-6 py-3 text-[15px]">Explore Projects <ArrowRight size={16} /></a>
           </Magnetic>
@@ -183,7 +221,7 @@ function Hero({ site, preview, edit }: { site: SiteData; preview?: boolean; edit
           <a href={content.hero.linkedin} target="_blank" rel="noreferrer" aria-label="Aranyan on LinkedIn" className="btn-ghost inline-flex p-3"><Linkedin size={18} /></a>
         </motion.div>
         </div>
-        {(theme.idCardEnabled ?? true) && (
+        {idCardOn && (
           <motion.div initial={animate ? { opacity: 0, y: 28, rotate: 4 } : false} animate={{ opacity: 1, y: 0, rotate: 0 }}
             transition={{ duration: 0.8, delay: 0.35, ease: [0.22, 1, 0.36, 1] }} className="id-card-wrap mx-auto lg:mx-0">
             <button type="button" aria-pressed={flipped} aria-label="Flip ID card"
@@ -195,20 +233,24 @@ function Hero({ site, preview, edit }: { site: SiteData; preview?: boolean; edit
                 <span>SRM · Tiruchirappalli</span><span aria-hidden className="id-chip" />
               </div>
               <span className="id-card-photo-wrap"><img src={assetUrl(theme.photoUrl || '/profile.png')} alt="Aranyan T." className="id-card-photo" style={{ objectPosition: `${theme.photoFocalX ?? 50}% ${theme.photoFocalY ?? 20}%`, transform: `scale(${theme.photoZoom ?? 1}) rotate(${theme.photoRotate ?? 0}deg)`, filter: `grayscale(${theme.photoGrayscale ?? 0}) saturate(${0.92 * (theme.photoSaturation ?? 1)}) contrast(${1.03 * (theme.photoContrast ?? 1)}) brightness(${theme.photoBrightness ?? 1})` }} /></span>
-              <p className="font-heading id-card-name">{content.hero.headline}</p>
+              <p className="font-heading id-card-name">Aranyan T.</p>
               <p className="id-card-role">B.Tech CSE — Big Data Analytics</p>
               <p className="id-card-meta">SRM Institute of Science and Technology · Class of 2027</p>
               <div className="id-card-foot">
                 <span aria-hidden className="id-barcode" />
-                <span>AI · ML · Big Data</span>
+                <span>{flipOn ? 'Tap to flip' : 'AI · ML · Big Data'}</span>
               </div>
             </div>
             <div className="id-card id-card-face id-card-back" aria-hidden={!flipped}>
               <div className="id-card-band"><span>Aranyan T.</span><span aria-hidden className="id-chip" /></div>
+              <p className="font-heading id-card-name">Curious by nature.</p>
               <p className="id-card-role">B.Tech CSE — Big Data Analytics</p>
               <p className="id-card-meta">SRM Institute of Science and Technology, Tiruchirappalli · Class of 2027</p>
-              <p className="id-card-meta">AI · ML · Big Data · Software Development</p>
+              <p className="id-card-meta">AI · ML · Big Data · Data Engineering · Software Development</p>
+              <p className="id-card-meta">{content.hero.location}</p>
               <p className="id-card-meta">{content.hero.email}</p>
+              <p className="id-card-meta">github.com/Aranyan5</p>
+              {avText && <p className="id-card-meta">{avText}</p>}
               <div className="id-card-foot"><span aria-hidden className="id-barcode" /><span>Tap to flip back</span></div>
             </div>
               </span>
@@ -434,13 +476,35 @@ function Skills({ site, edit }: { site: SiteData; edit?: EditContext }) {
   const showWheel = (theme.skillsWheelEnabled ?? true) && !reduce;
   const categories = useMemo(() => [...new Set(skills.map((sk) => sk.category))], [skills]);
   return (
-    <section id="skills" className="site-section section-dark" data-section="skills" style={{ paddingBlock: 'var(--section-spacing)', ...sectionStyle(theme, 'skills', { dark: true }) }}>
+    <section id="skills" className="site-section section-dark" data-section="skills" style={{ paddingBlock: 'var(--section-spacing)', ...sectionStyle(theme, 'skills', { dark: true }), '--layout-width': 'var(--container)' } as CSSProperties}>
       <Container>
         <SectionHeading eyebrow="Skills" title="What I work with" theme={theme} sectionId="skills" edit={edit} />
         {skills.length === 0 ? (
           <p className="mt-8 border p-8 text-center" style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}>Skills will appear here soon.</p>
         ) : showWheel ? (
-          <><SkillCube theme={theme} labels={categories} /><SkillsWheel categories={categories} skills={skills} theme={theme} /></>
+          <>
+            <SkillCube theme={theme} labels={categories} />
+            <SkillsWheel categories={categories} skills={skills} theme={theme} />
+            <div className="skills-panels mt-14 grid gap-5 sm:grid-cols-2">
+              {categories.map((category, i) => {
+                const Icon = categoryIcon(category);
+                return (
+                  <Reveal key={category} theme={theme} sectionId="skills" index={i} className="min-w-0">
+                    <article className="card skills-panel h-full p-6">
+                      <h3 className="font-heading flex items-center gap-2.5 text-lg font-semibold">
+                        <Icon size={19} aria-hidden style={{ color: WHEEL_ACCENTS[i % 4] }} /> {category}
+                      </h3>
+                      <ul className="mt-4 flex flex-wrap gap-2" aria-label={`${category} skills`}>
+                        {skills.filter((sk) => sk.category === category).map((sk) => (
+                          <li key={sk._id || sk.name} className="chip">{sk.name}</li>
+                        ))}
+                      </ul>
+                    </article>
+                  </Reveal>
+                );
+              })}
+            </div>
+          </>
         ) : (
           <div className="mt-12 grid gap-6 sm:grid-cols-2">
             {categories.map((category, i) => (
@@ -457,13 +521,13 @@ function Skills({ site, edit }: { site: SiteData; edit?: EditContext }) {
             ))}
           </div>
         )}
-        <div className="mt-16 grid gap-10 lg:grid-cols-2">
-          <div>
+        <div className="mt-16 grid w-full min-w-0 gap-10 lg:grid-cols-2">
+          <div className="min-w-0">
             <h3 className="eyebrow">Skills per category</h3>
             <BarChart3D theme={theme} title="Skills per category"
               data={categories.map((c) => ({ label: c, value: skills.filter((s) => s.category === c).length }))} />
           </div>
-          <div>
+          <div className="min-w-0">
             <h3 className="eyebrow">Projects per category</h3>
             <BarChart3D theme={theme} title="Projects per category"
               data={[...new Set(site.projects.filter(isVisibleItem).map((p) => p.category))]
@@ -650,15 +714,15 @@ function Contact({ site, preview, edit }: { site: SiteData; preview?: boolean; e
           subject: form.get('subject') || '', message: form.get('message'), website: form.get('website') || '',
         }),
       });
-      setState({ kind: 'ok', text: r.message }); setBurst(Date.now());
+      setState({ kind: 'ok', text: r.message }); setBurst(Date.now()); dispatchSuccessSound();
       e.currentTarget.reset();
     } catch (err) {
       setState({ kind: 'error', text: err instanceof Error ? err.message : 'Could not send. Please email me directly.' });
     }
   };
   return (
-    <section id="contact" className="site-section section-dark" data-section="contact" style={{ paddingBlock: 'var(--section-spacing)', ...sectionStyle(theme, 'contact', { dark: true }) }}>
-      <Container className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr]">
+    <section id="contact" className="site-section section-dark" data-section="contact" style={{ paddingBlock: 'var(--section-spacing)', ...sectionStyle(theme, 'contact', { dark: true }), '--layout-width': 'var(--container)' } as CSSProperties}>
+      <Container className="grid min-w-0 gap-12 lg:grid-cols-[0.9fr_1.1fr]">
         <div>
           <SectionHeading eyebrow="Contact" title={content.contact.heading} theme={theme} sectionId="contact" edit={edit} />
           <Reveal theme={theme} sectionId="contact" index={1}>
@@ -695,7 +759,7 @@ function Contact({ site, preview, edit }: { site: SiteData; preview?: boolean; e
         </div>
         <Reveal theme={theme} sectionId="contact" index={2}>
           <div className="contact-glow">
-          <form onSubmit={submit} className="card contact-ticket relative p-7 sm:p-9" aria-label="Contact form">
+          <form onSubmit={submit} className="card contact-ticket relative w-full min-w-0 p-7 sm:p-9" aria-label="Contact form">
             <div aria-hidden className="ticket-head"><span>Boarding pass · Contact</span><span>SRM → Your inbox</span></div>
             <div className="grid gap-5 sm:grid-cols-2">
               <label className="block text-sm font-medium">Your name
@@ -894,7 +958,7 @@ function Guestbook({ site, preview, edit }: { site: SiteData; preview?: boolean;
         method: 'POST',
         body: JSON.stringify({ name: form.get('name'), message: form.get('message'), website: form.get('website') || '' }),
       });
-      setBurst(Date.now()); setState({ kind: 'ok', text: r.message || 'Thanks for signing — your note is awaiting approval and will appear here once approved.' });
+      setBurst(Date.now()); dispatchSuccessSound(); setState({ kind: 'ok', text: r.message || 'Thanks for signing — your note is awaiting approval and will appear here once approved.' });
       e.currentTarget.reset();
     } catch (err) {
       setState({ kind: 'error', text: err instanceof Error ? err.message : 'Could not sign the guestbook. Please try again.' });
@@ -902,10 +966,10 @@ function Guestbook({ site, preview, edit }: { site: SiteData; preview?: boolean;
   };
   return (
     <section id="guestbook" className="site-section" data-section="guestbook"
-      style={{ paddingBlock: 'var(--section-spacing)', ...sectionStyle(theme, 'guestbook') }}>
+      style={{ paddingBlock: 'var(--section-spacing)', ...sectionStyle(theme, 'guestbook'), '--layout-width': 'var(--container)' } as CSSProperties}>
       <Container>
         <SectionHeading eyebrow="Guestbook" title="Leave a note" theme={theme} sectionId="guestbook" edit={edit} />
-        <div className="mt-10 grid gap-10 lg:grid-cols-[1.1fr_0.9fr]">
+        <div className="mt-10 grid w-full min-w-0 gap-10 lg:grid-cols-[1.1fr_0.9fr]">
           <div>
             {notes.length === 0 ? (
               <p className="border border-dashed p-8 text-center" style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}>
@@ -934,7 +998,7 @@ function Guestbook({ site, preview, edit }: { site: SiteData; preview?: boolean;
             )}
           </div>
           <Reveal theme={theme} sectionId="guestbook" index={1}>
-            <form onSubmit={submit} className="card p-7 sm:p-8" aria-label="Sign the guestbook">
+            <form onSubmit={submit} className="card w-full min-w-0 p-7 sm:p-8" aria-label="Sign the guestbook">
               <label className="block text-sm font-medium">Your name
                 <input name="name" required minLength={2} maxLength={80} className="input mt-2" placeholder="Your name" autoComplete="name" />
               </label>
@@ -1064,6 +1128,48 @@ export function SiteView({ site, preview, onSelectElement, onSelectSection }: Si
   );
 }
 
+
+/**
+ * Visitor sound toggle. OFF by default, no autoplay: the AudioContext is
+ * created only inside this click handler. Admin theme.sound gates
+ * availability/defaults; visitor volume preference persists locally.
+ */
+function SoundToggle({ site, on, setOn, volume, setVolume }: {
+  site: SiteData; on: boolean; setOn: (v: boolean) => void;
+  volume: number; setVolume: (v: number) => void;
+}) {
+  const cfg = asRecord(themeAny(site.theme).sound);
+  useEffect(() => { configureSound(cfg); }, [site.theme]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (cfg.enabled === false || cfg.theme === 'off' || !soundAvailable()) return null;
+  const persist = (v: number) => {
+    try { window.localStorage.setItem('portfolio-sound', JSON.stringify({ volume: v })); } catch { /* ignore */ }
+  };
+  const toggle = async () => {
+    if (on) { disableSound(); setOn(false); return; }
+    configureSound(cfg);
+    if (await enableSound(volume)) { setOn(true); playClick(); }
+  };
+  return (
+    <span className="sound-toggle">
+      <button type="button" onClick={toggle} aria-pressed={on}
+        aria-label={on ? 'Turn sound off' : 'Turn sound on'}
+        title={on ? 'Sound on' : 'Sound off'}
+        className="btn-ghost inline-flex p-2.5">
+        {on ? <Volume2 size={16} /> : <VolumeX size={16} />}
+      </button>
+      <span className="sound-popover" role="group" aria-label="Sound volume">
+        <label className="sound-volume-label" >Volume</label>
+        <input type="range" min={0} max={100} value={Math.round(volume * 100)}
+          aria-label="Sound volume"
+          onChange={(e) => {
+            const v = Number(e.target.value) / 100;
+            setVolume(v); setSoundVolume(v); persist(v);
+          }} />
+      </span>
+    </span>
+  );
+}
+
 /** One-page printable résumé (screen-hidden; @media print shows only this). */
 function PrintResume({ site }: { site: SiteData }) {
   const { content } = site;
@@ -1073,8 +1179,8 @@ function PrintResume({ site }: { site: SiteData }) {
   const experience = site.experience.filter(isVisibleItem).slice(0, 5);
   return (
     <section className="print-resume" aria-hidden>
-      <h1>{content.hero.headline}</h1>
-      <p className="print-sub">{content.hero.subheadline}</p>
+      <h1>Aranyan T.</h1>
+      <p className="print-sub">{heroHeadline(site)} {heroSubheadline(site)}</p>
       <p className="print-meta">
         {content.hero.email} · {content.hero.location} · {content.hero.github} · {content.hero.linkedin}
       </p>
@@ -1105,6 +1211,15 @@ export default function Home({ site, onSelectElement, onSelectSection }: {
   site: SiteData; onSelectElement?: SelectHandler; onSelectSection?: SelectHandler;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [soundOn, setSoundOn] = useState(false);
+  const [soundVol, setSoundVol] = useState(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem('portfolio-sound') || '{}') as AnyRecord;
+      if (typeof saved.volume === 'number') return Math.min(1, Math.max(0, saved.volume));
+    } catch { /* storage unavailable */ }
+    const dv = asRecord(themeAny(site.theme).sound).defaultVolume;
+    return typeof dv === 'number' ? Math.min(1, Math.max(0, dv)) : 0.5;
+  });
   const [active, setActive] = useState('');
   const motionOn = useMotionEnabled(site.theme);
   useButtonRipple(site.theme);
@@ -1117,7 +1232,7 @@ export default function Home({ site, onSelectElement, onSelectSection }: {
   // SEO / document settings from theme.seo + theme.settings (no photo OG).
   useEffect(() => {
     applySeo(site.theme, {
-      title: `${site.content.hero.headline} — Building Intelligent Systems`,
+      title: `Aranyan T. — ${heroHeadline(site)}`,
       description: site.content.hero.intro,
     });
   }, [site.theme, site.content.hero.headline, site.content.hero.intro]);
@@ -1135,6 +1250,34 @@ export default function Home({ site, onSelectElement, onSelectSection }: {
     sections.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, [site.content.sectionsOrder, site.content.hiddenSections]);
+
+  // Delegated UI sounds (only audible after the visitor enables sound).
+  useEffect(() => {
+    let lastHover = 0;
+    const interactive = 'a, button, [role="button"], summary';
+    const onOver = (e: globalThis.PointerEvent) => {
+      const now = performance.now();
+      if (now - lastHover < 110) return;
+      const el = (e.target as HTMLElement).closest?.(interactive);
+      if (!el || el.closest('.sound-toggle')) return;
+      lastHover = now; playHover();
+    };
+    const onClick = (e: globalThis.MouseEvent) => {
+      const el = (e.target as HTMLElement).closest?.(interactive) as HTMLElement | null;
+      if (!el || el.closest('.sound-toggle')) return;
+      const href = el.getAttribute('href') || '';
+      if (href.startsWith('#')) playTransition(); else playClick();
+    };
+    const onSuccess = () => playSuccess();
+    document.addEventListener('pointerover', onOver, { passive: true });
+    document.addEventListener('click', onClick, { passive: true });
+    window.addEventListener('portfolio:success', onSuccess);
+    return () => {
+      document.removeEventListener('pointerover', onOver);
+      document.removeEventListener('click', onClick);
+      window.removeEventListener('portfolio:success', onSuccess);
+    };
+  }, []);
 
   const navigate = (hash: string) => {
     document.querySelector(hash)?.scrollIntoView({ behavior: motionOn ? 'smooth' : 'auto' });
@@ -1171,13 +1314,17 @@ export default function Home({ site, onSelectElement, onSelectSection }: {
                     )}
                   </a>
                 ))}
+                <SoundToggle site={site} on={soundOn} setOn={setSoundOn} volume={soundVol} setVolume={setSoundVol} />
                 <Magnetic theme={site.theme}>
                   <a href="#contact" className="btn-primary px-4 py-2 text-[14px]">Contact Me</a>
                 </Magnetic>
               </div>
-              <button className="btn-ghost px-3 py-2 text-sm md:hidden" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>
-                Menu <ChevronDown size={15} className="inline" />
-              </button>
+              <div className="flex items-center gap-2 md:hidden">
+                <SoundToggle site={site} on={soundOn} setOn={setSoundOn} volume={soundVol} setVolume={setSoundVol} />
+                <button className="btn-ghost px-3 py-2 text-sm" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>
+                  Menu <ChevronDown size={15} className="inline" />
+                </button>
+              </div>
             </nav>
             {menuOpen && (
               <div className="flex flex-col gap-1 border-t py-3 md:hidden" style={{ borderColor: 'var(--border)' }}>

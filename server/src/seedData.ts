@@ -1,14 +1,14 @@
-import { PAPER_INK_THEME } from './design.js';
+import { GRAPHITE_THEME } from './design.js';
 
-/** Paper & Ink (designVersion 7) is the default theme for fresh databases;
+/** Deep Graphite (designVersion 8) is the default theme for fresh databases;
  *  existing databases migrate on read via normalizeTheme (see design.ts). */
-export const defaultTheme = structuredClone(PAPER_INK_THEME);
+export const defaultTheme = structuredClone(GRAPHITE_THEME);
 
 export const defaultContent = {
   hero: {
     eyebrow: 'B.Tech CSE · Big Data Analytics · SRM Tiruchirappalli',
-    headline: 'Aranyan T.',
-    subheadline: 'Building Intelligent Systems. Creating Meaningful Digital Experiences.',
+    headline: 'Curious by Nature. Built to Create.',
+    subheadline: 'I explore ideas, engineer intelligent systems and create meaningful digital experiences.',
     intro:
       'I am a B.Tech Computer Science and Engineering student specialising in Big Data Analytics at SRM Institute of Science and Technology, Tiruchirappalli (expected 2027). I work across artificial intelligence, machine learning, big data and software development — building practical systems from data to product.',
     location: 'Thanjavur, Tamil Nadu, India',

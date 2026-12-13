@@ -81,12 +81,13 @@ export function fileUrl(file: AdminFile): string {
   const id = fileId(file);
   return id ? `/api/uploads/${id}` : '';
 }
-export function fileKind(file: AdminFile): 'image' | 'pdf' | 'video' | 'svg' | 'other' {
+export function fileKind(file: AdminFile): 'image' | 'pdf' | 'video' | 'svg' | 'audio' | 'other' {
   const mime = String(file.contentType || file.mimeType || file.type || '').toLowerCase();
   const name = fileName(file).toLowerCase();
   if (mime.includes('svg') || name.endsWith('.svg')) return 'svg';
   if (mime.startsWith('image/') || /\.(png|jpe?g|webp|gif|avif)$/.test(name)) return 'image';
   if (mime.includes('pdf') || name.endsWith('.pdf')) return 'pdf';
+  if (mime.startsWith('audio/') || /\.(mp3|wav|ogg|m4a|aac|flac)$/.test(name)) return 'audio';
   if (mime.startsWith('video/') || /\.(mp4|webm|mov)$/.test(name)) return 'video';
   return 'other';
 }

@@ -139,11 +139,85 @@ describe('HTTP surface (no Mongo required)', () => {
   });
 });
 
-describe('paper & ink design config (designVersion 7)', () => {
-  it('accepts a valid Admin Studio theme', () => {
+describe('deep graphite design config (designVersion 8)', () => {
+  it('accepts a valid Admin Studio theme with graphite defaults', () => {
     expect(themeSchema.safeParse({ ...V3_THEME }).success).toBe(true);
-    expect(V3_THEME.designVersion).toBe(7);
-    expect(V3_THEME.bg).toBe('#F4EFE6');
+    expect(V3_THEME.designVersion).toBe(8);
+    expect(V3_THEME.colorPreset).toBe('deep-graphite');
+    expect(V3_THEME.bg).toBe('#0B0E12');
+    expect(V3_THEME.bgSecondary).toBe('#131820');
+    expect(V3_THEME.sectionBg).toBe('#131820');
+    expect(V3_THEME.card).toBe('#1B222C');
+    expect(V3_THEME.elevated).toBe('#232C38');
+    expect(V3_THEME.text).toBe('#F3F4F2');
+    expect(V3_THEME.muted).toBe('#A8B0B9');
+    expect(V3_THEME.accent).toBe('#B6C2CE');
+    expect(V3_THEME.accent2).toBe('#728CA5');
+    expect(V3_THEME.accent3).toBe('#B18C68');
+    expect(V3_THEME.border).toBe('#2A333F');
+    expect(V3_THEME.buttonBg).toBe('#B6C2CE');
+    expect(V3_THEME.buttonText).toBe('#0B0E12');
+    expect(V3_THEME.hoverColor).toBe('#D3DCE5');
+    expect(V3_THEME.gradientFrom).toBe('#242D38');
+    expect(V3_THEME.gradientTo).toBe('#131820');
+    expect(V3_THEME.glassOpacity).toBe(0.72);
+    expect(V3_THEME.blurIntensity).toBe(14);
+    expect(V3_THEME.glowIntensity).toBe(0.08);
+    expect(V3_THEME.particleDensity).toBe(0.5);
+    expect(V3_THEME.shadowIntensity).toBe(0.45);
+    expect(V3_THEME.particlesEnabled).toBe(true);
+    expect(V3_THEME.tiltEnabled).toBe(true);
+    expect(V3_THEME.shapesEnabled).toBe(true);
+    expect(V3_THEME.glowEnabled).toBe(false);
+    expect(V3_THEME.idCardEnabled).toBe(false);
+    expect(V3_THEME.imageBlendEnabled).toBe(false);
+    expect(V3_THEME.cursor.color).toBe('#B6C2CE');
+    expect(V3_THEME.cursor.outline).toBe('#B6C2CE');
+    expect(V3_THEME.threeD.enabled).toBe(true);
+    expect(V3_THEME.threeD.graphStyle).toBe('flat');
+  });
+  it('ships scene3d + sound defaults', () => {
+    const scene = V3_THEME.scene3d;
+    expect(scene.enabled).toBe(true);
+    expect(scene.background).toBe('#0B0E12');
+    expect(scene.lighting).toBe('studio');
+    expect([scene.cameraX, scene.cameraY, scene.cameraZ]).toEqual([0, 0, 9]);
+    expect(scene.cameraMovement).toBe(1);
+    expect(scene.depth).toBe(1);
+    expect(scene.objects).toHaveLength(6);
+    expect(scene.objects.map((o) => o.type)).toEqual(['sphere', 'torus', 'icosahedron', 'box', 'ring', 'panel']);
+    for (const o of scene.objects) {
+      expect(o.id).toBeTruthy();
+      expect(['metal', 'glass', 'matte', 'wireframe']).toContain(o.material);
+      expect(o.color).toMatch(/^#[0-9A-F]{6}$/);
+      expect(o.scale).toBeGreaterThan(0);
+      expect(typeof o.rotation).toBe('number');
+      expect(typeof o.speed).toBe('number');
+      expect(typeof o.positionX).toBe('number');
+      expect(typeof o.positionY).toBe('number');
+      expect(typeof o.positionZ).toBe('number');
+      expect(o.hover).toBe(true);
+    }
+    expect(scene.ambientLight).toBe(0.55);
+    expect(scene.directionalLight).toBe(1.4);
+    expect(scene.pointLight).toBe(1);
+    expect(scene.lightIntensity).toBe(1);
+    expect(scene.shadowIntensity).toBe(0.4);
+    expect(scene.reflection).toBe(0.6);
+    expect(scene.mouseSensitivity).toBe(1);
+    expect(scene.scrollSensitivity).toBe(1);
+    expect(scene.hoverEffects).toBe(true);
+    expect(scene.clickInteractions).toBe(true);
+    expect(scene.rotationIntensity).toBe(1);
+    expect(scene.parallaxIntensity).toBe(1);
+    expect(scene.duration).toBe(1);
+    expect(scene.speed).toBe(1);
+    expect(scene.easing).toBe('ease-out');
+    expect(scene.scrollTriggers).toBe(true);
+    expect(scene.objectMovement).toBe(true);
+    expect(scene.cameraAnimation).toBe(true);
+    expect(scene.quality).toBe('auto');
+    expect(V3_THEME.sound).toEqual({ enabled: false, theme: 'minecraft', defaultVolume: 0.4, ambient: false, uiSounds: true, customUrls: { click: '', hover: '', transition: '', success: '', ambient: '' }, volumes: { click: 1, hover: 1, transition: 1, success: 1, ambient: 1 } });
   });
   it('rejects out-of-range / invalid design values', () => {
     expect(themeSchema.safeParse({ cardRadius: 999 }).success).toBe(false);
@@ -159,71 +233,187 @@ describe('paper & ink design config (designVersion 7)', () => {
     expect(themeSchema.safeParse({ photoZoom: 9 }).success).toBe(false);
     expect(themeSchema.safeParse({ photoRotate: 45, photoBrightness: 1.2, photoContrast: 0.9, photoSaturation: 1.4 }).success).toBe(true);
     expect(themeSchema.safeParse({ photoRotate: 999 }).success).toBe(false);
-    expect(normalizeTheme({ designVersion: 7, photoUrl: '/api/files/abc', photoZoom: 2 }).photoUrl).toBe('/api/files/abc');
+    expect(normalizeTheme({ designVersion: 8, photoUrl: '/api/files/abc', photoZoom: 2 }).photoUrl).toBe('/api/files/abc');
   });
-  it('migrates a deployed DB theme still holding the old purple preset to Paper & Ink', () => {
-    // Simulates the live bug: published theme in Mongo is the old
-    // violet/purple preset (designVersion 6), overriding code defaults.
+  it('validates scene3d and sound ranges/enums', () => {
+    expect(themeSchema.safeParse({ scene3d: V3_THEME.scene3d, sound: V3_THEME.sound }).success).toBe(true);
+    expect(themeSchema.safeParse({ scene3d: { enabled: false, quality: 'high', lighting: 'soft', easing: 'spring' } }).success).toBe(true);
+    expect(themeSchema.safeParse({ scene3d: { objects: [{ id: 'a', type: 'sphere', material: 'metal', color: '#B6C2CE', scale: 1, rotation: 0, speed: 1, positionX: 0, positionY: 0, positionZ: 0, hover: true }] } }).success).toBe(true);
+    expect(themeSchema.safeParse({ scene3d: { objects: Array.from({ length: 25 }, (_, i) => ({ id: `o-${i}`, type: 'box' })) } }).success).toBe(false);
+    expect(themeSchema.safeParse({ scene3d: { objects: [{ type: 'pyramid' }] } }).success).toBe(false);
+    expect(themeSchema.safeParse({ scene3d: { objects: [{ material: 'chrome' }] } }).success).toBe(false);
+    expect(themeSchema.safeParse({ scene3d: { objects: [{ color: 'url(x)' }] } }).success).toBe(false);
+    expect(themeSchema.safeParse({ scene3d: { objects: [{ scale: 99 }] } }).success).toBe(false);
+    expect(themeSchema.safeParse({ scene3d: { objects: [{ positionX: 999 }] } }).success).toBe(false);
+    expect(themeSchema.safeParse({ scene3d: { background: 'not-a-colour' } }).success).toBe(false);
+    expect(themeSchema.safeParse({ scene3d: { lighting: 'disco' } }).success).toBe(false);
+    expect(themeSchema.safeParse({ scene3d: { cameraZ: 0 } }).success).toBe(false);
+    expect(themeSchema.safeParse({ scene3d: { cameraX: 999 } }).success).toBe(false);
+    expect(themeSchema.safeParse({ scene3d: { ambientLight: 99 } }).success).toBe(false);
+    expect(themeSchema.safeParse({ scene3d: { reflection: 2 } }).success).toBe(false);
+    expect(themeSchema.safeParse({ scene3d: { mouseSensitivity: -1 } }).success).toBe(false);
+    expect(themeSchema.safeParse({ scene3d: { easing: 'bounce' } }).success).toBe(false);
+    expect(themeSchema.safeParse({ scene3d: { quality: 'cinematic' } }).success).toBe(false);
+    expect(themeSchema.safeParse({ scene3d: { hoverEffects: 'yes' } }).success).toBe(false);
+    expect(themeSchema.safeParse({ sound: { enabled: true, defaultVolume: 0.8, ambient: true, uiSounds: false } }).success).toBe(true);
+    expect(themeSchema.safeParse({ sound: { defaultVolume: 1.5 } }).success).toBe(false);
+    expect(themeSchema.safeParse({ sound: { defaultVolume: -0.1 } }).success).toBe(false);
+    expect(themeSchema.safeParse({ sound: { ambient: 'on' } }).success).toBe(false);
+  });
+  it('migrates the live V7 Paper & Ink theme to Deep Graphite', () => {
+    // Simulates the live DB: published theme is V7 Paper & Ink with the
+    // ID card + hero blend on, overriding code defaults.
     const dbTheme = {
-      designVersion: 6, bg: '#0B0714', bgSecondary: '#140D24', accent: '#A78BFA', accent2: '#7C3AED',
-      accent3: '#EFC27F', text: '#F3EFFF', muted: '#A79BC4', card: '#1B1230',
-      border: 'rgba(167,139,250,0.25)', gradientFrom: '#7C3AED', gradientTo: '#C4B5FD',
-      particlesEnabled: false, glowEnabled: false, sectionSpacing: 96, containerWidth: 1100,
+      designVersion: 7, colorPreset: 'paper-ink',
+      bg: '#F4EFE6', bgSecondary: '#EDE4D3', sectionBg: '#EDE4D3',
+      accent: '#B63A1F', accent2: '#14665A', accent3: '#8A5F0E',
+      text: '#1A1D21', muted: '#5C5548', card: '#FFFDF8', border: '#D8CDB8',
+      buttonBg: '#B63A1F', buttonText: '#FFFDF8', hoverColor: '#93300F',
+      gradientFrom: '#B63A1F', gradientTo: '#8A5F0E',
+      glassOpacity: 0.92, blurIntensity: 6, glowIntensity: 0.03, particleDensity: 0.25, shadowIntensity: 0.22,
+      particlesEnabled: false, tiltEnabled: false, glowEnabled: false, shapesEnabled: false,
+      idCardEnabled: true, imageBlendEnabled: true, photoUrl: '/api/files/abc', photoZoom: 2,
+      cursor: { color: '#B63A1F', outline: '#B63A1F', size: 40 },
+      threeD: { enabled: false, graphStyle: 'paper', perspective: 1200 },
+      sectionSpacing: 96, containerWidth: 1100,
     };
     const t = normalizeTheme(dbTheme);
-    expect(t.designVersion).toBe(7);
-    expect(t.bg).toBe('#F4EFE6');
-    expect(t.bgSecondary).toBe('#EDE4D3');
-    expect(t.accent).toBe('#B63A1F');
-    expect(t.accent2).toBe('#14665A');
-    expect(t.accent3).toBe('#8A5F0E');
-    expect(t.text).toBe('#1A1D21');
-    expect(t.muted).toBe('#5C5548');
-    expect(t.card).toBe('#FFFDF8');
-    expect(t.border).toBe('#D8CDB8');
-    expect(t.buttonBg).toBe('#B63A1F');
+    expect(t.designVersion).toBe(8);
+    expect(t.colorPreset).toBe('deep-graphite');
+    expect(t.bg).toBe('#0B0E12');
+    expect(t.bgSecondary).toBe('#131820');
+    expect(t.sectionBg).toBe('#131820');
+    expect(t.accent).toBe('#B6C2CE');
+    expect(t.accent2).toBe('#728CA5');
+    expect(t.accent3).toBe('#B18C68');
+    expect(t.text).toBe('#F3F4F2');
+    expect(t.muted).toBe('#A8B0B9');
+    expect(t.card).toBe('#1B222C');
+    expect(t.elevated).toBe('#232C38');
+    expect(t.border).toBe('#2A333F');
+    expect(t.buttonBg).toBe('#B6C2CE');
+    expect(t.buttonText).toBe('#0B0E12');
+    expect(t.hoverColor).toBe('#D3DCE5');
+    expect(t.gradientFrom).toBe('#242D38');
+    expect(t.gradientTo).toBe('#131820');
+    expect(t.glassOpacity).toBe(0.72);
+    expect(t.blurIntensity).toBe(14);
+    expect(t.glowIntensity).toBe(0.08);
+    expect(t.particleDensity).toBe(0.5);
+    expect(t.shadowIntensity).toBe(0.45);
+    expect(t.particlesEnabled).toBe(true);
+    expect(t.tiltEnabled).toBe(true);
+    expect(t.shapesEnabled).toBe(true);
+    expect(t.glowEnabled).toBe(false);
+    expect(t.idCardEnabled).toBe(false);
+    expect(t.imageBlendEnabled).toBe(false);
+    expect(t.photoUrl).toBe('/api/files/abc'); // photo editor choices kept
+    expect(t.photoZoom).toBe(2);
     expect(t.sectionSpacing).toBe(96); // layout choices kept
     expect(t.containerWidth).toBe(1100);
-    // Nested studio defaults are filled in.
-    expect((t.threeD as any).perspective).toBe(1000);
-    expect((t.cursor as any).color).toBe('#B63A1F');
+    expect((t.threeD as any).enabled).toBe(true);
+    expect((t.threeD as any).graphStyle).toBe('flat');
+    expect((t.threeD as any).perspective).toBe(1200); // other 3D choices kept
+    expect((t.cursor as any).color).toBe('#B6C2CE');
+    expect((t.cursor as any).size).toBe(40);
+    expect((t.scene3d as any).enabled).toBe(true);
+    expect((t.scene3d as any).background).toBe('#0B0E12');
+    expect((t.scene3d as any).objects).toHaveLength(6);
+    expect(t.sound).toEqual({ enabled: false, theme: 'minecraft', defaultVolume: 0.4, ambient: false, uiSounds: true, customUrls: { click: '', hover: '', transition: '', success: '', ambient: '' }, volumes: { click: 1, hover: 1, transition: 1, success: 1, ambient: 1 } });
     expect((t.seo as any).ogImageUrl).toBe('');
   });
-  it('migrates untouched clay & sage / charcoal / coastal preset themes to Paper & Ink', () => {
+  it('migrates a mixed dark-navy/paper theme to Deep Graphite consistently', () => {
+    // Stored pre-V8 theme mixing ink-navy surfaces with Paper & Ink cream
+    // cards and near-white text — preset-derived, not a custom design.
+    const t = normalizeTheme({
+      designVersion: 7, colorPreset: 'paper-ink',
+      bg: '#0E1626', bgSecondary: '#16233A', sectionBg: '#0E1626',
+      accent: '#B63A1F', accent2: '#14665A', accent3: '#8A5F0E',
+      text: '#F5F1E8', muted: '#C9C0AC', card: '#FFFDF8', border: '#D8CDB8',
+      buttonBg: '#B63A1F', buttonText: '#FFFDF8', hoverColor: '#93300F',
+      gradientFrom: '#B63A1F', gradientTo: '#8A5F0E',
+      particlesEnabled: false, tiltEnabled: false, shapesEnabled: false,
+      idCardEnabled: true, imageBlendEnabled: true,
+      cursor: { color: '#B63A1F', outline: '#B63A1F' },
+      sectionSpacing: 96,
+    });
+    expect(t.designVersion).toBe(8);
+    expect(t.colorPreset).toBe('deep-graphite');
+    expect(t.bg).toBe('#0B0E12');
+    expect(t.bgSecondary).toBe('#131820');
+    expect(t.sectionBg).toBe('#131820');
+    expect(t.card).toBe('#1B222C'); // no leftover cream card
+    expect(t.elevated).toBe('#232C38');
+    expect(t.text).toBe('#F3F4F2');
+    expect(t.muted).toBe('#A8B0B9');
+    expect(t.accent).toBe('#B6C2CE');
+    expect(t.buttonBg).toBe('#B6C2CE');
+    expect(t.buttonText).toBe('#0B0E12');
+    expect(t.border).toBe('#2A333F');
+    expect(t.idCardEnabled).toBe(false);
+    expect(t.imageBlendEnabled).toBe(false);
+    expect(t.particlesEnabled).toBe(true);
+    expect(t.tiltEnabled).toBe(true);
+    expect(t.shapesEnabled).toBe(true);
+    expect((t.cursor as any).color).toBe('#B6C2CE');
+    expect((t.scene3d as any).background).toBe('#0B0E12');
+    expect(t.sectionSpacing).toBe(96);
+  });
+  it('migrates untouched clay / charcoal / coastal / violet preset themes to Deep Graphite', () => {
     for (const old of [
+      { designVersion: 6, bg: '#0B0714', bgSecondary: '#140D24', accent: '#A78BFA', text: '#F3EFFF', card: '#1B1230' },
       { designVersion: 6, bg: '#101613', accent: '#E08A63', text: '#F2EDE4' },
       { designVersion: 5, bg: '#0B0D10', accent: '#C7CBD1', text: '#F4F4F5' },
       { designVersion: 4, bg: '#081114', accent: '#2DD4BF', text: '#F2F0E9' },
       { designVersion: 3, bg: '#090B10', accent: '#8B5CF6', text: '#F1F5F9' },
     ]) {
       const t = normalizeTheme(old);
-      expect(t.designVersion).toBe(7);
-      expect(t.bg).toBe('#F4EFE6');
-      expect(t.accent).toBe('#B63A1F');
-      expect(t.text).toBe('#1A1D21');
+      expect(t.designVersion).toBe(8);
+      expect(t.bg).toBe('#0B0E12');
+      expect(t.accent).toBe('#B6C2CE');
+      expect(t.text).toBe('#F3F4F2');
+      expect(t.idCardEnabled).toBe(false);
+      expect(t.imageBlendEnabled).toBe(false);
+      expect((t.scene3d as any).objects).toHaveLength(6);
     }
   });
-  it('preserves truly custom colours that match no known palette family', () => {
+  it('preserves truly custom colours and choices, gaining scene3d/sound defaults', () => {
     const t = normalizeTheme({
-      designVersion: 6, bg: '#123123', accent: '#FF0000', text: '#FEFEFE', card: '#0A0A0A',
+      designVersion: 7, bg: '#123123', accent: '#FF0000', text: '#FEFEFE', card: '#0A0A0A',
+      idCardEnabled: true, imageBlendEnabled: true, particlesEnabled: false,
     });
-    expect(t.designVersion).toBe(7);
+    expect(t.designVersion).toBe(8);
     expect(t.bg).toBe('#123123');
     expect(t.accent).toBe('#FF0000');
     expect(t.text).toBe('#FEFEFE');
+    expect(t.card).toBe('#0A0A0A');
     expect(t.buttonBg).toBe('#FF0000'); // derived from the custom accent
+    expect(t.idCardEnabled).toBe(true); // custom choices are not forced off
+    expect(t.imageBlendEnabled).toBe(true);
+    expect(t.particlesEnabled).toBe(false);
+    expect((t.scene3d as any).enabled).toBe(true);
+    expect((t.scene3d as any).objects).toHaveLength(6);
+    expect(t.sound).toEqual({ enabled: false, theme: 'minecraft', defaultVolume: 0.4, ambient: false, uiSounds: true, customUrls: { click: '', hover: '', transition: '', success: '', ambient: '' }, volumes: { click: 1, hover: 1, transition: 1, success: 1, ambient: 1 } });
   });
-  it('preserves a deliberate V7 preset choice (e.g. Clay & Sage re-applied)', () => {
-    const t = normalizeTheme({ designVersion: 7, bg: '#101613', accent: '#E08A63', text: '#F2EDE4' });
-    expect(t.bg).toBe('#101613');
-    expect(t.accent).toBe('#E08A63');
-    expect((t.threeD as any).enabled).toBe(false); // nested defaults still filled
+  it('preserves a deliberate V8 Paper & Ink preset choice', () => {
+    const t = normalizeTheme({
+      designVersion: 8, colorPreset: 'paper-ink',
+      bg: '#F4EFE6', accent: '#B63A1F', text: '#1A1D21', card: '#FFFDF8',
+      idCardEnabled: true, imageBlendEnabled: true,
+    });
+    expect(t.designVersion).toBe(8);
+    expect(t.bg).toBe('#F4EFE6');
+    expect(t.accent).toBe('#B63A1F');
+    expect(t.idCardEnabled).toBe(true);
+    expect(t.imageBlendEnabled).toBe(true);
+    expect((t.scene3d as any).enabled).toBe(true); // nested defaults still filled
+    expect((t.threeD as any).enabled).toBe(true);
   });
-  it('upgrades a pre-V3 theme to Paper & Ink, keeping layout choices', () => {
+  it('upgrades a pre-V3 preset-derived theme to Deep Graphite, keeping layout choices', () => {
     const upgraded = normalizeTheme({ bg: '#0F1416', accent: '#6FA8A0', cardRadius: 4, sectionSpacing: 96, animationsEnabled: false });
-    expect(upgraded.designVersion).toBe(7);
-    expect(upgraded.bg).toBe('#F4EFE6');
-    expect(upgraded.accent).toBe('#B63A1F');
+    expect(upgraded.designVersion).toBe(8);
+    expect(upgraded.bg).toBe('#0B0E12');
+    expect(upgraded.accent).toBe('#B6C2CE');
     expect(upgraded.cardRadius).toBe(16);
     expect(upgraded.sectionSpacing).toBe(96);
     expect(upgraded.animationsEnabled).toBe(false);

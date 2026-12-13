@@ -210,6 +210,77 @@ const cursorSchema = z.object({
   clickFeedback: z.boolean().optional(),
 }).passthrough();
 
+const scene3dObjectSchema = z.object({
+  id: shortText(80).optional(),
+  type: z.enum(['sphere', 'torus', 'icosahedron', 'box', 'ring', 'panel']).optional(),
+  material: z.enum(['metal', 'glass', 'matte', 'wireframe']).optional(),
+  color: color.optional(),
+  scale: z.number().min(0.1).max(5).optional(),
+  rotation: z.number().min(-360).max(360).optional(),
+  speed: z.number().min(0).max(4).optional(),
+  positionX: z.number().min(-20).max(20).optional(),
+  positionY: z.number().min(-20).max(20).optional(),
+  positionZ: z.number().min(-20).max(20).optional(),
+  hover: z.boolean().optional(),
+}).passthrough();
+
+/** Admin-editable 3D hero scene (theme.scene3d, designVersion 8). */
+export const scene3dSchema = z.object({
+  enabled: z.boolean().optional(),
+  background: color.optional(),
+  lighting: z.enum(['studio', 'soft', 'dramatic', 'natural', 'warm', 'cool', 'ambient', 'directional', 'none']).optional(),
+  cameraX: z.number().min(-20).max(20).optional(),
+  cameraY: z.number().min(-20).max(20).optional(),
+  cameraZ: z.number().min(0.1).max(50).optional(),
+  cameraMovement: z.number().min(0).max(3).optional(),
+  depth: z.number().min(0).max(3).optional(),
+  objects: z.array(scene3dObjectSchema).max(24).optional(),
+  ambientLight: z.number().min(0).max(4).optional(),
+  directionalLight: z.number().min(0).max(4).optional(),
+  pointLight: z.number().min(0).max(4).optional(),
+  lightIntensity: z.number().min(0).max(3).optional(),
+  shadowIntensity: z.number().min(0).max(1).optional(),
+  reflection: z.number().min(0).max(1).optional(),
+  mouseSensitivity: z.number().min(0).max(3).optional(),
+  scrollSensitivity: z.number().min(0).max(3).optional(),
+  hoverEffects: z.boolean().optional(),
+  clickInteractions: z.boolean().optional(),
+  rotationIntensity: z.number().min(0).max(3).optional(),
+  parallaxIntensity: z.number().min(0).max(3).optional(),
+  duration: z.number().min(0).max(10).optional(),
+  speed: z.number().min(0).max(4).optional(),
+  easing: z.enum(['ease', 'ease-out', 'ease-in', 'ease-in-out', 'linear', 'spring']).optional(),
+  scrollTriggers: z.boolean().optional(),
+  objectMovement: z.boolean().optional(),
+  cameraAnimation: z.boolean().optional(),
+  quality: z.enum(['auto', 'low', 'medium', 'balanced', 'high', 'ultra']).optional(),
+}).passthrough();
+
+/** Custom sound URL: empty, an uploaded file path, or an https audio URL. */
+const soundUrl = z.string().trim().max(1000).refine(
+  (v) => v === '' || v.startsWith('/api/uploads/')
+    || (/^https:\/\/[^\s]+\.(mp3|wav|ogg|m4a|aac|flac|webm)(\?[^\s]*)?$/i.test(v)),
+  'Sound must be an uploaded audio file or an https URL ending .mp3/.wav/.ogg/.m4a/.aac/.flac/.webm',
+);
+
+/** Sound config (theme.sound, designVersion 8). Off by default. */
+export const soundSchema = z.object({
+  enabled: z.boolean().optional(),
+  theme: z.enum(['minecraft', 'minimal', 'ambient', 'custom', 'off']).optional(),
+  defaultVolume: z.number().min(0).max(1).optional(),
+  ambient: z.boolean().optional(),
+  uiSounds: z.boolean().optional(),
+  customUrls: z.object({
+    click: soundUrl.optional(), hover: soundUrl.optional(), transition: soundUrl.optional(),
+    success: soundUrl.optional(), ambient: soundUrl.optional(),
+  }).passthrough().optional(),
+  volumes: z.object({
+    click: z.number().min(0).max(1).optional(), hover: z.number().min(0).max(1).optional(),
+    transition: z.number().min(0).max(1).optional(), success: z.number().min(0).max(1).optional(),
+    ambient: z.number().min(0).max(1).optional(),
+  }).passthrough().optional(),
+}).passthrough();
+
 const layoutSchema = z.object({
   sectionPadding: z.number().min(0).max(320).optional(),
   sectionMargin: z.number().min(0).max(320).optional(),
@@ -241,7 +312,7 @@ export const themeSchema = z.object({
   textOpacity: z.number().min(0).max(1).optional(),
   bg: color.optional(), bgSecondary: color.optional(), sectionBg: color.optional(),
   accent: color.optional(), accent2: color.optional(), accent3: color.optional(),
-  text: color.optional(), muted: color.optional(), card: color.optional(), border: color.optional(),
+  text: color.optional(), muted: color.optional(), card: color.optional(), elevated: color.optional(), border: color.optional(),
   buttonBg: color.optional(), buttonText: color.optional(), hoverColor: color.optional(),
   shadowColor: color.optional(),
   gradientFrom: color.optional(), gradientTo: color.optional(),
@@ -279,6 +350,8 @@ export const themeSchema = z.object({
   typographyPresets: z.array(savedPresetSchema).max(50).optional(),
   savedTypographyPresets: z.array(savedPresetSchema).max(50).optional(),
   threeD: threeDSchema.optional(),
+  scene3d: scene3dSchema.optional(),
+  sound: soundSchema.optional(),
   cursor: cursorSchema.optional(),
   layout: layoutSchema.optional(),
   seo: seoSchema.optional(),

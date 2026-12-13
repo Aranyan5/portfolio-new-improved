@@ -49,7 +49,7 @@ const MODULE_GROUPS: { group: string; items: { id: ModuleId; label: string }[] }
   { group: 'Design', items: [
     { id: 'appearance', label: 'Appearance' }, { id: 'photo', label: 'Photo' }, { id: 'colours', label: 'Colour Palette' },
     { id: 'typography', label: 'Typography' }, { id: 'animation', label: 'Animation Studio' },
-    { id: 'threed', label: '3D Effects' }, { id: 'cursor', label: 'Cursor' },
+    { id: 'threed', label: '3D Studio' }, { id: 'cursor', label: 'Cursor' },
   ] },
   { group: 'Manage', items: [
     { id: 'files', label: 'File Manager' }, { id: 'seo', label: 'SEO' },
@@ -85,6 +85,37 @@ const ANIMATION_TYPES: [string, string][] = [
   ['slide-left', 'Slide from left'], ['slide-right', 'Slide from right'],
   ['zoom', 'Zoom'], ['scale', 'Scale'], ['blur', 'Blur in'], ['none', 'None'],
 ];
+
+/* ---------- 3D Studio scene + sound defaults (theme.scene3d / theme.sound) ----------
+ * Mirrors the server theme defaults; used whenever a stored draft theme has
+ * no scene3d/sound yet. Every studio edit writes the whole merged object
+ * back through setT, so the draft always carries the complete shape. */
+const DEFAULT_SCENE_OBJECT = {
+  id: 'object-1', type: 'sphere', material: 'metal', color: '#B6C2CE',
+  scale: 1, rotation: 0, speed: 0.6, positionX: 0, positionY: 0, positionZ: 0, hover: true,
+};
+const DEFAULT_SCENE = {
+  enabled: true, background: '#0B0E12', lighting: 'studio',
+  cameraX: 0, cameraY: 0, cameraZ: 9, cameraMovement: 1, depth: 1,
+  objects: [
+    { id: 'scene-sphere', type: 'sphere', material: 'metal', color: '#B6C2CE', scale: 1.2, rotation: 0, speed: 0.6, positionX: -3.2, positionY: 1.4, positionZ: -1, hover: true },
+    { id: 'scene-torus', type: 'torus', material: 'glass', color: '#728CA5', scale: 1, rotation: 45, speed: 0.4, positionX: 3.4, positionY: 1.8, positionZ: -2, hover: true },
+    { id: 'scene-icosahedron', type: 'icosahedron', material: 'wireframe', color: '#B6C2CE', scale: 0.9, rotation: 20, speed: 0.8, positionX: 2.6, positionY: -1.6, positionZ: -0.5, hover: true },
+    { id: 'scene-box', type: 'box', material: 'matte', color: '#3A4656', scale: 0.8, rotation: -25, speed: 0.5, positionX: -2.8, positionY: -1.8, positionZ: -1.5, hover: true },
+    { id: 'scene-ring', type: 'ring', material: 'metal', color: '#B18C68', scale: 1.1, rotation: 70, speed: 0.35, positionX: 0.4, positionY: 2.4, positionZ: -3, hover: true },
+    { id: 'scene-panel', type: 'panel', material: 'glass', color: '#728CA5', scale: 1.3, rotation: -15, speed: 0.3, positionX: -0.6, positionY: -2.2, positionZ: -2.5, hover: true },
+  ],
+  ambientLight: 0.55, directionalLight: 1.4, pointLight: 1,
+  lightIntensity: 1, shadowIntensity: 0.4, reflection: 0.6,
+  mouseSensitivity: 1, scrollSensitivity: 1, hoverEffects: true, clickInteractions: true,
+  rotationIntensity: 1, parallaxIntensity: 1,
+  duration: 1, speed: 1, easing: 'ease-out', scrollTriggers: true,
+  objectMovement: true, cameraAnimation: true, quality: 'auto',
+};
+const DEFAULT_SOUND = { enabled: false, theme: 'minecraft', defaultVolume: 0.4, ambient: false, uiSounds: true, customUrls: { click: '', hover: '', transition: '', success: '', ambient: '' }, volumes: { click: 1, hover: 1, transition: 1, success: 1, ambient: 1 } };
+
+const SCENE_OBJECT_TYPES: [string, string][] = [['sphere','Sphere'],['torus','Torus'],['icosahedron','Icosahedron'],['box','Box'],['ring','Ring'],['panel','Glass panel']];
+const SCENE_MATERIALS: [string, string][] = [['metal','Metal'],['glass','Glass'],['matte','Matte'],['wireframe','Wireframe']];
 
 /* ---------- path helpers over draft content/theme ---------- */
 function getPath(obj: unknown, path: string, fallback?: any): any {
@@ -589,6 +620,9 @@ function FileThumb({ file, height = 120 }: { file: AdminFile; height?: number })
     return <img src={url} alt={String(file.alt || file.altText || fileName(file))} loading="lazy"
       className="w-full rounded-lg object-cover" style={{ height, background: 'var(--bg-2)' }} />;
   }
+  if (kind === 'audio' && url) {
+    return <audio src={url} controls preload="metadata" className="w-full" aria-label={`Preview of ${fileName(file)}`} />;
+  }
   if (kind === 'video' && url) {
     return <video src={url} controls preload="metadata" className="w-full rounded-lg" style={{ height, background: '#000' }} />;
   }
@@ -629,7 +663,7 @@ function FilePickerModal({ title, files, loading, initialKind, onClose, onPick, 
             value={query} onChange={(e) => setQuery(e.target.value)} />
           <select className="input" style={{ width: 150 }} aria-label="File type" value={kind} onChange={(e) => setKind(e.target.value)}>
             <option value="all">All types</option><option value="image">Images</option>
-            <option value="svg">SVG</option><option value="pdf">PDF</option><option value="video">Video</option>
+            <option value="svg">SVG</option><option value="pdf">PDF</option><option value="video">Video</option><option value="audio">Audio</option>
           </select>
           <select className="input" style={{ width: 170 }} aria-label="Folder" value={folder} onChange={(e) => setFolder(e.target.value)}>
             <option value="all">All folders</option>
@@ -638,7 +672,7 @@ function FilePickerModal({ title, files, loading, initialKind, onClose, onPick, 
           <label className="btn-ghost inline-flex cursor-pointer items-center gap-2 px-3.5 py-2 text-[13px] font-medium" title="Upload a new file and use it">
             <Upload size={14} /> Upload new
             <input type="file" className="hidden" aria-label="Upload new file"
-              accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,application/pdf,video/mp4,video/webm"
+              accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,application/pdf,video/mp4,video/webm,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac,.mp3,.wav,.ogg,.m4a,.aac"
               onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) await onUpload(f); }} />
           </label>
         </div>
@@ -2419,11 +2453,35 @@ export default function Admin() {
       setTMany(flat ? [[`threeD.${key}`, value], flat] : [[`threeD.${key}`, value]]);
     const rotateX = Number(td.rotateX ?? 6); const rotateY = Number(td.rotateY ?? -8);
     const scale = Number(td.scale ?? 1); const perspective = Number(td.perspective ?? 1100);
+    /* 3D Studio scene + sound: merge stored values over the defaults, and
+     * always write the complete object back so autosave/draft/publish and
+     * the live preview all see the full theme.scene3d / theme.sound shape. */
+    const storedScene = (getT('scene3d', undefined) || {}) as AnyObj;
+    const scene: AnyObj = {
+      ...structuredClone(DEFAULT_SCENE), ...storedScene,
+      objects: Array.isArray(storedScene.objects)
+        ? storedScene.objects : structuredClone(DEFAULT_SCENE.objects),
+    };
+    const sceneObjects: AnyObj[] = scene.objects;
+    const setScene = (patch: AnyObj) => setT('scene3d', { ...scene, ...patch });
+    const setSceneObject = (i: number, patch: AnyObj) =>
+      setScene({ objects: sceneObjects.map((o, j) => (j === i ? { ...DEFAULT_SCENE_OBJECT, ...o, ...patch } : o)) });
+    const newSceneObject = (): AnyObj => ({
+      ...DEFAULT_SCENE_OBJECT,
+      id: `object-${Date.now().toString(36)}-${sceneObjects.length + 1}`,
+      color: colourValue('accent'),
+    });
+    const storedSound = (getT('sound', undefined) || {}) as AnyObj;
+    const sound: AnyObj = { ...DEFAULT_SOUND, ...storedSound };
+    const setSound = (patch: AnyObj) => setT('sound', { ...sound, ...patch });
     return (
       <section className="space-y-6">
         <div>
-          <h1 className="font-heading text-3xl font-bold">3D Effects</h1>
-          <p className="mt-2 text-sm" style={{ color: 'var(--muted)' }}>Tilt, depth, parallax and glare — with a live mini preview.</p>
+          <h1 className="font-heading text-3xl font-bold">3D Studio</h1>
+          <p className="mt-2 text-sm" style={{ color: 'var(--muted)' }}>
+            Tilt, depth, parallax and glare, plus the full 3D scene (camera, objects, lighting,
+            interaction, animation) and sound design — all saved to the draft theme.
+          </p>
         </div>
         <div className="grid gap-6 xl:grid-cols-2">
           <Card title="Controls">
@@ -2518,6 +2576,232 @@ export default function Admin() {
             </p>
           </Card>
         </div>
+
+        <div className="grid gap-6 xl:grid-cols-2">
+          <Card title="Scene" desc="The WebGL scene behind the hero (theme.scene3d). Changes preview live and publish with the draft.">
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Toggle label="Enable 3D scene" checked={Boolean(scene.enabled)}
+                onChange={(v) => setScene({ enabled: v })} />
+              <ColourField label="Scene background" value={String(scene.background || DEFAULT_SCENE.background)}
+                onChange={(v) => setScene({ background: v })} />
+              <SelectField label="Lighting preset" value={String(scene.lighting || DEFAULT_SCENE.lighting)}
+                options={[['studio', 'Studio'], ['soft', 'Soft'], ['dramatic', 'Dramatic'], ['natural', 'Natural'], ['warm', 'Warm'], ['cool', 'Cool'], ['none', 'None']]}
+                onChange={(v) => setScene({ lighting: v })} />
+              <Slider label="Camera movement" min={0} max={3} step={0.1} value={Number(scene.cameraMovement ?? DEFAULT_SCENE.cameraMovement)}
+                onChange={(v) => setScene({ cameraMovement: v })} />
+              <Slider label="Camera X" min={-10} max={10} step={0.1} value={Number(scene.cameraX ?? DEFAULT_SCENE.cameraX)}
+                onChange={(v) => setScene({ cameraX: v })} />
+              <Slider label="Camera Y" min={-10} max={10} step={0.1} value={Number(scene.cameraY ?? DEFAULT_SCENE.cameraY)}
+                onChange={(v) => setScene({ cameraY: v })} />
+              <Slider label="Camera Z (distance)" min={2} max={20} step={0.1} value={Number(scene.cameraZ ?? DEFAULT_SCENE.cameraZ)}
+                onChange={(v) => setScene({ cameraZ: v })} />
+              <Slider label="Scene depth" min={0} max={3} step={0.1} value={Number(scene.depth ?? DEFAULT_SCENE.depth)}
+                onChange={(v) => setScene({ depth: v })} />
+              <SelectField label="Render quality" value={String(scene.quality || DEFAULT_SCENE.quality)}
+                options={[['auto', 'Auto'], ['low', 'Low'], ['balanced', 'Balanced'], ['high', 'High']]}
+                onChange={(v) => setScene({ quality: v })} />
+              <div className="flex items-end">
+                <button type="button" className="btn-ghost inline-flex items-center gap-2 px-4 py-2 text-sm font-medium"
+                  onClick={() => setConfirm({
+                    title: 'Reset 3D scene to defaults?',
+                    body: 'Camera, objects, lighting, interaction and animation return to the default scene in the draft. Sound settings are kept. Publish to make it live.',
+                    label: 'Reset scene',
+                    action: () => { setT('scene3d', structuredClone(DEFAULT_SCENE)); notify('3D scene reset to defaults in the draft.'); },
+                  })}>
+                  <RotateCcw size={15} /> Reset scene defaults
+                </button>
+              </div>
+            </div>
+          </Card>
+
+          <Card title="Lighting" desc="Lights, shadows and reflections inside the 3D scene.">
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Slider label="Ambient light" min={0} max={4} step={0.05} value={Number(scene.ambientLight ?? DEFAULT_SCENE.ambientLight)}
+                onChange={(v) => setScene({ ambientLight: v })} />
+              <Slider label="Directional light" min={0} max={4} step={0.05} value={Number(scene.directionalLight ?? DEFAULT_SCENE.directionalLight)}
+                onChange={(v) => setScene({ directionalLight: v })} />
+              <Slider label="Point light" min={0} max={4} step={0.05} value={Number(scene.pointLight ?? DEFAULT_SCENE.pointLight)}
+                onChange={(v) => setScene({ pointLight: v })} />
+              <span aria-hidden />
+              <Slider label="Light intensity" min={0} max={3} step={0.05} value={Number(scene.lightIntensity ?? DEFAULT_SCENE.lightIntensity)}
+                onChange={(v) => setScene({ lightIntensity: v })} />
+              <Slider label="Shadow intensity" min={0} max={1} step={0.05} value={Number(scene.shadowIntensity ?? DEFAULT_SCENE.shadowIntensity)}
+                onChange={(v) => setScene({ shadowIntensity: v })} />
+              <Slider label="Reflection" min={0} max={1} step={0.05} value={Number(scene.reflection ?? DEFAULT_SCENE.reflection)}
+                onChange={(v) => setScene({ reflection: v })} />
+            </div>
+          </Card>
+
+          <Card title="Interaction" desc="How the scene responds to the visitor's mouse, scroll, hover and clicks.">
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Slider label="Mouse sensitivity" min={0} max={3} step={0.1} value={Number(scene.mouseSensitivity ?? DEFAULT_SCENE.mouseSensitivity)}
+                onChange={(v) => setScene({ mouseSensitivity: v })} />
+              <Slider label="Scroll sensitivity" min={0} max={3} step={0.1} value={Number(scene.scrollSensitivity ?? DEFAULT_SCENE.scrollSensitivity)}
+                onChange={(v) => setScene({ scrollSensitivity: v })} />
+              <Toggle label="Hover effects" checked={Boolean(scene.hoverEffects)}
+                onChange={(v) => setScene({ hoverEffects: v })} />
+              <Toggle label="Click interactions" checked={Boolean(scene.clickInteractions)}
+                onChange={(v) => setScene({ clickInteractions: v })} />
+              <Slider label="Rotation intensity" min={0} max={3} step={0.1} value={Number(scene.rotationIntensity ?? DEFAULT_SCENE.rotationIntensity)}
+                onChange={(v) => setScene({ rotationIntensity: v })} />
+              <Slider label="Parallax intensity" min={0} max={2} step={0.05} value={Number(scene.parallaxIntensity ?? DEFAULT_SCENE.parallaxIntensity)}
+                onChange={(v) => setScene({ parallaxIntensity: v })} />
+            </div>
+          </Card>
+
+          <Card title="Scene animation" desc="Timing and motion for objects and the camera.">
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Slider label="Duration (s)" min={0.1} max={5} step={0.1} value={Number(scene.duration ?? DEFAULT_SCENE.duration)}
+                onChange={(v) => setScene({ duration: v })} />
+              <Slider label="Speed" min={0.1} max={3} step={0.1} value={Number(scene.speed ?? DEFAULT_SCENE.speed)}
+                onChange={(v) => setScene({ speed: v })} />
+              <SelectField label="Easing" value={String(scene.easing || DEFAULT_SCENE.easing)}
+                options={[['linear', 'Linear'], ['ease', 'Ease'], ['ease-in', 'Ease in'], ['ease-out', 'Ease out'], ['ease-in-out', 'Ease in-out'], ['spring', 'Spring']]}
+                onChange={(v) => setScene({ easing: v })} />
+              <Toggle label="Scroll triggers" checked={Boolean(scene.scrollTriggers)}
+                onChange={(v) => setScene({ scrollTriggers: v })} />
+              <Toggle label="Object movement" checked={scene.objectMovement !== false}
+                onChange={(v) => setScene({ objectMovement: v })} />
+              <Toggle label="Camera animation" checked={scene.cameraAnimation !== false}
+                onChange={(v) => setScene({ cameraAnimation: v })} />
+            </div>
+          </Card>
+        </div>
+
+        <Card title="Scene objects" desc="Shapes placed in the 3D scene. Add, duplicate or remove them; each object has its own material, colour, transform and hover behaviour.">
+          <div className="mb-5 flex flex-wrap items-center gap-3">
+            <button type="button" className="btn-primary inline-flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-50"
+              disabled={sceneObjects.length >= 12}
+              onClick={() => setScene({ objects: [...sceneObjects, newSceneObject()] })}>
+              <Plus size={15} /> Add object
+            </button>
+            <span className="text-sm" style={{ color: 'var(--muted)' }}>
+              {sceneObjects.length} object{sceneObjects.length === 1 ? '' : 's'}{sceneObjects.length >= 12 ? ' (maximum 12)' : ''}
+            </span>
+          </div>
+          {sceneObjects.length === 0 && (
+            <p className="text-sm" style={{ color: 'var(--muted)' }}>
+              No objects in the scene yet — add one above, or reset the scene defaults to restore the starter shapes.
+            </p>
+          )}
+          <div className="grid gap-5 xl:grid-cols-2">
+            {sceneObjects.map((raw, i) => {
+              const obj: AnyObj = { ...DEFAULT_SCENE_OBJECT, ...raw };
+              const typeLabel = SCENE_OBJECT_TYPES.find(([v]) => v === obj.type)?.[1] || String(obj.type);
+              return (
+                <div key={String(obj.id || i)} className="rounded-2xl border p-5" style={{ borderColor: 'var(--border)' }}>
+                  <div className="mb-4 flex flex-wrap items-center gap-2">
+                    <h3 className="font-heading font-semibold">Object {i + 1} · {typeLabel}</h3>
+                    <span className="ml-auto flex gap-2">
+                      <button type="button" className="btn-ghost inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium disabled:opacity-50"
+                        disabled={sceneObjects.length >= 12} title={`Duplicate object ${i + 1}`}
+                        onClick={() => setScene({
+                          objects: [
+                            ...sceneObjects.slice(0, i + 1),
+                            { ...structuredClone(obj), id: `object-${Date.now().toString(36)}-${i + 1}`, positionX: Number(obj.positionX ?? 0) + 0.6, positionY: Number(obj.positionY ?? 0) - 0.6 },
+                            ...sceneObjects.slice(i + 1),
+                          ],
+                        })}>
+                        <Copy size={14} /> Duplicate
+                      </button>
+                      <button type="button" className="btn-ghost inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium text-red-300"
+                        title={`Remove object ${i + 1}`}
+                        onClick={() => setConfirm({
+                          title: `Remove object ${i + 1}?`,
+                          body: `The ${typeLabel.toLowerCase()} is removed from the draft scene. Publish to make it live.`,
+                          label: 'Remove object',
+                          action: () => setScene({ objects: sceneObjects.filter((_, j) => j !== i) }),
+                        })}>
+                        <Trash2 size={14} /> Remove
+                      </button>
+                    </span>
+                  </div>
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <SelectField label="Type" value={String(obj.type)} options={SCENE_OBJECT_TYPES}
+                      onChange={(v) => setSceneObject(i, { type: v })} />
+                    <SelectField label="Material" value={String(obj.material)} options={SCENE_MATERIALS}
+                      onChange={(v) => setSceneObject(i, { material: v })} />
+                    <ColourField label="Colour" value={String(obj.color || DEFAULT_SCENE_OBJECT.color)}
+                      onChange={(v) => setSceneObject(i, { color: v })} />
+                    <Toggle label="Hover effect on this object" checked={Boolean(obj.hover)}
+                      onChange={(v) => setSceneObject(i, { hover: v })} />
+                    <Slider label="Scale" min={0.1} max={3} step={0.05} value={Number(obj.scale ?? 1)}
+                      onChange={(v) => setSceneObject(i, { scale: v })} />
+                    <Slider label="Rotation (°)" min={-180} max={180} step={1} value={Number(obj.rotation ?? 0)}
+                      onChange={(v) => setSceneObject(i, { rotation: v })} />
+                    <Slider label="Speed" min={0} max={3} step={0.05} value={Number(obj.speed ?? DEFAULT_SCENE_OBJECT.speed)}
+                      onChange={(v) => setSceneObject(i, { speed: v })} />
+                    <span aria-hidden />
+                    <Slider label="Position X" min={-8} max={8} step={0.1} value={Number(obj.positionX ?? 0)}
+                      onChange={(v) => setSceneObject(i, { positionX: v })} />
+                    <Slider label="Position Y" min={-8} max={8} step={0.1} value={Number(obj.positionY ?? 0)}
+                      onChange={(v) => setSceneObject(i, { positionY: v })} />
+                    <Slider label="Position Z" min={-8} max={8} step={0.1} value={Number(obj.positionZ ?? 0)}
+                      onChange={(v) => setSceneObject(i, { positionZ: v })} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+
+        <Card title="Sound design" desc="Optional audio for the public site (theme.sound). Sound is off by default — visitors only hear anything after you enable it here, publish, and they interact with the page.">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Toggle label="Enable sound design" checked={Boolean(sound.enabled)}
+              onChange={(v) => setSound({ enabled: v })} />
+            <SelectField label="Sound theme" value={String(sound.theme || DEFAULT_SOUND.theme)}
+              options={[['minecraft', 'Minecraft-inspired (blocky clicks, XP chime)'], ['minimal', 'Minimal'], ['ambient', 'Ambient'], ['custom', 'Custom URLs / uploads'], ['off', 'Off']]}
+              onChange={(v) => setSound({ theme: v })} />
+            <Slider label="Default volume" min={0} max={1} step={0.05} value={Number(sound.defaultVolume ?? DEFAULT_SOUND.defaultVolume)}
+              onChange={(v) => setSound({ defaultVolume: v })} />
+            <Toggle label="Ambient pad" checked={Boolean(sound.ambient)}
+              onChange={(v) => setSound({ ambient: v })} />
+            <Toggle label="UI sounds (hover / click)" checked={Boolean(sound.uiSounds)}
+              onChange={(v) => setSound({ uiSounds: v })} />
+          </div>
+          <div className="mt-6 space-y-5">
+            <p className="text-sm font-semibold">Custom sound per event</p>
+            <p className="-mt-3 text-[13px]" style={{ color: 'var(--muted)' }}>
+              Paste an https audio link (.mp3/.wav/.ogg/.m4a/.aac) or choose/upload via File Manager.
+              Empty = generated theme sound. If a link fails, the generated sound plays instead.
+            </p>
+            {(['click', 'hover', 'transition', 'success', 'ambient'] as const).map((ev) => {
+              const urls = (sound.customUrls || {}) as AnyObj;
+              const vols = (sound.volumes || {}) as AnyObj;
+              const url = String(urls[ev] || '');
+              return (
+                <div key={ev} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+                  <Field label={`${ev[0].toUpperCase()}${ev.slice(1)} sound URL`}>
+                    <TextInput value={url} placeholder="https://…/sound.mp3 or /api/uploads/…"
+                      onChange={(e) => setSound({ customUrls: { ...urls, [ev]: e.target.value } })} />
+                  </Field>
+                  <span className="flex gap-2">
+                    <button type="button" className="btn-ghost px-3.5 py-2 text-[13px] font-medium"
+                      onClick={() => openPicker(`Choose ${ev} sound`, (u) => setSound({ customUrls: { ...urls, [ev]: u } }), 'audio')}>
+                      File Manager
+                    </button>
+                    <button type="button" className="btn-ghost px-3.5 py-2 text-[13px] font-medium" disabled={!url}
+                      title={url ? `Test play ${ev} sound` : 'Add a URL first'}
+                      onClick={() => {
+                        const a = new Audio(url);
+                        a.volume = Math.min(1, Math.max(0, Number(sound.defaultVolume ?? 0.4) * Number(vols[ev] ?? 1)));
+                        void a.play().then(() => notify(`Playing ${ev} sound…`)).catch(() => notify(`Could not play that ${ev} link — check the URL.`));
+                      }}>
+                      ▶ Test
+                    </button>
+                  </span>
+                  <Slider label={`${ev[0].toUpperCase()}${ev.slice(1)} volume`} min={0} max={1} step={0.05}
+                    value={Number(vols[ev] ?? 1)}
+                    onChange={(v) => setSound({ volumes: { ...vols, [ev]: v } })} />
+                </div>
+              );
+            })}
+          </div>
+          <p className="mt-4 text-sm" style={{ color: 'var(--muted)' }}>
+            Volume {Math.round(Number(sound.defaultVolume ?? DEFAULT_SOUND.defaultVolume) * 100)}%.
+            Browsers block audio until the visitor clicks or taps, so nothing plays on page load even when enabled.
+          </p>
+        </Card>
       </section>
     );
   };
@@ -3080,7 +3364,7 @@ export default function Admin() {
             <select className="input" style={{ width: 150 }} aria-label="Filter by type" title="Filter by type"
               value={fileKindFilter} onChange={(e) => setFileKindFilter(e.target.value)}>
               <option value="all">All types</option><option value="image">Images</option>
-              <option value="svg">SVG</option><option value="pdf">PDF</option><option value="video">Video</option><option value="other">Other</option>
+              <option value="svg">SVG</option><option value="pdf">PDF</option><option value="video">Video</option><option value="audio">Audio</option><option value="other">Other</option>
             </select>
             <select className="input" style={{ width: 180 }} aria-label="Filter by folder" title="Filter by folder"
               value={fileFolderFilter} onChange={(e) => setFileFolderFilter(e.target.value)}>
