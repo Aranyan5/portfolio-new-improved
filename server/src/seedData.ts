@@ -1,6 +1,8 @@
-import { V3_THEME } from './design.js';
+import { PAPER_INK_THEME } from './design.js';
 
-export const defaultTheme = { ...V3_THEME };
+/** Paper & Ink (designVersion 7) is the default theme for fresh databases;
+ *  existing databases migrate on read via normalizeTheme (see design.ts). */
+export const defaultTheme = structuredClone(PAPER_INK_THEME);
 
 export const defaultContent = {
   hero: {
@@ -14,6 +16,7 @@ export const defaultContent = {
     github: 'https://github.com/Aranyan5',
     linkedin: 'https://www.linkedin.com/in/aranyan-t',
     photoUrl: '',
+    availability: { enabled: true, text: 'Open to internships & project work' },
     resumes: [
       { label: 'Software Developer', url: '/resumes/Aranyan-T-SDE.pdf' },
       { label: 'AI & Data Engineering', url: '/resumes/Aranyan-T-AI-Data-Engineering.pdf' },
@@ -45,28 +48,54 @@ export const defaultContent = {
     heading: 'Contact',
     body: 'I am open to internships, project work and conversations around data, AI/ML and software development. Send a note below — it is saved to my inbox and I reply myself.',
   },
+  // Admin Studio site settings (also mirrored in theme.seo/settings/resume;
+  // content wins when both are present). No photo in social metadata.
+  seo: {
+    title: 'Aranyan T. — Building Intelligent Systems',
+    description: 'Portfolio of Aranyan T., B.Tech CSE (Big Data Analytics) student at SRM Institute of Science and Technology, Tiruchirappalli, working across AI/ML, big data and software development.',
+    ogTitle: 'Aranyan T. — Building Intelligent Systems',
+    ogDescription: 'AI/ML, big data and software development portfolio of Aranyan T. (SRM Tiruchirappalli, expected 2027).',
+    ogImageUrl: '',
+    faviconUrl: '',
+  },
+  settings: {
+    siteTitle: 'Aranyan T.',
+    navEnabled: true,
+    footerText: 'Aranyan T. — Building intelligent systems.',
+    reducedMotion: false,
+    performanceMode: false,
+    accessibility: { highContrast: false, largeText: false, focusVisible: true },
+  },
+  resume: {
+    url: '/resumes/Aranyan-T-SDE.pdf',
+    buttonText: 'Download Resume PDF',
+    placement: 'footer',
+    enabled: true,
+  },
+  footer: { text: 'Aranyan T. — Building intelligent systems.' },
+  customSections: [] as unknown[],
   sectionsOrder: ['hero', 'about', 'now', 'skills', 'projects', 'experience', 'certifications', 'contact'],
   hiddenSections: [] as string[],
 };
 
 export const seedSkills = [
-  { name: 'Python', category: 'Programming', level: 0, order: 1 },
-  { name: 'SQL', category: 'Programming', level: 0, order: 2 },
-  { name: 'JavaScript', category: 'Programming', level: 0, order: 3 },
-  { name: 'HTML', category: 'Programming', level: 0, order: 4 },
-  { name: 'CSS', category: 'Programming', level: 0, order: 5 },
-  { name: 'Machine Learning', category: 'AI and Machine Learning', level: 0, order: 1 },
-  { name: 'XGBoost', category: 'AI and Machine Learning', level: 0, order: 2 },
-  { name: 'SHAP', category: 'AI and Machine Learning', level: 0, order: 3 },
-  { name: 'AI Fundamentals', category: 'AI and Machine Learning', level: 0, order: 4 },
-  { name: 'Apache Spark', category: 'Data Engineering and Analytics', level: 0, order: 1 },
-  { name: 'Big Data Analytics', category: 'Data Engineering and Analytics', level: 0, order: 2 },
-  { name: 'MongoDB', category: 'Data Engineering and Analytics', level: 0, order: 3 },
-  { name: 'Data Processing', category: 'Data Engineering and Analytics', level: 0, order: 4 },
-  { name: 'AWS', category: 'Cloud and Tools', level: 0, order: 1 },
-  { name: 'Git', category: 'Cloud and Tools', level: 0, order: 2 },
-  { name: 'GitHub', category: 'Cloud and Tools', level: 0, order: 3 },
-  { name: 'FastAPI', category: 'Cloud and Tools', level: 0, order: 4 },
+  { name: 'Python', category: 'Programming', level: 0, description: '', visible: true, order: 1 },
+  { name: 'SQL', category: 'Programming', level: 0, description: '', visible: true, order: 2 },
+  { name: 'JavaScript', category: 'Programming', level: 0, description: '', visible: true, order: 3 },
+  { name: 'HTML', category: 'Programming', level: 0, description: '', visible: true, order: 4 },
+  { name: 'CSS', category: 'Programming', level: 0, description: '', visible: true, order: 5 },
+  { name: 'Machine Learning', category: 'AI and Machine Learning', level: 0, description: '', visible: true, order: 1 },
+  { name: 'XGBoost', category: 'AI and Machine Learning', level: 0, description: '', visible: true, order: 2 },
+  { name: 'SHAP', category: 'AI and Machine Learning', level: 0, description: '', visible: true, order: 3 },
+  { name: 'AI Fundamentals', category: 'AI and Machine Learning', level: 0, description: '', visible: true, order: 4 },
+  { name: 'Apache Spark', category: 'Data Engineering and Analytics', level: 0, description: '', visible: true, order: 1 },
+  { name: 'Big Data Analytics', category: 'Data Engineering and Analytics', level: 0, description: '', visible: true, order: 2 },
+  { name: 'MongoDB', category: 'Data Engineering and Analytics', level: 0, description: '', visible: true, order: 3 },
+  { name: 'Data Processing', category: 'Data Engineering and Analytics', level: 0, description: '', visible: true, order: 4 },
+  { name: 'AWS', category: 'Cloud and Tools', level: 0, description: '', visible: true, order: 1 },
+  { name: 'Git', category: 'Cloud and Tools', level: 0, description: '', visible: true, order: 2 },
+  { name: 'GitHub', category: 'Cloud and Tools', level: 0, description: '', visible: true, order: 3 },
+  { name: 'FastAPI', category: 'Cloud and Tools', level: 0, description: '', visible: true, order: 4 },
 ];
 
 export const seedProjects = [
@@ -76,7 +105,7 @@ export const seedProjects = [
     summary: 'Machine learning project using water-quality parameters and Water Quality Index-based classification.',
     description: 'A machine learning project that works with water-quality parameters and Water Quality Index-based classification, covering data processing, model training and interpretation with XGBoost and SHAP.',
     tags: ['Python', 'Machine Learning', 'XGBoost', 'SHAP', 'Data Processing'],
-    category: 'AI / ML', githubUrl: '', liveUrl: '', imageUrl: '', featured: true, order: 1, published: true,
+    category: 'AI / ML', githubUrl: '', liveUrl: '', imageUrl: '', featured: true, order: 1, gallery: [] as string[], published: true, visible: true,
   },
   {
     slug: 'presenti-attendance-management-system',
@@ -84,7 +113,7 @@ export const seedProjects = [
     summary: 'Attendance management platform with role-based dashboards and backend authentication.',
     description: 'An attendance management platform with role-based dashboards and backend authentication using JWT and bcrypt, a FastAPI backend, MongoDB storage and Recharts visualisations.',
     tags: ['Python', 'FastAPI', 'MongoDB', 'JWT', 'bcrypt', 'Recharts'],
-    category: 'Software', githubUrl: '', liveUrl: '', imageUrl: '', featured: true, order: 2, published: true,
+    category: 'Software', githubUrl: '', liveUrl: '', imageUrl: '', featured: true, order: 2, gallery: [] as string[], published: true, visible: true,
   },
   {
     slug: 'teaching-without-towers',
@@ -92,26 +121,34 @@ export const seedProjects = [
     summary: 'A no-network mobile education system designed for nomadic and remote communities.',
     description: 'A no-network mobile education system designed for nomadic and remote communities, with offline learning content and peer-to-peer synchronisation for places where connectivity is scarce.',
     tags: ['TypeScript', 'Offline-First', 'Mobile', 'Accessibility'],
-    category: 'Software', githubUrl: '', liveUrl: '', imageUrl: '', featured: true, order: 3, published: true,
+    category: 'Software', githubUrl: '', liveUrl: '', imageUrl: '', featured: true, order: 3, gallery: [] as string[], published: true, visible: true,
   },
 ];
 
 export const seedExperience = [
-  { role: 'FOSS Core Team', organisation: 'Free and Open Source Software Society (FOSS), SRM Tiruchirappalli', period: '', type: 'Leadership', description: 'Technical community and core team involvement, including hackathons, workshops and technical events.', order: 1 },
-  { role: 'YUVA — Event Organiser', organisation: 'YUVA', period: '', type: 'Leadership', description: 'Event organisation and coordination experience with YUVA events.', order: 2 },
-  { role: 'Med-Ai-Thon 2025 — Organiser', organisation: 'Med-Ai-Thon', period: '2025', type: 'Leadership', description: 'Helped organise the Med-Ai-Thon medical hackathon, supporting coordination, planning and teamwork between technical and healthcare participants.', order: 3 },
-  { role: 'Med-Ai-Thon 2026 — Organiser', organisation: 'Med-Ai-Thon', period: '2026', type: 'Leadership', description: 'Helped organise the Med-Ai-Thon medical hackathon, supporting coordination, planning and teamwork between technical and healthcare participants.', order: 4 },
-  { role: 'AI & Data Analytics Intern', organisation: 'AICTE + Shell India + Edunet Foundation (Virtual)', period: 'Jun 2025 – Jul 2025', type: 'Internship', description: 'Worked on data preprocessing, visualisation, machine-learning workflows and model evaluation; developed and presented an analytics-focused project under industry mentorship.', order: 5 },
-  { role: 'Android Developer Virtual Intern', organisation: 'Google for Developers + AICTE + EduSkills (Virtual)', period: 'Jul 2025 – Sep 2025', type: 'Internship', description: 'Gained practical exposure to Android application development concepts, digital tools and software workflows.', order: 6 },
-  { role: 'Cybersecurity Virtual Intern', organisation: 'VOIS + AICTE + Edunet Foundation (Virtual)', period: '2025', type: 'Internship', description: 'Developed foundational knowledge of cybersecurity concepts, digital systems and secure computing practices.', order: 7 },
+  { role: 'FOSS Core Team', organisation: 'Free and Open Source Software Society (FOSS), SRM Tiruchirappalli', period: '', type: 'Leadership', description: 'Technical community and core team involvement, including hackathons, workshops and technical events.', responsibilities: [] as string[], linkUrl: '', imageUrl: '', visible: true, order: 1 },
+  { role: 'YUVA — Event Organiser', organisation: 'YUVA', period: '', type: 'Leadership', description: 'Event organisation and coordination experience with YUVA events.', responsibilities: [] as string[], linkUrl: '', imageUrl: '', visible: true, order: 2 },
+  { role: 'Med-Ai-Thon 2025 — Organiser', organisation: 'Med-Ai-Thon', period: '2025', type: 'Leadership', description: 'Helped organise the Med-Ai-Thon medical hackathon, supporting coordination, planning and teamwork between technical and healthcare participants.', responsibilities: [] as string[], linkUrl: '', imageUrl: '', visible: true, order: 3 },
+  { role: 'Med-Ai-Thon 2026 — Organiser', organisation: 'Med-Ai-Thon', period: '2026', type: 'Leadership', description: 'Helped organise the Med-Ai-Thon medical hackathon, supporting coordination, planning and teamwork between technical and healthcare participants.', responsibilities: [] as string[], linkUrl: '', imageUrl: '', visible: true, order: 4 },
+  { role: 'AI & Data Analytics Intern', organisation: 'AICTE + Shell India + Edunet Foundation (Virtual)', period: 'Jun 2025 – Jul 2025', type: 'Internship', description: 'Worked on data preprocessing, visualisation, machine-learning workflows and model evaluation; developed and presented an analytics-focused project under industry mentorship.', responsibilities: [] as string[], linkUrl: '', imageUrl: '', visible: true, order: 5 },
+  { role: 'Android Developer Virtual Intern', organisation: 'Google for Developers + AICTE + EduSkills (Virtual)', period: 'Jul 2025 – Sep 2025', type: 'Internship', description: 'Gained practical exposure to Android application development concepts, digital tools and software workflows.', responsibilities: [] as string[], linkUrl: '', imageUrl: '', visible: true, order: 6 },
+  { role: 'Cybersecurity Virtual Intern', organisation: 'VOIS + AICTE + Edunet Foundation (Virtual)', period: '2025', type: 'Internship', description: 'Developed foundational knowledge of cybersecurity concepts, digital systems and secure computing practices.', responsibilities: [] as string[], linkUrl: '', imageUrl: '', visible: true, order: 7 },
 ];
 
 export const seedCertificates = [
-  { title: 'Artificial Intelligence Fundamentals', issuer: 'IBM', year: '', imageUrl: '', credentialUrl: '', order: 1 },
-  { title: 'Introduction to Big Data with Spark and Hadoop', issuer: 'IBM', year: '', imageUrl: '', credentialUrl: '', order: 2 },
-  { title: 'Database Structures and Management', issuer: 'Meta', year: '', imageUrl: '', credentialUrl: '', order: 3 },
-  { title: 'Introduction to Generative AI', issuer: 'Google Cloud', year: '', imageUrl: '', credentialUrl: '', order: 4 },
-  { title: 'Probability and Statistics', issuer: 'University of London', year: '', imageUrl: '', credentialUrl: '', order: 5 },
-  { title: 'MongoDB: Introduction, Data Modeling & Aggregation', issuer: 'MongoDB', year: '', imageUrl: '', credentialUrl: '', order: 6 },
-  { title: 'Dynamic Programming and Greedy Algorithms', issuer: 'Coursework / Certification', year: '', imageUrl: '', credentialUrl: '', order: 7 },
+  { title: 'Artificial Intelligence Fundamentals', issuer: 'IBM', year: '', imageUrl: '', credentialUrl: '', issueDate: '', documentUrl: '', visible: true, order: 1 },
+  { title: 'Introduction to Big Data with Spark and Hadoop', issuer: 'IBM', year: '', imageUrl: '', credentialUrl: '', issueDate: '', documentUrl: '', visible: true, order: 2 },
+  { title: 'Database Structures and Management', issuer: 'Meta', year: '', imageUrl: '', credentialUrl: '', issueDate: '', documentUrl: '', visible: true, order: 3 },
+  { title: 'Introduction to Generative AI', issuer: 'Google Cloud', year: '', imageUrl: '', credentialUrl: '', issueDate: '', documentUrl: '', visible: true, order: 4 },
+  { title: 'Probability and Statistics', issuer: 'University of London', year: '', imageUrl: '', credentialUrl: '', issueDate: '', documentUrl: '', visible: true, order: 5 },
+  { title: 'MongoDB: Introduction, Data Modeling & Aggregation', issuer: 'MongoDB', year: '', imageUrl: '', credentialUrl: '', issueDate: '', documentUrl: '', visible: true, order: 6 },
+  { title: 'Dynamic Programming and Greedy Algorithms', issuer: 'Coursework / Certification', year: '', imageUrl: '', credentialUrl: '', issueDate: '', documentUrl: '', visible: true, order: 7 },
+];
+
+/** Shelf defaults: current learning topics only — no invented books/courses.
+ *  The admin can replace these with real books, courses and tools in /admin. */
+export const seedShelf = [
+  { title: 'Practical AI/ML systems', type: 'topic', author: '', source: '', url: '', status: 'learning', note: '', description: '', imageUrl: '', visible: true, order: 1 },
+  { title: 'Apache Spark data pipelines', type: 'topic', author: '', source: '', url: '', status: 'learning', note: '', description: '', imageUrl: '', visible: true, order: 2 },
+  { title: 'Data engineering & software development', type: 'topic', author: '', source: '', url: '', status: 'learning', note: '', description: '', imageUrl: '', visible: true, order: 3 },
 ];

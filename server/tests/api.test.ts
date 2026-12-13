@@ -2,10 +2,10 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import request from 'supertest';
 import type { Response } from 'express';
 import jwt from 'jsonwebtoken';
-import { contactSchema, loginSchema, setupSchema, changePasswordSchema, projectSchema, themeSchema, contentSchema } from '../src/validation';
+import { contactSchema, loginSchema, setupSchema, changePasswordSchema, projectSchema, themeSchema, contentSchema, guestbookSchema, guestbookPatchSchema, pageViewSchema, shelfSchema } from '../src/validation';
 import { normalizeTheme, V3_THEME } from '../src/design';
 import { hashPassword, verifyPassword, requireAdmin, signAdminToken, COOKIE_NAME } from '../src/auth';
-import { createApp } from '../src/app';
+import { createApp, parseGithubRepo, fetchGithubStats, clearGithubStatsCache, guestbookStatusFromPatch, pageViewKey } from '../src/app';
 
 beforeAll(() => {
   process.env.JWT_SECRET = 'test-secret-at-least-16-chars-long';
@@ -139,86 +139,175 @@ describe('HTTP surface (no Mongo required)', () => {
   });
 });
 
-describe('editorial clay & sage design config', () => {
-  it('accepts a valid Visual Studio theme', () => {
+describe('paper & ink design config (designVersion 7)', () => {
+  it('accepts a valid Admin Studio theme', () => {
     expect(themeSchema.safeParse({ ...V3_THEME }).success).toBe(true);
+    expect(V3_THEME.designVersion).toBe(7);
+    expect(V3_THEME.bg).toBe('#F4EFE6');
   });
   it('rejects out-of-range / invalid design values', () => {
     expect(themeSchema.safeParse({ cardRadius: 999 }).success).toBe(false);
     expect(themeSchema.safeParse({ accent: 'red; background:url(x)' }).success).toBe(false);
     expect(themeSchema.safeParse({ animationPreset: 'wild' }).success).toBe(false);
     expect(themeSchema.safeParse({ glassOpacity: 2 }).success).toBe(false);
+    expect(themeSchema.safeParse({ threeD: { perspective: 10 } }).success).toBe(false);
+    expect(themeSchema.safeParse({ cursor: { mode: 'neon' } }).success).toBe(false);
+    expect(themeSchema.safeParse({ sectionColors: { hero: { bg: 'url(x)' } } }).success).toBe(false);
   });
-  it('upgrades a pre-V3 theme to the editorial palette, keeping layout choices', () => {
-    const old = { bg: '#0F1416', accent: '#6FA8A0', cardRadius: 4, sectionSpacing: 96, containerWidth: 1100, animationsEnabled: false };
-    const upgraded = normalizeTheme(old);
-    expect(upgraded.designVersion).toBe(6);
-    expect(upgraded.bg).toBe('#101613');
-    expect(upgraded.accent).toBe('#E08A63');
-    expect(upgraded.accent2).toBe('#A9C29A');
-    expect(upgraded.accent3).toBe('#D6B47C');
-    expect(upgraded.cardRadius).toBe(16);
-    expect(upgraded.sectionSpacing).toBe(96);
-    expect(upgraded.containerWidth).toBe(1100);
-    expect(upgraded.animationsEnabled).toBe(false);
+  it('migrates a deployed DB theme still holding the old purple preset to Paper & Ink', () => {
+    // Simulates the live bug: published theme in Mongo is the old
+    // violet/purple preset (designVersion 6), overriding code defaults.
+    const dbTheme = {
+      designVersion: 6, bg: '#0B0714', bgSecondary: '#140D24', accent: '#A78BFA', accent2: '#7C3AED',
+      accent3: '#EFC27F', text: '#F3EFFF', muted: '#A79BC4', card: '#1B1230',
+      border: 'rgba(167,139,250,0.25)', gradientFrom: '#7C3AED', gradientTo: '#C4B5FD',
+      particlesEnabled: false, glowEnabled: false, sectionSpacing: 96, containerWidth: 1100,
+    };
+    const t = normalizeTheme(dbTheme);
+    expect(t.designVersion).toBe(7);
+    expect(t.bg).toBe('#F4EFE6');
+    expect(t.bgSecondary).toBe('#EDE4D3');
+    expect(t.accent).toBe('#B63A1F');
+    expect(t.accent2).toBe('#14665A');
+    expect(t.accent3).toBe('#8A5F0E');
+    expect(t.text).toBe('#1A1D21');
+    expect(t.muted).toBe('#5C5548');
+    expect(t.card).toBe('#FFFDF8');
+    expect(t.border).toBe('#D8CDB8');
+    expect(t.buttonBg).toBe('#B63A1F');
+    expect(t.sectionSpacing).toBe(96); // layout choices kept
+    expect(t.containerWidth).toBe(1100);
+    // Nested studio defaults are filled in.
+    expect((t.threeD as any).perspective).toBe(1000);
+    expect((t.cursor as any).color).toBe('#B63A1F');
+    expect((t.seo as any).ogImageUrl).toBe('');
   });
-  it('upgrades untouched neon defaults to editorial, preserving admin-chosen colours', () => {
+  it('migrates untouched clay & sage / charcoal / coastal preset themes to Paper & Ink', () => {
+    for (const old of [
+      { designVersion: 6, bg: '#101613', accent: '#E08A63', text: '#F2EDE4' },
+      { designVersion: 5, bg: '#0B0D10', accent: '#C7CBD1', text: '#F4F4F5' },
+      { designVersion: 4, bg: '#081114', accent: '#2DD4BF', text: '#F2F0E9' },
+      { designVersion: 3, bg: '#090B10', accent: '#8B5CF6', text: '#F1F5F9' },
+    ]) {
+      const t = normalizeTheme(old);
+      expect(t.designVersion).toBe(7);
+      expect(t.bg).toBe('#F4EFE6');
+      expect(t.accent).toBe('#B63A1F');
+      expect(t.text).toBe('#1A1D21');
+    }
+  });
+  it('preserves truly custom colours that match no known palette family', () => {
     const t = normalizeTheme({
-      designVersion: 3, bg: '#090B10', accent: '#FF0000', accent2: '#22D3EE',
-      gradientFrom: '#8B5CF6', glowIntensity: 0.9, particleDensity: 1,
+      designVersion: 6, bg: '#123123', accent: '#FF0000', text: '#FEFEFE', card: '#0A0A0A',
     });
-    expect(t.designVersion).toBe(6);
-    expect(t.bg).toBe('#101613');
-    expect(t.accent).toBe('#FF0000'); // admin-chosen -> preserved
-    expect(t.accent2).toBe('#A9C29A');
-    expect(t.gradientFrom).toBe('#C96F4A');
-    expect(t.accent3).toBe('#D6B47C');
-    expect(t.glowIntensity).toBe(0.9); // admin-chosen -> preserved
-    expect(t.particleDensity).toBe(0.35); // untouched -> editorial
+    expect(t.designVersion).toBe(7);
+    expect(t.bg).toBe('#123123');
+    expect(t.accent).toBe('#FF0000');
+    expect(t.text).toBe('#FEFEFE');
+    expect(t.buttonBg).toBe('#FF0000'); // derived from the custom accent
   });
-  it('keeps a current theme intact and fills missing fields', () => {
-    const t = normalizeTheme({ designVersion: 6, bg: '#000000' });
-    expect(t.bg).toBe('#000000');
-    expect(t.glassOpacity).toBe(V3_THEME.glassOpacity);
-  });
-  it('upgrades untouched v4 vibrant defaults to editorial, preserving admin choices', () => {
-    const t = normalizeTheme({
-      designVersion: 4, bg: '#081114', accent: '#2DD4BF', accent2: '#123456',
-      headingFont: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif",
-      particlesEnabled: true, glowEnabled: true,
-    });
-    expect(t.designVersion).toBe(6);
+  it('preserves a deliberate V7 preset choice (e.g. Clay & Sage re-applied)', () => {
+    const t = normalizeTheme({ designVersion: 7, bg: '#101613', accent: '#E08A63', text: '#F2EDE4' });
     expect(t.bg).toBe('#101613');
     expect(t.accent).toBe('#E08A63');
-    expect(t.accent2).toBe('#123456');
-    expect(String(t.headingFont)).toContain('Space Grotesk');
-    expect(t.particlesEnabled).toBe(false);
-    expect(t.glowEnabled).toBe(false);
-    expect(t.cursorEnabled).toBe(true);
+    expect((t.threeD as any).enabled).toBe(false); // nested defaults still filled
   });
-  it('upgrades untouched v5 charcoal defaults to editorial, preserving admin choices', () => {
-    const t = normalizeTheme({
-      designVersion: 5, bg: '#0B0D10', bgSecondary: '#12151A', accent: '#123456', accent2: '#B08D57',
-      accent3: '#8A8F98', text: '#F4F4F5', muted: '#A1A1AA', card: '#191D23', border: '#292D34',
-      gradientFrom: '#2A2E35', gradientTo: '#171A1F',
-    });
-    expect(t.designVersion).toBe(6);
-    expect(t.bg).toBe('#101613');
-    expect(t.accent).toBe('#123456'); // admin-chosen -> preserved
-    expect(t.accent2).toBe('#A9C29A');
-    expect(t.accent3).toBe('#D6B47C');
-    expect(t.text).toBe('#F2EDE4');
-    expect(t.card).toBe('#1C2620');
+  it('upgrades a pre-V3 theme to Paper & Ink, keeping layout choices', () => {
+    const upgraded = normalizeTheme({ bg: '#0F1416', accent: '#6FA8A0', cardRadius: 4, sectionSpacing: 96, animationsEnabled: false });
+    expect(upgraded.designVersion).toBe(7);
+    expect(upgraded.bg).toBe('#F4EFE6');
+    expect(upgraded.accent).toBe('#B63A1F');
+    expect(upgraded.cardRadius).toBe(16);
+    expect(upgraded.sectionSpacing).toBe(96);
+    expect(upgraded.animationsEnabled).toBe(false);
   });
   it('validates cursor controls', () => {
     expect(themeSchema.safeParse({ cursorEnabled: true, cursorSize: 36, cursorStyle: 'ring' }).success).toBe(true);
     expect(themeSchema.safeParse({ cursorSize: 999 }).success).toBe(false);
     expect(themeSchema.safeParse({ cursorStyle: 'neon' }).success).toBe(false);
   });
-  it('validates section order', () => {
+  it('validates section order incl. custom sections', () => {
     expect(contentSchema.safeParse({ sectionsOrder: ['hero', 'projects', 'about'], hiddenSections: ['skills'] }).success).toBe(true);
+    expect(contentSchema.safeParse({ sectionsOrder: ['hero', 'my-custom-section'], customSections: [{ id: 'my-custom-section', heading: 'Hi' }] }).success).toBe(true);
     expect(contentSchema.safeParse({ sectionsOrder: ['hero', 'hero'] }).success).toBe(false);
-    expect(contentSchema.safeParse({ sectionsOrder: ['nope'] }).success).toBe(false);
+    expect(contentSchema.safeParse({ sectionsOrder: ['Not Kebab!'] }).success).toBe(false);
+    expect(contentSchema.safeParse({ sectionsOrder: Array.from({ length: 31 }, (_, i) => `s-${i}`) }).success).toBe(false);
+  });
+});
+
+describe('guestbook moderation', () => {
+  it('validates entries and rejects honeypot spam', () => {
+    expect(guestbookSchema.safeParse({ name: 'Visitor', message: 'Great portfolio!' }).success).toBe(true);
+    expect(guestbookSchema.safeParse({ name: 'Bot', message: 'spam', website: 'http://spam' }).success).toBe(false);
+    expect(guestbookSchema.safeParse({ name: 'A', message: '' }).success).toBe(false);
+  });
+  it('maps admin patch bodies to moderation statuses', () => {
+    expect(guestbookStatusFromPatch({ status: 'approved' })).toBe('approved');
+    expect(guestbookStatusFromPatch({ status: 'rejected' })).toBe('rejected');
+    expect(guestbookStatusFromPatch({ approved: true })).toBe('approved');
+    expect(guestbookStatusFromPatch({ approved: false })).toBe('rejected');
+    expect(guestbookPatchSchema.safeParse({}).success).toBe(false);
+    expect(guestbookPatchSchema.safeParse({ status: 'maybe' }).success).toBe(false);
+  });
+  it('rejects invalid guestbook posts and unauthenticated moderation before the DB', async () => {
+    const app = createApp();
+    expect((await request(app).post('/api/guestbook').send({ name: 'A', message: '' })).status).toBe(400);
+    expect((await request(app).get('/api/admin/guestbook')).status).toBe(401);
+    expect((await request(app).patch('/api/admin/guestbook/507f1f77bcf86cd799439011').send({ status: 'approved' })).status).toBe(401);
+    expect((await request(app).get('/api/admin/stats')).status).toBe(401);
+    expect((await request(app).get('/api/admin/shelf')).status).toBe(401);
+    expect((await request(app).get('/api/admin/files')).status).toBe(401);
+  });
+});
+
+describe('page view counter', () => {
+  it('keys counters by path + UTC day only', () => {
+    expect(pageViewKey('/projects', new Date('2026-12-13T23:30:00Z'))).toEqual({ path: '/projects', day: '2026-12-13' });
+    expect(pageViewSchema.safeParse({ path: '/' }).success).toBe(true);
+    expect(pageViewSchema.safeParse({ path: '/projects/my-project' }).success).toBe(true);
+    expect(pageViewSchema.safeParse({ path: 'https://evil.example/x' }).success).toBe(false);
+    expect(pageViewSchema.safeParse({ path: '/?utm=1' }).success).toBe(false);
+  });
+  it('rejects invalid view payloads with 400 before the DB', async () => {
+    const res = await request(createApp()).post('/api/public/view').send({ path: 'not-a-path' });
+    expect(res.status).toBe(400);
+  });
+});
+
+describe('github project stats (graceful, never faked)', () => {
+  it('parses only real github.com repo URLs', () => {
+    expect(parseGithubRepo('https://github.com/Aranyan5/portfolio-new-improved')).toEqual({ owner: 'Aranyan5', repo: 'portfolio-new-improved' });
+    expect(parseGithubRepo('https://github.com/Aranyan5/repo.git')).toEqual({ owner: 'Aranyan5', repo: 'repo' });
+    expect(parseGithubRepo('https://gitlab.com/a/b')).toBeNull();
+    expect(parseGithubRepo('')).toBeNull();
+    expect(parseGithubRepo('not a url')).toBeNull();
+  });
+  it('returns live stats and caches them', async () => {
+    clearGithubStatsCache();
+    let calls = 0;
+    const fakeFetch = async () => {
+      calls += 1;
+      return { ok: true, json: async () => ({ stargazers_count: 7, forks_count: 2, watchers_count: 7, open_issues_count: 1, language: 'TypeScript', updated_at: '2026-12-01T00:00:00Z', pushed_at: '2026-11-30T00:00:00Z' }) };
+    };
+    const first = await fetchGithubStats('https://github.com/Aranyan5/demo', fakeFetch as never);
+    expect(first.stats?.stars).toBe(7);
+    expect(first.cached).toBe(false);
+    const second = await fetchGithubStats('https://github.com/Aranyan5/demo', fakeFetch as never);
+    expect(second.cached).toBe(true);
+    expect(calls).toBe(1);
+  });
+  it('fails gracefully to null on network/HTTP errors and non-GitHub URLs', async () => {
+    clearGithubStatsCache();
+    const boom = async () => { throw new Error('network down'); };
+    expect((await fetchGithubStats('https://github.com/Aranyan5/demo', boom as never)).stats).toBeNull();
+    clearGithubStatsCache();
+    const notFound = async () => ({ ok: false, status: 404, json: async () => ({}) });
+    expect((await fetchGithubStats('https://github.com/Aranyan5/missing', notFound as never)).stats).toBeNull();
+    expect((await fetchGithubStats('', boom as never)).stats).toBeNull();
+  });
+  it('validates shelf items', () => {
+    expect(shelfSchema.safeParse({ title: 'Apache Spark', type: 'topic', status: 'learning' }).success).toBe(true);
+    expect(shelfSchema.safeParse({ title: 'X', type: 'spaceship' }).success).toBe(false);
   });
 });
 

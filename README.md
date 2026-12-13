@@ -5,21 +5,41 @@ SRM Institute of Science and Technology, Tiruchirappalli) with a **private admin
 `/admin`, a **live contact inbox**, and a **visual editor with draft → publish** —
 no source-code edits or redeploys needed to change content, colours, typography, layout or animation.
 
-- **Design (Editorial Clay & Sage):** green-charcoal ink `#101613/#171F1A/#1C2620`, warm cream text, terracotta/sage/brass accents, no neon;
-  Space Grotesk headings + Inter body, unified merged background, subtle
-  gradients, elegant custom cursor (fine pointers only). No profile photo
-  anywhere public or in social metadata; typography-led hero. Untouched old
-  theme defaults auto-upgrade to charcoal; admin-chosen colours are preserved,
-  and older palettes remain available as admin presets.
+- **Design (Paper & Ink, designVersion 7, light default):** warm cream paper
+  `#F4EFE6/#EDE4D3`, near-white cards `#FFFDF8`, ink text `#1A1D21`, vermilion
+  `#B63A1F`, deep teal `#14665A` and mustard `#8A5F0E` (all WCAG AA on cream),
+  rust→mustard gradient; Space Grotesk headings + Inter body, unified merged
+  background, elegant custom cursor (fine pointers only). No profile photo
+  anywhere public or in social metadata; typography-led hero. **Migration:**
+  a stored theme (draft or published) whose bg/accent/text match a known old
+  palette family — purple/violet, vibrant coastal, charcoal, Editorial Clay
+  & Sage, etc. — is preset-derived and its whole palette is replaced with
+  Paper & Ink on read, so the new default actually goes live on an existing
+  database. Truly custom colours (matching no known family) are preserved,
+  and re-applying an old palette from the new preset list (designVersion 7)
+  is a deliberate choice that is also preserved.
 - **Animations:** character hero reveal, fade-up scroll reveals, scroll-spy nav
   indicator, directional page transitions, magnetic + ripple buttons, custom
   loading screen. All gated by admin animation settings and
   `prefers-reduced-motion`.
-- **Visual Studio admin:** design presets, layers (drag-and-drop section
-  reorder/hide), appearance, typography (heading/body fonts, weights, sizes,
-  line height, letter spacing), animation studio incl. cursor controls,
-  undo/redo, desktop/tablet/mobile live preview, draft/publish, per-version
-  restore. Design config is validated server-side and stored in MongoDB.
+- **Complete Admin Studio (`/admin`):** colour presets (Paper & Ink default,
+  Modern Editorial, Swiss Minimal, Dark Graphite, Warm Minimal, Earthy
+  Creative, Monochrome, Midnight Slate, Editorial Clay & Sage, Charcoal,
+  Custom) with saved palettes and per-section colours; typography presets
+  (Editorial/Minimal/Modern/Geometric/Classic/Bold/Creative) plus display/nav/
+  button fonts, responsive heading sizes, alignment/transform/decoration;
+  animation studio (presets, delay/distance/stagger/threshold/once/intensity,
+  per-section and per-element animation, saved animation presets); 3D controls
+  (perspective, rotation, floating, mouse sensitivity, lighting, performance);
+  cursor studio (mode, colour/outline, trail, click feedback); layout
+  (section padding/margin/width, alignment, card layout, custom sections);
+  SEO/social settings, site settings (title, nav, footer, reduced motion,
+  performance/accessibility), résumé button settings; layers (drag-and-drop
+  section reorder/hide incl. custom sections), file manager, guestbook
+  moderation, shelf, page-view/contact stats, undo/redo, desktop/tablet/mobile
+  live preview, draft/publish with timestamps, per-version restore. Every
+  control is validated server-side (Zod, bounded enums/ranges/colours) and
+  stored in MongoDB — publishing updates the public site with no redeploy.
 - **Public site:** typography hero, about/education, grouped skills (no invented
   proficiency), filterable/sortable projects with `/projects/:slug` detail
   pages, leadership & event organisation (FOSS, YUVA, Med-Ai-Thon 2025/2026)
@@ -30,10 +50,10 @@ no source-code edits or redeploys needed to change content, colours, typography,
 - **Admin CMS at `/admin` (hidden — no public link, type the URL): dashboard, inbox, content
   editor, visual theme editor, CRUD for projects/skills/experience/certificates,
   uploads, live preview, save draft, publish with confirmation, restore previous.
-- **Existing databases:** auto-seed never overwrites admin-edited data. Untouched
-  old theme/content defaults migrate to V3 in code; new seed projects/skills/
-  leadership entries apply to fresh databases — on an existing database, add or
-  edit them in `/admin` (Projects / Skills / Experience).
+- **Existing databases:** auto-seed never overwrites admin-edited content.
+  Old preset-derived themes migrate to Paper & Ink on read (see Design above);
+  new seed projects/skills/leadership/shelf entries apply to fresh (or empty)
+  collections — on an existing database, add or edit them in `/admin`.
 ## Stack
 
 | Layer | Tech |
@@ -158,20 +178,79 @@ GET|POST|PUT|DELETE /api/admin/projects|skills|experience|certificates[/:id]
 GET  /api/admin/messages             inbox (newest first) + unread count
 PATCH /api/admin/messages/:id/read   { read: true|false }
 DELETE /api/admin/messages/:id
-POST /api/admin/upload               multipart field "file" (image/PDF, ≤ 4 MB) → { url: /api/uploads/:id }
-GET  /api/uploads/:id                public download of an uploaded file (stored in MongoDB)
+POST /api/admin/upload               multipart "file" (+ folder, alt) PNG/JPEG/WebP/GIF/SVG/PDF/MP4/WebM ≤ 4 MB
+GET  /api/uploads/:id                public download (MongoDB bytes, ETag revalidation, SVG sandboxed)
+GET  /api/admin/files?search=&type=&folder=   file-manager list (metadata only, no bytes)
+PATCH /api/admin/files/:id           { filename?, folder?, alt? }
+DELETE /api/admin/files/:id
+POST /api/admin/files/:id/replace    replace bytes in place (same id → references update)
+POST /api/admin/{projects,skills,experience,certificates,shelf}/:id/duplicate
+GET|POST|PUT|DELETE /api/admin/shelf[/:id]   shelf items (books/courses/topics/tools)
+POST /api/guestbook                  { name, message } → pending (rate-limited, honeypot)
+GET  /api/guestbook                  approved entries only
+GET  /api/admin/guestbook?status=    moderation queue (+ pending count)
+PATCH /api/admin/guestbook/:id       { status: approved|rejected|pending } or { approved: bool }
+DELETE /api/admin/guestbook/:id
+GET  /api/public/projects/:slug/stats  live GitHub stars/forks/updated (1h cache, null on failure — never faked)
+POST /api/public/view                { path } → aggregate per-path/per-day counter (no IP/UA stored)
+GET  /api/admin/stats                view totals by path/day (30d) + contact & guestbook counts
 ```
 
 **Publish semantics:** content + theme edits are drafts until you publish. Publishing first
 snapshots the current published state into `PublishedVersion`, then promotes the draft — the
 public site reflects it immediately, no redeploy. “Restore previous” rolls back content, theme
-and all entities to that snapshot. Project/skill/experience/certificate edits apply to the
-database immediately (unpublish a project to hide it); publishing snapshots them for restore.
+and all entities to that snapshot. Project/skill/experience/certificate/shelf edits apply to the
+database immediately; set `visible: false` to hide any of them publicly (projects must also be
+`published`), and publishing snapshots them for restore. `GET /api/admin/site` and
+`GET /api/public/site` include `draftUpdatedAt` / `publishedUpdatedAt` / `lastPublishedAt`
+for the studio status bar.
+
+## Admin Studio guide
+
+Everything below is edited at the hidden `/admin` URL (no public link) and
+goes live on **Publish** — no redeploy, no code edits:
+
+- **Colours:** pick a preset (Paper & Ink is the default) or edit tokens
+  directly — background/section/card/border, accents, button background/text,
+  hover and shadow colours, gradient. Save your own palettes, and override
+  colours per section (`sectionColors` / `sectionPalettes`).
+- **Typography:** presets plus heading/body/display/nav/button fonts, weights,
+  base + heading sizes (incl. mobile/tablet), line height, letter spacing,
+  alignment, transform, decoration and opacity.
+- **Animation:** presets (cinematic/subtle/playful/minimal/editorial/gentle/
+  bold/none) and fine controls — delay, distance, stagger, scroll threshold,
+  once-vs-repeat, intensity — globally, per section and per element; save
+  your own animation presets. Reduced-motion preferences are always honoured.
+- **3D & cursor:** perspective/rotation/floating/mouse-sensitivity/lighting/
+  performance for 3D tilt, and cursor mode/colour/outline/trail/click
+  feedback (fine pointers only).
+- **Layout & sections:** section padding/margin/width, alignment, card
+  layout, drag-and-drop section order, hide/show sections, and custom
+  sections (text/gallery/CTA/stats/list/image/video) that join the order.
+- **Content entities:** projects (gallery, featured, published + visible),
+  skills (description, visible), experience (responsibilities, link, image,
+  visible), certificates (issue date, document, visible), shelf items
+  (book/course/topic/tool/article, status, visible) — each with duplicate.
+- **File manager:** upload PNG/JPEG/WebP/GIF/SVG/PDF/MP4/WebM (≤ 4 MB,
+  extension + MIME + magic-byte checked; SVGs with scripts/event handlers are
+  rejected and served sandboxed), organise by folder, search/filter, edit
+  filename/alt text, delete, or replace in place so existing references
+  update. Bytes live in MongoDB.
+- **SEO & settings:** page/OG title + description, favicon (no photo in
+  social metadata by default), site title, nav on/off, footer text,
+  reduced-motion/performance/accessibility toggles, résumé URL/button text/
+  placement, and the hero availability badge (`hero.availability`).
+- **Guestbook & stats:** visitor entries arrive as *pending* and only appear
+  publicly after approval; the stats view shows aggregate page views by
+  path/day (counters only — no IP or user-agent is stored), contact totals
+  and guestbook counts. Project GitHub stats are fetched live from the
+  GitHub API (cached 1 hour) and shown as unavailable rather than invented
+  when a project has no GitHub URL or the API cannot be reached.
 
 ## Testing
 
 ```bash
-npm test          # 13 tests: contact/login/project validation, honeypot, bcrypt hashing,
+npm test          # unit tests: contact/login/project validation, honeypot, bcrypt hashing,
                   # requireAdmin middleware (missing/tampered/valid token),
                   # /api/health, unauthenticated admin rejection, invalid-contact 400, JSON 404
 npm run typecheck

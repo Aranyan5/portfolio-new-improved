@@ -2,21 +2,82 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEven
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
-  ArrowRight, Award, Briefcase, ChevronDown, Download, ExternalLink, Github, GraduationCap,
-  Linkedin, Mail, MapPin, Send, CheckCircle2, AlertCircle, X,
+  ArrowRight, Award, BrainCircuit, Briefcase, ChevronDown, Cloud, Code2, Database, Download,
+  ExternalLink, Github, GraduationCap, Linkedin, Mail, MapPin, Send, CheckCircle2, AlertCircle,
+  Sparkles, Wrench, X,
 } from 'lucide-react';
 import type { SiteData, Project } from '../lib/types';
 import { apiFetch, assetUrl } from '../lib/api';
-import { AmbientBackground, CharReveal, Container, CustomCursor, Magnetic, Marquee, Reveal, ScrollProgress, SectionHeading, Tilt, useButtonRipple, useMotionEnabled } from '../components/ui';
+import {
+  AmbientBackground, CharReveal, Container, CustomCursor, FloatingShapes, Magnetic, Marquee,
+  Reveal, RichText, ScrollProgress, SectionHeading, Tilt, applySeo, asRecord, editableProps,
+  EasterEgg, KeyboardShortcuts, isVisibleItem, sectionStyle, themeAny, useButtonRipple,
+  useMotionEnabled, useViewBeacon,
+  type AnyRecord, type EditContext, type SelectHandler,
+} from '../components/ui';
 
 const NAV = [
   ['About', '#about'], ['Skills', '#skills'], ['Projects', '#projects'],
   ['Leadership', '#experience'], ['Certificates', '#certifications'], ['Contact', '#contact'],
 ] as const;
 
-export function ProjectCard({ project, theme, index }: { project: Project; theme: SiteData['theme']; index: number }) {
+export type { EditContext, SelectHandler };
+export interface SiteViewProps {
+  site: SiteData;
+  preview?: boolean;
+  /** Click-to-edit (admin preview): element ids like "hero.headline". */
+  onSelectElement?: SelectHandler;
+  /** Click-to-edit (admin preview): section ids like "about". */
+  onSelectSection?: SelectHandler;
+}
+
+/** Resume manager settings (theme.resume) with content fallbacks. */
+export function resumeSettings(site: SiteData) {
+  const r = asRecord(themeAny(site.theme).resume);
+  const first = site.content.hero.resumes?.[0];
+  const placement = String(r.placement || 'both').toLowerCase();
+  return {
+    enabled: r.enabled !== false,
+    url: String(r.url || first?.url || ''),
+    buttonText: String(r.buttonText || r.label || 'Download Resume PDF'),
+    placement: ['contact', 'footer', 'both', 'hidden', 'none'].includes(placement) ? placement : 'both',
+  };
+}
+const resumeIn = (site: SiteData, where: 'contact' | 'footer') => {
+  const r = resumeSettings(site);
+  return r.enabled && !!r.url && (r.placement === 'both' || r.placement === where);
+};
+
+/** GitHub stats on a project, only when present in the data. */
+export function githubStats(project: Project): { stars?: number; updated?: string } {
+  const r = asRecord(project); const stats = asRecord(r.stats || r.githubStats);
+  const starsRaw = r.githubStars ?? r.stars ?? stats.stars ?? stats.githubStars;
+  const updatedRaw = r.githubUpdatedAt ?? r.updatedAt ?? stats.updatedAt ?? stats.githubUpdatedAt;
+  const stars = typeof starsRaw === 'number' ? starsRaw : undefined;
+  let updated: string | undefined;
+  if (typeof updatedRaw === 'string' && updatedRaw) {
+    const d = new Date(updatedRaw);
+    updated = Number.isNaN(d.getTime()) ? updatedRaw
+      : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  return { stars, updated };
+}
+export function GithubStats({ project }: { project: Project }) {
+  const { stars, updated } = githubStats(project);
+  if (stars == null && !updated) return null;
   return (
-    <Reveal theme={theme} variant="card" delay={Math.min(index * 0.09, 0.36)} className="h-full">
+    <p className="github-stats" aria-label="GitHub statistics">
+      {stars != null && <span>★ {stars}</span>}
+      {stars != null && updated && <span aria-hidden> · </span>}
+      {updated && <span>Updated {updated}</span>}
+    </p>
+  );
+}
+
+export function ProjectCard({ project, theme, index }: { project: Project; theme: SiteData['theme']; index: number }) {
+  if (!isVisibleItem(project)) return null;
+  return (
+    <Reveal theme={theme} variant="card" sectionId="projects" index={index} className="h-full">
       <Tilt theme={theme} className="h-full">
         <article className="project-card case-file flex flex-col p-7">
           <span aria-hidden className="case-tab">Case file · {String(index + 1).padStart(2, '0')}</span>
@@ -30,7 +91,8 @@ export function ProjectCard({ project, theme, index }: { project: Project; theme
           <h3 className="font-heading mt-4 text-2xl font-semibold leading-tight">
             <Link to={`/projects/${project.slug}`} className="hover:underline" style={{ textUnderlineOffset: 5 }}>{project.title}</Link>
           </h3>
-          <p className="mt-3 flex-1" style={{ color: 'var(--muted)' }}>{project.summary}</p>
+          <RichText text={project.summary} className="mt-3 flex-1" style={{ color: 'var(--muted)' }} />
+          <GithubStats project={project} />
           <ul className="mt-5 flex flex-wrap gap-2" aria-label="Technologies">
             {project.tags.map((t) => <li key={t} className="chip">{t}</li>)}
           </ul>
@@ -55,12 +117,13 @@ export function ProjectCard({ project, theme, index }: { project: Project; theme
   );
 }
 
-function Hero({ site, preview }: { site: SiteData; preview?: boolean }) {
+function Hero({ site, preview, edit }: { site: SiteData; preview?: boolean; edit?: EditContext }) {
   const { content, theme } = site;
   const reduce = useReducedMotion();
   const animate = theme.animationsEnabled && !reduce && !preview;
   return (
-    <section id="hero" className="relative overflow-hidden">
+    <section id="hero" className="site-section relative overflow-hidden" data-section="hero">
+      <FloatingShapes theme={theme} />
       {(theme.imageBlendEnabled ?? true) && (
         <div aria-hidden className="hero-blend" style={{
           opacity: theme.imageBlendOpacity ?? 0.32,
@@ -73,24 +136,38 @@ function Hero({ site, preview }: { site: SiteData; preview?: boolean }) {
       <Container className="relative z-10 pb-24 pt-36 lg:pt-44">
         <div className="grid items-center gap-14 lg:grid-cols-[minmax(0,1fr)_auto]">
         <div>
+        {(() => {
+          const av = asRecord(asRecord(content.hero).availability);
+          const avText = typeof asRecord(content.hero).availability === 'string'
+            ? String(asRecord(content.hero).availability) : String(av.text || 'Open to internships');
+          if (av.enabled === false || !avText) return null;
+          return (
+            <p className="availability-badge" {...editableProps('hero.availability', edit)}>
+              <span aria-hidden className="availability-dot" /> {avText}
+            </p>
+          );
+        })()}
         <motion.p initial={animate ? { opacity: 0, y: 12 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
-          className="eyebrow">
+          className="eyebrow" {...editableProps('hero.eyebrow', edit)}>
           {content.hero.eyebrow}
         </motion.p>
-        <h1 className="font-heading mt-8 font-semibold leading-[0.95] tracking-tight"
-          style={{ fontSize: 'clamp(3.2rem, 11vw, var(--hero-size, 125px))' }}>
+        <h1 className="font-heading display-font hero-title mt-8 font-semibold leading-[0.95] tracking-tight"
+          {...editableProps('hero.headline', edit)}>
           {(theme.heroAnimation || 'chars') === 'chars' && animate
             ? <CharReveal text={content.hero.headline} theme={theme} animate={animate} />
             : <motion.span initial={animate && theme.heroAnimation !== 'none' ? { opacity: 0, y: theme.heroAnimation === 'words' ? 24 : 0 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }} className="inline-block">{content.hero.headline}</motion.span>}
         </h1>
         <motion.p initial={animate ? { opacity: 0, y: 16 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.25 }}
-          className="font-heading mt-8 max-w-3xl text-2xl font-medium leading-snug sm:text-[2rem]" style={{ color: 'var(--accent)' }}>
+          className={`font-heading mt-8 max-w-3xl text-2xl font-medium leading-snug sm:text-[2rem] ${themeAny(theme).gradientEnabled === false ? '' : 'grad-text'}`}
+          style={themeAny(theme).gradientEnabled === false ? { color: 'var(--accent)' } : undefined}
+          {...editableProps('hero.subheadline', edit)}>
           {content.hero.subheadline}
         </motion.p>
-        <motion.p initial={animate ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ duration: 0.7, delay: 0.4 }}
-          className="mt-6 max-w-2xl text-[1.05rem]" style={{ color: 'var(--muted)' }}>
-          {content.hero.intro}
-        </motion.p>
+        <motion.div initial={animate ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ duration: 0.7, delay: 0.4 }}
+          className="mt-6 max-w-2xl text-[1.05rem]" style={{ color: 'var(--muted)' }}
+          {...editableProps('hero.intro', edit)}>
+          <RichText text={content.hero.intro} />
+        </motion.div>
         <motion.div initial={animate ? { opacity: 0, y: 14 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, delay: 0.55 }}
           className="mt-10 flex flex-wrap items-center gap-3">
           <Magnetic theme={theme}>
@@ -127,15 +204,17 @@ function Hero({ site, preview }: { site: SiteData; preview?: boolean }) {
   );
 }
 
-function About({ site }: { site: SiteData }) {
+function About({ site, edit }: { site: SiteData; edit?: EditContext }) {
   const { content, theme } = site;
   return (
-    <section id="about" style={{ paddingBlock: 'var(--section-spacing)' }}>
+    <section id="about" className="site-section" data-section="about" style={{ paddingBlock: 'var(--section-spacing)' }}>
       <Container>
-        <SectionHeading eyebrow="About" title={content.about.heading} theme={theme} />
+        <SectionHeading eyebrow="About" title={content.about.heading} theme={theme} sectionId="about" edit={edit} />
         <div className="mt-12 grid gap-12 lg:grid-cols-[1.3fr_0.7fr]">
-          <Reveal theme={theme}>
-            <p className="max-w-2xl text-[1.08rem] leading-[1.8]" style={{ color: 'var(--muted)' }}>{content.about.body}</p>
+          <Reveal theme={theme} sectionId="about">
+            <div {...editableProps('about.body', edit)}>
+              <RichText text={content.about.body} className="max-w-2xl text-[1.08rem] leading-[1.8]" style={{ color: 'var(--muted)' }} />
+            </div>
             <blockquote className="font-heading mt-10 max-w-xl border-l-2 pl-6 text-2xl italic leading-snug"
               style={{ borderColor: 'var(--accent)', color: 'var(--text)' }}>
               “Clean the data first. The model is the easy part.”
@@ -151,8 +230,8 @@ function About({ site }: { site: SiteData }) {
               ))}
             </ol>
           </Reveal>
-          <Reveal theme={theme} delay={0.1}>
-            <aside className="card p-7 lg:mt-2">
+          <Reveal theme={theme} sectionId="about" index={1}>
+            <aside className="card p-7 lg:mt-2" {...editableProps('about.education', edit)}>
               <GraduationCap size={26} style={{ color: 'var(--accent)' }} aria-hidden />
               <p className="eyebrow mt-4">Education</p>
               <h3 className="font-heading mt-2 text-2xl font-semibold leading-snug">{content.about.education.degree}</h3>
@@ -170,6 +249,16 @@ function About({ site }: { site: SiteData }) {
 }
 
 const WHEEL_ACCENTS = ['var(--accent)', 'var(--accent-2)', 'var(--accent-3)', 'var(--accent)'];
+
+function categoryIcon(category: string) {
+  const c = category.toLowerCase();
+  if (/program|code|develop|software/.test(c)) return Code2;
+  if (/ai|machine|ml|intelligen|model/.test(c)) return BrainCircuit;
+  if (/data|database|analytics|big/.test(c)) return Database;
+  if (/cloud|devops|aws|azure|gcp/.test(c)) return Cloud;
+  if (/tool|platform|system/.test(c)) return Wrench;
+  return Sparkles;
+}
 
 function SkillsWheel({ categories, skills, theme }: {
   categories: string[]; skills: SiteData['skills']; theme: SiteData['theme'];
@@ -231,7 +320,16 @@ function SkillsWheel({ categories, skills, theme }: {
         onTouchStart={() => { state.current.paused = true; }} onTouchEnd={() => { state.current.paused = false; }}>
         <div className="skills-wheel-ring" aria-hidden />
         <div className="skills-wheel-hub" aria-hidden>
-          <span className="font-heading">A<span style={{ color: 'var(--accent)' }}>.</span></span>
+          <span className="skills-wheel-hub-icon" style={{ color: WHEEL_ACCENTS[selected % 4] }}>
+            {(() => { const Icon = categoryIcon(cat); return <Icon size={22} />; })()}
+          </span>
+          <span className="font-heading skills-wheel-hub-name">{cat}</span>
+          <span className="skills-wheel-hub-count">
+            {skills.filter((sk) => sk.category === cat).length} skills
+          </span>
+          <span className="skills-wheel-hub-skills">
+            {skills.filter((sk) => sk.category === cat).slice(0, 3).map((sk) => sk.name).join(' · ')}
+          </span>
         </div>
         {categories.map((category, i) => {
           const a = (angle + i * (360 / categories.length) - 90) * Math.PI / 180;
@@ -292,17 +390,19 @@ function TerminalIntro({ site }: { site: SiteData }) {
   );
 }
 
-function NowSection({ site }: { site: SiteData }) {
+function NowSection({ site, edit }: { site: SiteData; edit?: EditContext }) {
   const { content, theme } = site;
   const now = content.now || { heading: 'Currently exploring', body: '' };
   return (
-    <section id="now" style={{ paddingBlock: 'calc(var(--section-spacing) * 0.55)' }}>
+    <section id="now" className="site-section" data-section="now" style={{ paddingBlock: 'calc(var(--section-spacing) * 0.55)' }}>
       <Container>
-        <Reveal theme={theme}>
+        <Reveal theme={theme} sectionId="now">
           <div className="now-card card p-8 sm:p-10">
             <p className="eyebrow">Now</p>
-            <h2 className="font-heading mt-2 text-3xl font-semibold">{now.heading}</h2>
-            <p className="mt-4 max-w-3xl text-[1.05rem] leading-[1.8]" style={{ color: 'var(--muted)' }}>{now.body}</p>
+            <h2 className="font-heading mt-2 text-3xl font-semibold" {...editableProps('now.heading', edit)}>{now.heading}</h2>
+            <div {...editableProps('now.body', edit)}>
+              <RichText text={now.body} className="mt-4 max-w-3xl text-[1.05rem] leading-[1.8]" style={{ color: 'var(--muted)' }} />
+            </div>
           </div>
         </Reveal>
       </Container>
@@ -310,15 +410,16 @@ function NowSection({ site }: { site: SiteData }) {
   );
 }
 
-function Skills({ site }: { site: SiteData }) {
-  const { skills, theme } = site;
+function Skills({ site, edit }: { site: SiteData; edit?: EditContext }) {
+  const theme = site.theme;
+  const skills = site.skills.filter(isVisibleItem);
   const reduce = useReducedMotion();
   const showWheel = (theme.skillsWheelEnabled ?? true) && !reduce;
   const categories = useMemo(() => [...new Set(skills.map((sk) => sk.category))], [skills]);
   return (
-    <section id="skills" style={{ paddingBlock: 'var(--section-spacing)' }}>
+    <section id="skills" className="site-section section-dark" data-section="skills" style={{ paddingBlock: 'var(--section-spacing)', ...sectionStyle(theme, 'skills', { dark: true }) }}>
       <Container>
-        <SectionHeading eyebrow="Skills" title="What I work with" theme={theme} />
+        <SectionHeading eyebrow="Skills" title="What I work with" theme={theme} sectionId="skills" edit={edit} />
         {skills.length === 0 ? (
           <p className="mt-8 border p-8 text-center" style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}>Skills will appear here soon.</p>
         ) : showWheel ? (
@@ -326,7 +427,7 @@ function Skills({ site }: { site: SiteData }) {
         ) : (
           <div className="mt-12 grid gap-6 sm:grid-cols-2">
             {categories.map((category, i) => (
-              <Reveal key={category} theme={theme} delay={Math.min(i * 0.06, 0.24)}>
+              <Reveal key={category} theme={theme} sectionId="skills" index={i}>
                 <article className="card h-full p-7">
                   <h3 className="font-heading text-xl font-semibold">{category}</h3>
                   <ul className="mt-5 flex flex-wrap gap-2" aria-label={`${category} skills`}>
@@ -344,8 +445,9 @@ function Skills({ site }: { site: SiteData }) {
   );
 }
 
-function Projects({ site }: { site: SiteData }) {
-  const { projects, theme } = site;
+function Projects({ site, edit }: { site: SiteData; edit?: EditContext }) {
+  const theme = site.theme;
+  const projects = site.projects.filter(isVisibleItem);
   const categories = useMemo(() => [...new Set(projects.map((p) => p.category))], [projects]);
   const [filter, setFilter] = useState('All');
   const [sort, setSort] = useState<'featured' | 'az' | 'za'>('featured');
@@ -353,10 +455,10 @@ function Projects({ site }: { site: SiteData }) {
     .filter((p) => filter === 'All' || p.category === filter)
     .sort((a, b) => sort === 'az' ? a.title.localeCompare(b.title) : sort === 'za' ? b.title.localeCompare(a.title) : Number(b.featured) - Number(a.featured) || a.order - b.order);
   return (
-    <section id="projects" style={{ paddingBlock: 'var(--section-spacing)' }}>
+    <section id="projects" className="site-section" data-section="projects" style={{ paddingBlock: 'var(--section-spacing)' }}>
       <Container>
         <div className="flex flex-wrap items-end justify-between gap-6">
-          <SectionHeading eyebrow="Projects" title="Selected projects" theme={theme} />
+          <SectionHeading eyebrow="Projects" title="Selected projects" theme={theme} sectionId="projects" edit={edit} />
           <label className="flex items-center gap-2 text-sm" style={{ color: 'var(--muted)' }}>
             Sort
             <select className="input" style={{ width: 'auto' }} value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sort projects">
@@ -375,7 +477,7 @@ function Projects({ site }: { site: SiteData }) {
         {visible.length === 0 ? (
           <p className="mt-8 border p-8 text-center italic" style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}>Nothing in this category yet.</p>
         ) : (
-          <div className="projects-grid mt-8" style={{ '--cols': theme.gridColumns || 2 } as CSSProperties}>
+          <div className="projects-grid mt-8" style={{ '--cols': Number(asRecord(themeAny(theme).layout).gridColumns) || theme.gridColumns || 2 } as CSSProperties}>
             {visible.map((p, i) => <ProjectCard key={p.slug} project={p} theme={theme} index={i} />)}
           </div>
         )}
@@ -384,30 +486,31 @@ function Projects({ site }: { site: SiteData }) {
   );
 }
 
-function Experience({ site }: { site: SiteData }) {
-  const { experience, theme } = site;
+function Experience({ site, edit }: { site: SiteData; edit?: EditContext }) {
+  const theme = site.theme;
+  const experience = site.experience.filter(isVisibleItem);
   const leadership = experience.filter((e) => /leadership|organiser|organizer|core team/i.test(`${e.type} ${e.role}`));
   const rest = experience.filter((e) => !leadership.includes(e));
   const renderList = (items: typeof experience) => (
     <div className="mt-10 max-w-3xl space-y-10">
       {items.map((e, i) => (
-        <Reveal key={e._id || `${e.role}-${e.organisation}`} theme={theme} delay={i * 0.04}>
+        <Reveal key={e._id || `${e.role}-${e.organisation}`} theme={theme} sectionId="experience" index={i}>
           <article className="border-l pl-6 sm:pl-8" style={{ borderColor: 'var(--border)' }}>
             <p className="eyebrow flex flex-wrap items-center gap-2">
               <Briefcase size={14} aria-hidden /> {e.type}{e.period ? ` · ${e.period}` : ''}
             </p>
             <h3 className="font-heading mt-2 text-[1.55rem] font-semibold leading-tight">{e.role}</h3>
             <p className="mt-1" style={{ color: 'var(--muted)' }}>{e.organisation}</p>
-            <p className="mt-3 max-w-2xl" style={{ color: 'var(--muted)' }}>{e.description}</p>
+            <RichText text={e.description} className="mt-3 max-w-2xl" style={{ color: 'var(--muted)' }} />
           </article>
         </Reveal>
       ))}
     </div>
   );
   return (
-    <section id="experience" style={{ paddingBlock: 'var(--section-spacing)' }}>
+    <section id="experience" className="site-section" data-section="experience" style={{ paddingBlock: 'var(--section-spacing)' }}>
       <Container>
-        <SectionHeading eyebrow="Leadership" title="Leadership & event organisation" theme={theme} />
+        <SectionHeading eyebrow="Leadership" title="Leadership & event organisation" theme={theme} sectionId="experience" edit={edit} />
         <div className="journey mt-10" tabIndex={0} role="region" aria-label="Journey timeline — scroll horizontally"
           onPointerDown={(e) => { const el = e.currentTarget; el.dataset.dragX = String(e.clientX); el.dataset.scrollL = String(el.scrollLeft); }}
           onPointerMove={(e) => { const el = e.currentTarget; if (el.dataset.dragX) el.scrollLeft = Number(el.dataset.scrollL) - (e.clientX - Number(el.dataset.dragX)); }}
@@ -426,7 +529,7 @@ function Experience({ site }: { site: SiteData }) {
         {leadership.length ? renderList(leadership) : <p className="mt-8" style={{ color: 'var(--muted)' }}>Leadership experience will appear here soon.</p>}
         {rest.length > 0 && (
           <div className="mt-20">
-            <SectionHeading eyebrow="Experience" title="Internships" theme={theme} />
+            <SectionHeading eyebrow="Experience" title="Internships" theme={theme} sectionId="experience" edit={edit} />
             {renderList(rest)}
           </div>
         )}
@@ -435,8 +538,9 @@ function Experience({ site }: { site: SiteData }) {
   );
 }
 
-function Certifications({ site }: { site: SiteData }) {
-  const { certificates, theme } = site;
+function Certifications({ site, edit }: { site: SiteData; edit?: EditContext }) {
+  const theme = site.theme;
+  const certificates = site.certificates.filter(isVisibleItem);
   const [selected, setSelected] = useState<(typeof certificates)[number] | null>(null);
   useEffect(() => {
     if (!selected) return;
@@ -445,15 +549,15 @@ function Certifications({ site }: { site: SiteData }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [selected]);
   return (
-    <section id="certifications" style={{ paddingBlock: 'var(--section-spacing)' }}>
+    <section id="certifications" className="site-section" data-section="certifications" style={{ paddingBlock: 'var(--section-spacing)' }}>
       <Container>
-        <SectionHeading eyebrow="Certificates" title="Certificates" theme={theme} />
+        <SectionHeading eyebrow="Certificates" title="Certificates" theme={theme} sectionId="certifications" edit={edit} />
         {certificates.length === 0 ? (
           <p className="mt-8 border p-8 text-center" style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}>Certificates will appear here soon.</p>
         ) : (
           <div className="mt-10 grid gap-5 sm:grid-cols-2">
             {certificates.map((c, i) => (
-              <Reveal key={c._id || c.title} theme={theme} delay={Math.min(i * 0.04, 0.24)}>
+              <Reveal key={c._id || c.title} theme={theme} sectionId="certifications" index={i}>
                 <article className="project-card cert-polaroid p-6">
                   <Award size={20} style={{ color: 'var(--accent-2)' }} aria-hidden />
                   <h3 className="font-heading mt-4 text-[1.35rem] font-semibold leading-snug">{c.title}</h3>
@@ -472,9 +576,9 @@ function Certifications({ site }: { site: SiteData }) {
           </div>
         )}
         {selected && (
-          <div className="fixed inset-0 z-[80] grid place-items-center bg-black/75 px-5" role="dialog" aria-modal="true" aria-label={selected.title}
+          <div className="fixed inset-0 z-[80] grid place-items-center px-5" style={{ background: 'rgba(26,29,33,0.72)' }} role="dialog" aria-modal="true" aria-label={selected.title}
             onClick={() => setSelected(null)}>
-            <div className="card w-full max-w-lg p-8" style={{ background: 'var(--bg-2)' }} onClick={(e) => e.stopPropagation()}>
+            <div className="card w-full max-w-lg p-8" style={{ background: 'var(--card)', color: 'var(--text)' }} onClick={(e) => e.stopPropagation()}>
               <div className="flex items-start gap-4">
                 <Award size={24} style={{ color: 'var(--accent-2)' }} aria-hidden />
                 <div className="min-w-0 flex-1">
@@ -499,7 +603,7 @@ function Certifications({ site }: { site: SiteData }) {
   );
 }
 
-function Contact({ site, preview }: { site: SiteData; preview?: boolean }) {
+function Contact({ site, preview, edit }: { site: SiteData; preview?: boolean; edit?: EditContext }) {
   const { content, theme } = site;
   const [state, setState] = useState<{ kind: 'idle' | 'sending' | 'ok' | 'error'; text?: string }>({ kind: 'idle' });
   const submit = async (e: FormEvent<HTMLFormElement>) => {
@@ -522,23 +626,31 @@ function Contact({ site, preview }: { site: SiteData; preview?: boolean }) {
     }
   };
   return (
-    <section id="contact" style={{ paddingBlock: 'var(--section-spacing)' }}>
+    <section id="contact" className="site-section section-dark" data-section="contact" style={{ paddingBlock: 'var(--section-spacing)', ...sectionStyle(theme, 'contact', { dark: true }) }}>
       <Container className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr]">
         <div>
-          <SectionHeading eyebrow="Contact" title={content.contact.heading} theme={theme} />
-          <Reveal theme={theme} delay={0.08}>
-            <p className="mt-6 max-w-md" style={{ color: 'var(--muted)' }}>{content.contact.body}</p>
+          <SectionHeading eyebrow="Contact" title={content.contact.heading} theme={theme} sectionId="contact" edit={edit} />
+          <Reveal theme={theme} sectionId="contact" index={1}>
+            <div {...editableProps('contact.body', edit)}>
+              <RichText text={content.contact.body} className="mt-6 max-w-md" style={{ color: 'var(--muted)' }} />
+            </div>
             <div className="mt-8 space-y-3 text-sm">
               <a href={`mailto:${content.hero.email}`} className="flex items-center gap-3 hover:underline"><Mail size={16} style={{ color: 'var(--accent-2)' }} /> {content.hero.email}</a>
               <a href={content.hero.github} target="_blank" rel="noreferrer" className="flex items-center gap-3 hover:underline"><Github size={16} style={{ color: 'var(--accent-2)' }} /> github.com/Aranyan5</a>
               <a href={content.hero.linkedin} target="_blank" rel="noreferrer" className="flex items-center gap-3 hover:underline"><Linkedin size={16} style={{ color: 'var(--accent-2)' }} /> linkedin.com/in/aranyan-t</a>
               <p className="flex items-center gap-3" style={{ color: 'var(--muted)' }}><MapPin size={16} style={{ color: 'var(--accent-2)' }} /> {content.hero.location}</p>
             </div>
-            {content.hero.resumes.length > 0 && (
+            {resumeIn(site, 'contact') && (
               <div className="mt-10">
-                <a href={assetUrl(content.hero.resumes[0].url)} download className="btn-primary inline-flex items-center gap-2 px-6 py-3 text-[15px]">
-                  <Download size={16} aria-hidden /> Download Resume PDF
-                </a>
+                <div className="flex flex-wrap gap-3">
+                  <a href={assetUrl(resumeSettings(site).url)} download className="btn-primary inline-flex items-center gap-2 px-6 py-3 text-[15px]">
+                    <Download size={16} aria-hidden /> {resumeSettings(site).buttonText}
+                  </a>
+                  <button type="button" onClick={() => window.print()}
+                    className="btn-ghost inline-flex items-center gap-2 px-6 py-3 text-[15px] font-medium">
+                    Print résumé
+                  </button>
+                </div>
                 {content.hero.resumes.length > 1 && (
                   <ul className="mt-4 space-y-1.5 text-sm" style={{ color: 'var(--muted)' }}>
                     {content.hero.resumes.slice(1).map((r) => (
@@ -550,7 +662,7 @@ function Contact({ site, preview }: { site: SiteData; preview?: boolean }) {
             )}
           </Reveal>
         </div>
-        <Reveal theme={theme} delay={0.12}>
+        <Reveal theme={theme} sectionId="contact" index={2}>
           <div className="contact-glow">
           <form onSubmit={submit} className="card contact-ticket relative p-7 sm:p-9" aria-label="Contact form">
             <div aria-hidden className="ticket-head"><span>Boarding pass · Contact</span><span>SRM → Your inbox</span></div>
@@ -580,7 +692,7 @@ function Contact({ site, preview }: { site: SiteData; preview?: boolean }) {
               <p role="status" className="mt-4 flex items-start gap-2 text-sm" style={{ color: 'var(--accent)' }}><CheckCircle2 size={17} className="mt-0.5 shrink-0" /> {state.text}</p>
             )}
             {state.kind === 'error' && (
-              <p role="alert" className="mt-4 flex items-start gap-2 text-sm text-red-300"><AlertCircle size={17} className="mt-0.5 shrink-0" /> {state.text}</p>
+              <p role="alert" className="mt-4 flex items-start gap-2 text-sm" style={{ color: '#FFB4A2' }}><AlertCircle size={17} className="mt-0.5 shrink-0" /> {state.text}</p>
             )}
           </form>
           </div>
@@ -590,41 +702,376 @@ function Contact({ site, preview }: { site: SiteData; preview?: boolean }) {
   );
 }
 
-const SECTION_RENDERERS: Record<string, (site: SiteData, preview?: boolean) => ReactElement> = {
-  hero: (site, preview) => <Hero site={site} preview={preview} />,
-  about: (site) => <About site={site} />,
-  now: (site) => <NowSection site={site} />,
-  skills: (site) => <Skills site={site} />,
-  projects: (site) => <Projects site={site} />,
-  experience: (site) => <Experience site={site} />,
-  certifications: (site) => <Certifications site={site} />,
-  contact: (site, preview) => <Contact site={site} preview={preview} />,
-};
+/* ------------------------------------------------------------------ */
+/* Custom sections (content.customSections / theme.layout.customSections) */
+/* ------------------------------------------------------------------ */
+interface CustomSectionData extends AnyRecord { id: string; title: string; body: string; layout: string }
 
-export function SiteView({ site, preview }: { site: SiteData; preview?: boolean }) {
-  const order = site.content.sectionsOrder?.length ? site.content.sectionsOrder : Object.keys(SECTION_RENDERERS);
-  const hidden = new Set(site.content.hiddenSections || []);
-  return (
+function customSections(site: SiteData): CustomSectionData[] {
+  const fromContent = (site.content as AnyRecord).customSections;
+  const fromLayout = asRecord(themeAny(site.theme).layout).customSections;
+  const raw: any[] = Array.isArray(fromContent) && fromContent.length ? fromContent
+    : Array.isArray(fromLayout) ? fromLayout : [];
+  return raw.filter(isVisibleItem).map((item, i) => {
+    const r = asRecord(item);
+    return {
+      ...r,
+      id: String(r.id || r.slug || `custom-${i + 1}`),
+      title: String(r.title || r.heading || ''),
+      body: String(r.body || r.text || r.content || ''),
+      layout: String(r.layout || 'standard').toLowerCase(),
+    };
+  }).filter((c) => c.title || c.body);
+}
+
+function CustomSection({ site, section, edit }: { site: SiteData; section: CustomSectionData; edit?: EditContext }) {
+  const { theme } = site;
+  const id = `custom-${section.id}`;
+  const centered = section.layout === 'centered' || section.layout === 'banner';
+  const twoCol = section.layout === 'two-column' || section.layout === 'columns';
+  const asCard = section.layout === 'card';
+  const inner = (
     <>
-      {order.filter((s) => SECTION_RENDERERS[s] && !hidden.has(s)).map((s) => (
-        <div key={s}>
-          {SECTION_RENDERERS[s](site, preview)}
-          {s === 'hero' && (site.theme.marqueeEnabled ?? true) && (
-            <div className="marquee-strip" aria-hidden>
-              <Marquee theme={site.theme} items={['Python', 'Apache Spark', 'Machine Learning', 'FastAPI', 'SQL', 'MongoDB', 'XGBoost', 'Big Data']} />
-            </div>
-          )}
+      {section.eyebrow ? <p className="eyebrow">{String(section.eyebrow)}</p> : null}
+      {section.title && (
+        <h2 className="font-heading section-title mt-2 font-semibold leading-[1.08]"
+          {...editableProps(`custom.${section.id}.title`, edit)}>{section.title}</h2>
+      )}
+      <div {...editableProps(`custom.${section.id}.body`, edit)}>
+        <RichText text={section.body} className="mt-5 max-w-3xl text-[1.05rem] leading-[1.8]"
+          style={{ color: 'var(--muted)', marginInline: centered ? 'auto' : undefined }} />
+      </div>
+      {Array.isArray(section.cards) || Array.isArray(section.items) ? (
+        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {((section.cards || section.items) as any[]).map((c: any, i: number) => {
+            const card = asRecord(c);
+            return (
+              <article key={i} className="card p-6">
+                {card.title ? <h3 className="font-heading text-xl font-semibold">{String(card.title)}</h3> : null}
+                {card.body || card.text || card.description ? <RichText text={String(card.body || card.text || card.description)} className="mt-3 text-[15px]" style={{ color: 'var(--muted)' }} /> : null}
+                {card.url ? <a href={String(card.url)} target="_blank" rel="noreferrer" className="mt-4 inline-block text-sm font-medium underline">Open</a> : null}
+              </article>
+            );
+          })}
         </div>
-      ))}
+      ) : null}
+      {section.imageUrl ? (
+        <img src={assetUrl(String(section.imageUrl))} alt={section.title || ''} loading="lazy"
+          className="mt-8 w-full border object-cover" style={{ borderColor: 'var(--border)', borderRadius: 'var(--radius)' }} />
+      ) : null}
     </>
+  );
+  return (
+    <section id={id} className="site-section" data-section={id} data-custom-layout={section.layout}
+      style={{ paddingBlock: 'calc(var(--section-spacing) * 0.8)', ...sectionStyle(theme, id) }}>
+      <Container>
+        <Reveal theme={theme} sectionId={id}>
+          {asCard
+            ? <div className="card p-8 sm:p-10" style={{ textAlign: centered ? 'center' : undefined }}>{inner}</div>
+            : twoCol
+              ? <div className="grid gap-10 lg:grid-cols-2">{inner}</div>
+              : <div style={{ textAlign: centered ? 'center' : undefined }}>{inner}</div>}
+        </Reveal>
+      </Container>
+    </section>
   );
 }
 
-export default function Home({ site }: { site: SiteData }) {
+/* ------------------------------------------------------------------ */
+/* Shelf (site.shelf)                                                  */
+/* ------------------------------------------------------------------ */
+function Shelf({ site, edit }: { site: SiteData; edit?: EditContext }) {
+  const { theme } = site;
+  const raw = (site as AnyRecord).shelf;
+  const items: AnyRecord[] = Array.isArray(raw) ? raw.map(asRecord).filter(isVisibleItem) : [];
+  return (
+    <section id="shelf" className="site-section" data-section="shelf"
+      style={{ paddingBlock: 'var(--section-spacing)', ...sectionStyle(theme, 'shelf') }}>
+      <Container>
+        <SectionHeading eyebrow="Shelf" title="On my shelf" theme={theme} sectionId="shelf" edit={edit} />
+        {items.length === 0 ? (
+          <p className="mt-8 border border-dashed p-8 text-center" style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}>
+            The shelf is empty for now — books, tools and things I am learning from will land here.
+          </p>
+        ) : (
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {items.map((item, i) => {
+              const title = String(item.title || item.name || 'Untitled');
+              const cover = String(item.imageUrl || item.coverUrl || item.cover || '');
+              const note = String(item.note || item.description || item.body || '');
+              const meta = [item.author, item.category || item.type, item.status]
+                .filter(Boolean).map(String).join(' · ');
+              const card = (
+                <article className="project-card shelf-card h-full p-6">
+                  {cover && <img src={assetUrl(cover)} alt="" loading="lazy"
+                    className="mb-5 h-40 w-full border object-cover"
+                    style={{ borderColor: 'var(--border)', borderRadius: 'calc(var(--radius) * 0.7)' }} />}
+                  <h3 className="font-heading text-xl font-semibold leading-snug">{title}</h3>
+                  {meta && <p className="eyebrow mt-2">{meta}</p>}
+                  {note && <RichText text={note} className="mt-3 text-[15px]" style={{ color: 'var(--muted)' }} />}
+                </article>
+              );
+              return (
+                <Reveal key={String(item._id || item.id || title)} theme={theme} sectionId="shelf" index={i} className="h-full">
+                  {item.url
+                    ? <a href={String(item.url)} target="_blank" rel="noreferrer" className="block h-full">{card}</a>
+                    : card}
+                </Reveal>
+              );
+            })}
+          </div>
+        )}
+      </Container>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Guestbook (site.guestbook approved notes + POST /api/guestbook)     */
+/* ------------------------------------------------------------------ */
+function Guestbook({ site, preview, edit }: { site: SiteData; preview?: boolean; edit?: EditContext }) {
+  const { theme } = site;
+  const raw = (site as AnyRecord).guestbook;
+  const notes: AnyRecord[] = Array.isArray(raw)
+    ? raw.map(asRecord).filter((n) => isVisibleItem(n) && n.approved !== false && n.status !== 'pending')
+    : [];
+  const [state, setState] = useState<{ kind: 'idle' | 'sending' | 'ok' | 'error'; text?: string }>({ kind: 'idle' });
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (preview) { setState({ kind: 'error', text: 'Preview mode — publish and use the live site to sign the guestbook.' }); return; }
+    const form = new FormData(e.currentTarget);
+    setState({ kind: 'sending' });
+    try {
+      const r = await apiFetch<{ message?: string }>('/api/guestbook', {
+        method: 'POST',
+        body: JSON.stringify({ name: form.get('name'), message: form.get('message'), website: form.get('website') || '' }),
+      });
+      setState({ kind: 'ok', text: r.message || 'Thanks for signing — your note is awaiting approval and will appear here once approved.' });
+      e.currentTarget.reset();
+    } catch (err) {
+      setState({ kind: 'error', text: err instanceof Error ? err.message : 'Could not sign the guestbook. Please try again.' });
+    }
+  };
+  return (
+    <section id="guestbook" className="site-section" data-section="guestbook"
+      style={{ paddingBlock: 'var(--section-spacing)', ...sectionStyle(theme, 'guestbook') }}>
+      <Container>
+        <SectionHeading eyebrow="Guestbook" title="Leave a note" theme={theme} sectionId="guestbook" edit={edit} />
+        <div className="mt-10 grid gap-10 lg:grid-cols-[1.1fr_0.9fr]">
+          <div>
+            {notes.length === 0 ? (
+              <p className="border border-dashed p-8 text-center" style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}>
+                No notes yet — be the first to sign.
+              </p>
+            ) : (
+              <ul className="grid gap-5 sm:grid-cols-2">
+                {notes.map((note, i) => (
+                  <li key={String(note._id || note.id || i)}>
+                    <Reveal theme={theme} sectionId="guestbook" index={i} className="h-full">
+                      <figure className="card guestbook-note h-full p-6">
+                        <RichText text={String(note.message || '')} style={{ color: 'var(--muted)' }} />
+                        <figcaption className="mt-4 text-sm font-semibold">
+                          — {String(note.name || 'Anonymous')}
+                          {note.createdAt ? (
+                            <span className="font-normal" style={{ color: 'var(--muted)' }}>
+                              {' · '}{new Date(String(note.createdAt)).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                            </span>
+                          ) : null}
+                        </figcaption>
+                      </figure>
+                    </Reveal>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <Reveal theme={theme} sectionId="guestbook" index={1}>
+            <form onSubmit={submit} className="card p-7 sm:p-8" aria-label="Sign the guestbook">
+              <label className="block text-sm font-medium">Your name
+                <input name="name" required minLength={2} maxLength={80} className="input mt-2" placeholder="Your name" autoComplete="name" />
+              </label>
+              <label className="mt-5 block text-sm font-medium">Message
+                <textarea name="message" required minLength={2} maxLength={500} rows={4} className="input mt-2 resize-y" placeholder="Say hello…" />
+              </label>
+              <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
+              <button type="submit" disabled={state.kind === 'sending'}
+                className="btn-primary mt-6 inline-flex items-center gap-2 px-6 py-3 text-sm disabled:opacity-60">
+                <Send size={15} /> {state.kind === 'sending' ? 'Signing…' : 'Sign guestbook'}
+              </button>
+              <p className="mt-3 text-[13px]" style={{ color: 'var(--muted)' }}>Notes appear after a quick approval.</p>
+              {state.kind === 'ok' && (
+                <p role="status" className="mt-4 flex items-start gap-2 text-sm" style={{ color: 'var(--accent-3)' }}>
+                  <CheckCircle2 size={17} className="mt-0.5 shrink-0" /> {state.text}
+                </p>
+              )}
+              {state.kind === 'error' && (
+                <p role="alert" className="mt-4 flex items-start gap-2 text-sm" style={{ color: 'var(--accent)' }}>
+                  <AlertCircle size={17} className="mt-0.5 shrink-0" /> {state.text}
+                </p>
+              )}
+            </form>
+          </Reveal>
+        </div>
+      </Container>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Section composition                                                 */
+/* ------------------------------------------------------------------ */
+type Renderer = (site: SiteData, preview: boolean, edit: EditContext) => ReactElement;
+const SECTION_RENDERERS: Record<string, Renderer> = {
+  hero: (site, preview, edit) => <Hero site={site} preview={preview} edit={edit} />,
+  about: (site, _p, edit) => <About site={site} edit={edit} />,
+  now: (site, _p, edit) => <NowSection site={site} edit={edit} />,
+  skills: (site, _p, edit) => <Skills site={site} edit={edit} />,
+  projects: (site, _p, edit) => <Projects site={site} edit={edit} />,
+  experience: (site, _p, edit) => <Experience site={site} edit={edit} />,
+  certifications: (site, _p, edit) => <Certifications site={site} edit={edit} />,
+  shelf: (site, _p, edit) => <Shelf site={site} edit={edit} />,
+  guestbook: (site, preview, edit) => <Guestbook site={site} preview={preview} edit={edit} />,
+  contact: (site, preview, edit) => <Contact site={site} preview={preview} edit={edit} />,
+};
+const DARK_SECTIONS = new Set(['skills', 'contact']);
+const MARQUEE_ITEMS = ['Python', 'Apache Spark', 'Machine Learning', 'FastAPI', 'SQL', 'MongoDB', 'XGBoost', 'Big Data'];
+
+export function SiteView({ site, preview, onSelectElement, onSelectSection }: SiteViewProps) {
+  const theme = site.theme;
+  const t = themeAny(theme);
+  const settings = asRecord(t.settings);
+  const layout = asRecord(t.layout);
+  const urlPreview = typeof window !== 'undefined'
+    && new URLSearchParams(window.location.search).has('preview');
+  const isPreview = preview ?? urlPreview;
+  const edit: EditContext = {
+    editable: Boolean(onSelectElement || onSelectSection),
+    onSelectElement, onSelectSection,
+  };
+  const hidden = new Set(site.content.hiddenSections || []);
+  const customs = customSections(site);
+  const customById = new Map(customs.map((c) => [c.id, c]));
+  const baseOrder = site.content.sectionsOrder?.length
+    ? [...site.content.sectionsOrder]
+    : ['hero', 'about', 'now', 'skills', 'projects', 'experience', 'certifications', 'contact'];
+  // Shelf: only when data is present (empty array still shows its empty state).
+  if (Array.isArray((site as AnyRecord).shelf) && !baseOrder.includes('shelf') && !hidden.has('shelf')) {
+    const at = baseOrder.indexOf('contact');
+    baseOrder.splice(at >= 0 ? at : baseOrder.length, 0, 'shelf');
+  }
+  // Guestbook: after contact by default, unless ordered/hidden/disabled.
+  if (!baseOrder.includes('guestbook') && !hidden.has('guestbook') && settings.guestbookEnabled !== false) {
+    baseOrder.push('guestbook');
+  }
+  // Custom sections not named in the order: after their anchor, else before contact.
+  for (const c of customs) {
+    if (baseOrder.includes(c.id) || baseOrder.includes(`custom-${c.id}`) || hidden.has(c.id)) continue;
+    const anchor = String(c.after || c.position || '');
+    const at = anchor && baseOrder.includes(anchor)
+      ? baseOrder.indexOf(anchor) + 1
+      : (baseOrder.indexOf('contact') >= 0 ? baseOrder.indexOf('contact') : baseOrder.length);
+    baseOrder.splice(at, 0, c.id);
+  }
+  const order = baseOrder.filter((id) =>
+    !hidden.has(id) && (SECTION_RENDERERS[id] || customById.has(id) || customById.has(id.replace(/^custom-/, ''))));
+  const marqueeOn = (theme.marqueeEnabled ?? true) && settings.marqueeEnabled !== false;
+  const marqueeBefore = order.includes('contact') ? 'contact' : order[order.length - 1];
+
+  const renderSection = (id: string): ReactElement => {
+    const custom = customById.get(id) || customById.get(id.replace(/^custom-/, ''));
+    if (custom && !SECTION_RENDERERS[id]) return <CustomSection site={site} section={custom} edit={edit} />;
+    return SECTION_RENDERERS[id](site, isPreview, edit);
+  };
+
+  return (
+    <div className={`site-view${edit.editable ? ' is-editable' : ''}`}
+      data-card-layout={String(layout.cardLayout || layout.cards || 'grid')}
+      data-grid-layout={String(layout.gridLayout || layout.grid || 'default')}
+      data-layout-alignment={String(layout.alignment || layout.textAlign || 'left')}>
+      {order.map((id) => (
+        <div key={id}>
+          {marqueeOn && id === marqueeBefore && (
+            <div className="marquee-strip" aria-hidden>
+              <Marquee theme={theme} items={MARQUEE_ITEMS} />
+            </div>
+          )}
+          <div
+            className="site-section-wrap" data-section-wrap={id}
+            style={DARK_SECTIONS.has(id) ? undefined : sectionStyle(theme, id)}
+            onClick={edit.editable ? (e) => {
+              const target = e.target as HTMLElement;
+              if (target.closest('a')) e.preventDefault();
+              if (!target.closest('[data-editable]')) onSelectSection?.(id);
+            } : undefined}
+          >
+            {renderSection(id)}
+          </div>
+        </div>
+      ))}
+      {marqueeOn && order.length === 0 && (
+        <div className="marquee-strip" aria-hidden><Marquee theme={theme} items={MARQUEE_ITEMS} /></div>
+      )}
+    </div>
+  );
+}
+
+/** One-page printable résumé (screen-hidden; @media print shows only this). */
+function PrintResume({ site }: { site: SiteData }) {
+  const { content } = site;
+  const skills = site.skills.filter(isVisibleItem);
+  const categories = [...new Set(skills.map((s) => s.category))];
+  const projects = site.projects.filter(isVisibleItem).slice(0, 5);
+  const experience = site.experience.filter(isVisibleItem).slice(0, 5);
+  return (
+    <section className="print-resume" aria-hidden>
+      <h1>{content.hero.headline}</h1>
+      <p className="print-sub">{content.hero.subheadline}</p>
+      <p className="print-meta">
+        {content.hero.email} · {content.hero.location} · {content.hero.github} · {content.hero.linkedin}
+      </p>
+      <h2>About</h2>
+      <p>{content.about.body}</p>
+      <h2>Education</h2>
+      <p><strong>{content.about.education.degree}</strong> — {content.about.education.institution}
+        {content.about.education.period ? ` (${content.about.education.period})` : ''}</p>
+      <h2>Skills</h2>
+      {categories.map((c) => (
+        <p key={c}><strong>{c}:</strong> {skills.filter((s) => s.category === c).map((s) => s.name).join(', ')}</p>
+      ))}
+      <h2>Projects</h2>
+      <ul>
+        {projects.map((p) => <li key={p.slug}><strong>{p.title}</strong> — {p.summary}</li>)}
+      </ul>
+      <h2>Experience &amp; Leadership</h2>
+      <ul>
+        {experience.map((e, i) => (
+          <li key={e._id || i}><strong>{e.role}</strong>, {e.organisation}{e.period ? ` (${e.period})` : ''} — {e.description}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export default function Home({ site, onSelectElement, onSelectSection }: {
+  site: SiteData; onSelectElement?: SelectHandler; onSelectSection?: SelectHandler;
+}) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [active, setActive] = useState('');
   const motionOn = useMotionEnabled(site.theme);
   useButtonRipple(site.theme);
+  useViewBeacon('home');
+  const settings = asRecord(themeAny(site.theme).settings);
+  const navEnabled = settings.navEnabled !== false && settings.showNav !== false;
+  const footerText = String(settings.footerText || settings.footer || '');
+  const resume = resumeSettings(site);
+
+  // SEO / document settings from theme.seo + theme.settings (no photo OG).
+  useEffect(() => {
+    applySeo(site.theme, {
+      title: `${site.content.hero.headline} — Building Intelligent Systems`,
+      description: site.content.hero.intro,
+    });
+  }, [site.theme, site.content.hero.headline, site.content.hero.intro]);
 
   // Scroll-spy for the animated nav indicator.
   useEffect(() => {
@@ -640,70 +1087,84 @@ export default function Home({ site }: { site: SiteData }) {
     return () => observer.disconnect();
   }, [site.content.sectionsOrder, site.content.hiddenSections]);
 
+  const navigate = (hash: string) => {
+    document.querySelector(hash)?.scrollIntoView({ behavior: motionOn ? 'smooth' : 'auto' });
+    window.history.replaceState(null, '', hash);
+  };
+
   return (
     <div className="relative min-h-screen">
       <AmbientBackground theme={site.theme} />
       <CustomCursor theme={site.theme} />
       <ScrollProgress theme={site.theme} />
-      <a href="#about" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-[var(--text)] focus:px-4 focus:py-2 focus:text-black">
+      <EasterEgg />
+      <KeyboardShortcuts navigate={navigate} />
+      <a href="#about" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-[var(--ink)] focus:px-4 focus:py-2 focus:text-[var(--paper)]">
         Skip to content
       </a>
-      <header className="fixed inset-x-0 top-0 z-50 border-b backdrop-blur-xl"
-        style={{ borderColor: 'var(--border)', background: 'color-mix(in srgb, var(--bg) 72%, transparent)' }}>
-        <Container>
-          <nav className="flex items-center justify-between py-3.5" aria-label="Primary">
-            <a href="#hero" aria-label="Back to top" className="flex h-9 w-9 items-center justify-center border font-heading text-sm font-semibold" style={{ borderColor: 'var(--border)', borderRadius: 10 }}>A</a>
-            <div className="hidden items-center gap-7 text-sm md:flex">
-              {NAV.map(([label, href]) => (
-                <a key={href} href={href} aria-current={active === href ? 'true' : undefined}
-                  className="nav-link transition hover:text-[var(--text)]"
-                  style={{ color: active === href ? 'var(--text)' : 'var(--muted)' }}>
-                  {label}
-                  {active === href && (
-                    motionOn
-                      ? <motion.span layoutId="nav-indicator" className="nav-indicator" aria-hidden
-                          transition={{ type: 'spring', stiffness: 420, damping: 34 }} />
-                      : <span className="nav-indicator" aria-hidden />
-                  )}
-                </a>
-              ))}
-              <Magnetic theme={site.theme}>
-                <a href="#contact" className="btn-primary px-4 py-2 text-[14px]">Contact Me</a>
-              </Magnetic>
-            </div>
-            <button className="btn-ghost px-3 py-2 text-sm md:hidden" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>
-              Menu <ChevronDown size={15} className="inline" />
-            </button>
-          </nav>
-          {menuOpen && (
-            <div className="flex flex-col gap-1 border-t py-3 md:hidden" style={{ borderColor: 'var(--border)' }}>
-              {NAV.map(([label, href]) => (
-                <a key={href} href={href} onClick={() => setMenuOpen(false)} aria-current={active === href ? 'true' : undefined}
-                  className="px-2 py-2.5 text-[15px] hover:underline"
-                  style={{ color: active === href ? 'var(--text)' : undefined }}>{label}</a>
-              ))}
-            </div>
-          )}
-        </Container>
-      </header>
-      <main className="relative z-10">
-        <SiteView site={site} />
-      </main>
-      <footer className="relative z-10 border-t" style={{ borderColor: 'var(--border)', background: 'color-mix(in srgb, var(--bg) 80%, transparent)' }}>
-        <Container className="flex flex-col items-center justify-between gap-4 py-10 text-sm sm:flex-row">
-          <p style={{ color: 'var(--muted)' }}>
-            © {new Date().getFullYear()} Aranyan T.
-            {site.content.hero.resumes[0] && (
-              <> · <a href={assetUrl(site.content.hero.resumes[0].url)} download className="text-link">Download Resume PDF</a></>
+      {navEnabled && (
+        <header className="site-header fixed inset-x-0 top-0 z-50 border-b backdrop-blur-xl"
+          style={{ borderColor: 'var(--border)', background: 'color-mix(in srgb, var(--bg) 82%, transparent)' }}>
+          <Container>
+            <nav className="site-nav flex items-center justify-between py-3.5" aria-label="Primary">
+              <a href="#hero" aria-label="Back to top" className="brand-mark" />
+              <div className="hidden items-center gap-7 text-sm md:flex">
+                {NAV.map(([label, href]) => (
+                  <a key={href} href={href} aria-current={active === href ? 'true' : undefined}
+                    className="nav-link transition hover:text-[var(--text)]"
+                    style={{ color: active === href ? 'var(--text)' : 'var(--muted)' }}>
+                    {label}
+                    {active === href && (
+                      motionOn
+                        ? <motion.span layoutId="nav-indicator" className="nav-indicator" aria-hidden
+                            transition={{ type: 'spring', stiffness: 420, damping: 34 }} />
+                        : <span className="nav-indicator" aria-hidden />
+                    )}
+                  </a>
+                ))}
+                <Magnetic theme={site.theme}>
+                  <a href="#contact" className="btn-primary px-4 py-2 text-[14px]">Contact Me</a>
+                </Magnetic>
+              </div>
+              <button className="btn-ghost px-3 py-2 text-sm md:hidden" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>
+                Menu <ChevronDown size={15} className="inline" />
+              </button>
+            </nav>
+            {menuOpen && (
+              <div className="flex flex-col gap-1 border-t py-3 md:hidden" style={{ borderColor: 'var(--border)' }}>
+                {NAV.map(([label, href]) => (
+                  <a key={href} href={href} onClick={() => setMenuOpen(false)} aria-current={active === href ? 'true' : undefined}
+                    className="px-2 py-2.5 text-[15px] hover:underline"
+                    style={{ color: active === href ? 'var(--text)' : undefined }}>{label}</a>
+                ))}
+              </div>
             )}
-          </p>
-          <div className="flex gap-3">
-            <a href={site.content.hero.github} target="_blank" rel="noreferrer" aria-label="GitHub" className="btn-ghost p-2.5"><Github size={16} /></a>
-            <a href={site.content.hero.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn" className="btn-ghost p-2.5"><Linkedin size={16} /></a>
-            <a href={`mailto:${site.content.hero.email}`} aria-label="Email" className="btn-ghost p-2.5"><Mail size={16} /></a>
-          </div>
-        </Container>
-      </footer>
+          </Container>
+        </header>
+      )}
+      <main className="relative z-10">
+        <SiteView site={site} onSelectElement={onSelectElement} onSelectSection={onSelectSection} />
+      </main>
+      <PrintResume site={site} />
+      {settings.showFooter !== false && (
+        <footer className="site-footer relative z-10 border-t" style={{ borderColor: 'var(--border)', background: 'color-mix(in srgb, var(--bg-2) 72%, transparent)' }}>
+          <Container className="flex flex-col items-center justify-between gap-4 py-10 text-sm sm:flex-row">
+            <p style={{ color: 'var(--muted)' }} data-editable="footer.text">
+              {footerText || `© ${new Date().getFullYear()} Aranyan T.`}
+              {resumeIn(site, 'footer') && (
+                <> · <a href={assetUrl(resume.url)} download className="text-link">{resume.buttonText}</a></>
+              )}
+              {' · '}<button type="button" onClick={() => window.print()} className="text-link">Print résumé</button>
+              {' · '}<span>Press <kbd className="shortcut-key">?</kbd> for shortcuts</span>
+            </p>
+            <div className="flex gap-3">
+              <a href={site.content.hero.github} target="_blank" rel="noreferrer" aria-label="GitHub" className="btn-ghost p-2.5"><Github size={16} /></a>
+              <a href={site.content.hero.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn" className="btn-ghost p-2.5"><Linkedin size={16} /></a>
+              <a href={`mailto:${site.content.hero.email}`} aria-label="Email" className="btn-ghost p-2.5"><Mail size={16} /></a>
+            </div>
+          </Container>
+        </footer>
+      )}
     </div>
   );
 }

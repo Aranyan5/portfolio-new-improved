@@ -1,3 +1,56 @@
+export interface ThreeDSettings {
+  enabled: boolean; perspective: number; rotationIntensity: number;
+  rotateX: number; rotateY: number; rotateZ: number; scale: number; speed: number;
+  floatingIntensity: number; mouseSensitivity: number;
+  lightingDirection: string; shadowIntensity: number;
+  depth: number; duration: number; performance: string;
+  [key: string]: unknown;
+}
+export interface CursorSettings {
+  enabled: boolean; mode: string; style?: string; color: string; outline: string;
+  size: number; speed: number; hoverScale: number;
+  trailIntensity: number; clickFeedback: boolean;
+  [key: string]: unknown;
+}
+export interface CustomSection {
+  id: string; title?: string; heading?: string; subheading?: string; body?: string;
+  type?: string; visible?: boolean; order?: number;
+  imageUrl?: string; videoUrl?: string; buttonText?: string; buttonUrl?: string;
+  items?: unknown[];
+  [key: string]: unknown;
+}
+export interface LayoutSettings {
+  sectionPadding: number; sectionMargin: number; sectionWidth: number;
+  alignment: string; cardLayout: string; customSections: CustomSection[];
+  [key: string]: unknown;
+}
+export interface SeoSettings {
+  title: string; description: string; ogTitle: string; ogDescription: string;
+  ogImageUrl: string; faviconUrl: string;
+  [key: string]: unknown;
+}
+export interface SiteSettings {
+  siteTitle: string; navEnabled: boolean; footerText: string;
+  reducedMotion: boolean; performanceMode: boolean;
+  accessibility: { highContrast: boolean; largeText: boolean; focusVisible: boolean } | boolean;
+  [key: string]: unknown;
+}
+export interface ResumeSettings {
+  url: string; buttonText: string; placement: string; enabled: boolean;
+  [key: string]: unknown;
+}
+export interface AnimationConfig {
+  enabled?: boolean; preset?: string; type?: string;
+  scrollAnimation?: string; hoverAnimation?: string;
+  duration?: number; delay?: number; distance?: number;
+  stagger?: number; staggerInterval?: number;
+  threshold?: number; scrollThreshold?: number;
+  once?: boolean; intensity?: number; speed?: number; easing?: string;
+  [key: string]: unknown;
+}
+export interface SavedPreset { id?: string; name?: string; [key: string]: unknown }
+export interface Palette { id?: string; name?: string; colors?: Record<string, string>; [key: string]: unknown }
+
 export interface Theme {
   fontFamily: string; headingFont: string; baseFontSize: number; headingSize: number; fontWeight: number;
   lineHeight: number; letterSpacing: number; bg: string; bgSecondary: string;
@@ -15,14 +68,39 @@ export interface Theme {
   idCardEnabled?: boolean; idCardTilt?: number; pageTransitionStyle?: string;
   skillsWheelEnabled?: boolean; skillsWheelSpeed?: number; skillsWheelDirection?: string;
   terminalEnabled?: boolean; marqueeEnabled?: boolean; marqueeSpeed?: number; magneticEnabled?: boolean; scrollProgressEnabled?: boolean;
-  [key: string]: string | number | boolean | undefined;
+  // Admin Studio (designVersion 7, Paper & Ink)
+  colorPreset?: string; typographyPreset?: string;
+  displayFont?: string; navFont?: string; buttonFont?: string;
+  mobileHeadingSize?: number; tabletHeadingSize?: number;
+  mobileBaseFontSize?: number; tabletBaseFontSize?: number;
+  textAlign?: string; textTransform?: string; textDecoration?: string; textOpacity?: number;
+  sectionBg?: string; buttonBg?: string; buttonText?: string; hoverColor?: string; shadowColor?: string;
+  animationDelay?: number; animationDistance?: number; staggerInterval?: number;
+  scrollThreshold?: number; animationOnce?: boolean; animationIntensity?: number;
+  perSectionAnimation?: Record<string, AnimationConfig>;
+  elementAnimations?: Record<string, AnimationConfig>;
+  animationPresets?: SavedPreset[]; savedAnimationPresets?: SavedPreset[];
+  palettes?: Palette[];
+  sectionPalettes?: Record<string, Palette | Record<string, string>>;
+  sectionColors?: Record<string, Record<string, string>>;
+  sectionStyles?: Record<string, Record<string, unknown>>;
+  typographyPresets?: SavedPreset[]; savedTypographyPresets?: SavedPreset[];
+  threeD?: Partial<ThreeDSettings>;
+  cursor?: Partial<CursorSettings>;
+  layout?: Partial<LayoutSettings>;
+  seo?: Partial<SeoSettings>;
+  settings?: Partial<SiteSettings>;
+  resume?: Partial<ResumeSettings>;
+  [key: string]: unknown;
 }
 
 export interface ResumeLink { label: string; url: string }
+export interface Availability { enabled: boolean; text: string }
 export interface Content {
   hero: {
     eyebrow: string; headline: string; subheadline: string; intro: string; location: string;
     email: string; github: string; linkedin: string; photoUrl: string; resumes: ResumeLink[];
+    availability?: Availability;
   };
   about: {
     heading: string; body: string;
@@ -31,6 +109,11 @@ export interface Content {
   };
   contact: { heading: string; body: string };
   now?: { heading: string; body: string };
+  seo?: Partial<SeoSettings>;
+  settings?: Partial<SiteSettings>;
+  resume?: Partial<ResumeSettings>;
+  footer?: { text: string } | string;
+  customSections?: CustomSection[];
   sectionsOrder: string[];
   hiddenSections: string[];
   [key: string]: unknown;
@@ -39,14 +122,48 @@ export interface Content {
 export interface Project {
   _id?: string; slug: string; title: string; summary: string; description: string;
   tags: string[]; category: string; githubUrl: string; liveUrl: string; imageUrl: string;
-  featured: boolean; order: number; published: boolean;
+  gallery?: string[];
+  featured: boolean; order: number; published: boolean; visible?: boolean;
+  createdAt?: string; updatedAt?: string;
 }
-export interface Skill { _id?: string; name: string; category: string; level: number; order: number }
-export interface Experience { _id?: string; role: string; organisation: string; period: string; type: string; description: string; order: number }
-export interface Certificate { _id?: string; title: string; issuer: string; year: string; imageUrl: string; credentialUrl: string; order: number }
+export interface GithubStats {
+  stars: number; forks: number; watchers: number; openIssues: number;
+  language: string | null; updatedAt: string | null; pushedAt: string | null;
+}
+export interface Skill {
+  _id?: string; name: string; category: string; level: number; order: number;
+  description?: string; visible?: boolean;
+}
+export interface Experience {
+  _id?: string; role: string; organisation: string; period: string; type: string;
+  description: string; order: number;
+  responsibilities?: string[]; linkUrl?: string; imageUrl?: string; visible?: boolean;
+}
+export interface Certificate {
+  _id?: string; title: string; issuer: string; year: string; imageUrl: string;
+  credentialUrl: string; order: number;
+  issueDate?: string; documentUrl?: string; visible?: boolean;
+}
+export interface ShelfItem {
+  _id?: string; title: string; type: string; author?: string; source?: string;
+  url?: string; status?: string; note?: string; description?: string;
+  imageUrl?: string; visible?: boolean; order: number;
+  createdAt?: string; updatedAt?: string;
+}
+export interface GuestbookEntry {
+  _id: string; name: string; message: string;
+  status?: 'pending' | 'approved' | 'rejected'; createdAt: string;
+}
+export interface MediaFile {
+  _id: string; id?: string; filename: string; originalName?: string;
+  folder: string; alt: string; contentType: string; size: number; url: string;
+  createdAt?: string; updatedAt?: string;
+}
 export interface SiteData {
   content: Content; theme: Theme; projects: Project[]; skills: Skill[];
-  experience: Experience[]; certificates: Certificate[]; fromApi: boolean;
+  experience: Experience[]; certificates: Certificate[]; shelf?: ShelfItem[];
+  draftUpdatedAt?: string | null; publishedUpdatedAt?: string | null; lastPublishedAt?: string | null;
+  fromApi: boolean;
 }
 export interface ContactMessage {
   _id: string; name: string; email: string; subject: string; message: string;

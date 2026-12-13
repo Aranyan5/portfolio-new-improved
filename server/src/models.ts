@@ -15,7 +15,7 @@ const AdminSchema = new Schema<AdminDoc>(
   timestamps,
 );
 
-export interface SingletonDoc { key: string; draft: unknown; published: unknown }
+export interface SingletonDoc { key: string; draft: unknown; published: unknown; createdAt?: Date; updatedAt?: Date }
 const singleton = () =>
   new Schema<SingletonDoc>(
     { key: { type: String, required: true, unique: true, default: 'main' }, draft: { type: Schema.Types.Mixed, required: true }, published: { type: Schema.Types.Mixed, required: true } },
@@ -33,25 +33,27 @@ const ProjectSchema = new Schema(
     githubUrl: { type: String, default: '' },
     liveUrl: { type: String, default: '' },
     imageUrl: { type: String, default: '' },
+    gallery: { type: [String], default: [] },
     featured: { type: Boolean, default: false },
     order: { type: Number, default: 0 },
     published: { type: Boolean, default: true },
+    visible: { type: Boolean, default: true },
   },
   timestamps,
 );
 
 const SkillSchema = new Schema(
-  { name: { type: String, required: true, trim: true }, category: { type: String, required: true }, level: { type: Number, min: 0, max: 100, default: 70 }, order: { type: Number, default: 0 } },
+  { name: { type: String, required: true, trim: true }, category: { type: String, required: true }, level: { type: Number, min: 0, max: 100, default: 70 }, description: { type: String, default: '' }, visible: { type: Boolean, default: true }, order: { type: Number, default: 0 } },
   timestamps,
 );
 
 const ExperienceSchema = new Schema(
-  { role: { type: String, required: true }, organisation: { type: String, required: true }, period: { type: String, default: '' }, type: { type: String, default: 'Experience' }, description: { type: String, default: '' }, order: { type: Number, default: 0 } },
+  { role: { type: String, required: true }, organisation: { type: String, required: true }, period: { type: String, default: '' }, type: { type: String, default: 'Experience' }, description: { type: String, default: '' }, responsibilities: { type: [String], default: [] }, linkUrl: { type: String, default: '' }, imageUrl: { type: String, default: '' }, visible: { type: Boolean, default: true }, order: { type: Number, default: 0 } },
   timestamps,
 );
 
 const CertificateSchema = new Schema(
-  { title: { type: String, required: true }, issuer: { type: String, default: '' }, year: { type: String, default: '' }, imageUrl: { type: String, default: '' }, credentialUrl: { type: String, default: '' }, order: { type: Number, default: 0 } },
+  { title: { type: String, required: true }, issuer: { type: String, default: '' }, year: { type: String, default: '' }, issueDate: { type: String, default: '' }, imageUrl: { type: String, default: '' }, documentUrl: { type: String, default: '' }, credentialUrl: { type: String, default: '' }, visible: { type: Boolean, default: true }, order: { type: Number, default: 0 } },
   timestamps,
 );
 
@@ -68,6 +70,9 @@ const ContactMessageSchema = new Schema(
 
 export interface UploadDoc {
   filename: string;
+  originalName: string;
+  folder: string;
+  alt: string;
   contentType: string;
   data: Buffer;
   size: number;
@@ -77,6 +82,10 @@ export interface UploadDoc {
 const UploadSchema = new Schema<UploadDoc>(
   {
     filename: { type: String, required: true, trim: true, maxlength: 200 },
+    originalName: { type: String, default: '', trim: true, maxlength: 200 },
+    // File-manager organisation: logical folder label (bytes stay in Mongo).
+    folder: { type: String, default: 'general', trim: true, maxlength: 80, index: true },
+    alt: { type: String, default: '', trim: true, maxlength: 500 },
     contentType: { type: String, required: true, trim: true, maxlength: 100 },
     // File bytes live in MongoDB so uploads survive serverless (read-only,
     // ephemeral filesystem) deployments such as Vercel. Limit: 4 MB.
@@ -90,6 +99,46 @@ const PublishedVersionSchema = new Schema(
   { label: { type: String, default: 'publish' }, snapshot: { type: Schema.Types.Mixed, required: true } },
   timestamps,
 );
+
+const GuestbookEntrySchema = new Schema(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 80 },
+    message: { type: String, required: true, trim: true, maxlength: 1000 },
+    // Moderation: public submissions start pending and only approved
+    // entries are ever served publicly.
+    status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending', index: true },
+  },
+  timestamps,
+);
+
+const ShelfItemSchema = new Schema(
+  {
+    title: { type: String, required: true, trim: true, maxlength: 300 },
+    type: { type: String, enum: ['book', 'course', 'topic', 'tool', 'article', 'other'], default: 'topic' },
+    author: { type: String, default: '' },
+    source: { type: String, default: '' },
+    url: { type: String, default: '' },
+    status: { type: String, enum: ['learning', 'reading', 'completed', 'wishlist', 'exploring'], default: 'learning' },
+    note: { type: String, default: '' },
+    description: { type: String, default: '' },
+    imageUrl: { type: String, default: '' },
+    visible: { type: Boolean, default: true },
+    order: { type: Number, default: 0 },
+  },
+  timestamps,
+);
+
+/** Aggregate page views only: one counter per path per day. No IP, user
+ *  agent, cookie or any per-visitor data is ever stored. */
+const PageViewSchema = new Schema(
+  {
+    path: { type: String, required: true, trim: true, maxlength: 200 },
+    day: { type: String, required: true, maxlength: 10 }, // YYYY-MM-DD (UTC)
+    count: { type: Number, default: 0, min: 0 },
+  },
+  timestamps,
+);
+PageViewSchema.index({ path: 1, day: 1 }, { unique: true });
 
 function model<T>(name: string, schema: Schema<T>): Model<T> {
   return (mongoose.models[name] as Model<T>) || mongoose.model<T>(name, schema);
@@ -105,3 +154,9 @@ export const Certificate = model('Certificate', CertificateSchema);
 export const ContactMessage = model('ContactMessage', ContactMessageSchema);
 export const PublishedVersion = model('PublishedVersion', PublishedVersionSchema);
 export const Upload = model<UploadDoc>('Upload', UploadSchema);
+/** File-manager alias: palettes/animation & typography presets live inside the
+ *  theme document (see design.ts), organised media files live here. */
+export const MediaFile = Upload;
+export const GuestbookEntry = model('GuestbookEntry', GuestbookEntrySchema);
+export const ShelfItem = model('ShelfItem', ShelfItemSchema);
+export const PageView = model('PageView', PageViewSchema);

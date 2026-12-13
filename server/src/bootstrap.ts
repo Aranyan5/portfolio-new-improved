@@ -1,5 +1,5 @@
-import { PortfolioContent, ThemeConfig, Project, Skill, Experience, Certificate } from './models.js';
-import { defaultContent, defaultTheme, seedProjects, seedSkills, seedExperience, seedCertificates } from './seedData.js';
+import { PortfolioContent, ThemeConfig, Project, Skill, Experience, Certificate, ShelfItem } from './models.js';
+import { defaultContent, defaultTheme, seedProjects, seedSkills, seedExperience, seedCertificates, seedShelf } from './seedData.js';
 
 /**
  * First-run auto-seed: fills empty collections with Aranyan's real default
@@ -49,5 +49,6 @@ export async function ensureSeeded(): Promise<void> {
     seedCollection(Skill as unknown as typeof Project, seedSkills as Record<string, unknown>[], ['name', 'category']),
     seedCollection(Experience as unknown as typeof Project, seedExperience as Record<string, unknown>[], ['role', 'organisation', 'period']),
     seedCollection(Certificate as unknown as typeof Project, seedCertificates as Record<string, unknown>[], ['title', 'issuer']),
+    seedCollection(ShelfItem as unknown as typeof Project, seedShelf as Record<string, unknown>[], ['title', 'type']),
   ]);
 }

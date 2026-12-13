@@ -36,6 +36,14 @@ export const changePasswordSchema = z.object({
   path: ['newPassword'],
 });
 
+/** '' , an absolute URL, or a site-relative path (e.g. /api/uploads/<id>). */
+const urlOrPath = z.union([
+  z.literal(''),
+  z.string().url().max(1000),
+  z.string().max(1000).regex(/^\/(?!\/)[^\s]*$/, 'Must be a URL or site-relative path'),
+]);
+const order = z.number().int().min(-999).max(999).optional().default(0);
+
 export const projectSchema = z.object({
   slug: z.string().trim().toLowerCase().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be kebab-case'),
   title: z.string().trim().min(2).max(200),
@@ -46,16 +54,20 @@ export const projectSchema = z.object({
   githubUrl: z.union([z.literal(''), z.string().url()]).optional().default(''),
   liveUrl: z.union([z.literal(''), z.string().url()]).optional().default(''),
   imageUrl: z.string().max(1000).optional().default(''),
+  gallery: z.array(z.string().max(1000)).max(20).optional().default([]),
   featured: z.boolean().optional().default(false),
-  order: z.number().int().min(-999).max(999).optional().default(0),
+  order,
   published: z.boolean().optional().default(true),
+  visible: z.boolean().optional().default(true),
 });
 
 export const skillSchema = z.object({
   name: z.string().trim().min(1).max(120),
   category: z.string().trim().min(1).max(120),
   level: z.number().min(0).max(100).optional().default(0),
-  order: z.number().int().optional().default(0),
+  description: z.string().max(600).optional().default(''),
+  visible: z.boolean().optional().default(true),
+  order,
 });
 
 export const experienceSchema = z.object({
@@ -64,34 +76,161 @@ export const experienceSchema = z.object({
   period: z.string().max(120).optional().default(''),
   type: z.string().max(80).optional().default('Experience'),
   description: z.string().max(4000).optional().default(''),
-  order: z.number().int().optional().default(0),
+  responsibilities: z.array(z.string().trim().min(1).max(500)).max(20).optional().default([]),
+  linkUrl: urlOrPath.optional().default(''),
+  imageUrl: z.string().max(1000).optional().default(''),
+  visible: z.boolean().optional().default(true),
+  order,
 });
 
 export const certificateSchema = z.object({
   title: z.string().trim().min(1).max(300),
   issuer: z.string().max(200).optional().default(''),
   year: z.string().max(40).optional().default(''),
+  issueDate: z.string().max(40).optional().default(''),
   imageUrl: z.string().max(1000).optional().default(''),
+  documentUrl: urlOrPath.optional().default(''),
   credentialUrl: z.union([z.literal(''), z.string().url()]).optional().default(''),
-  order: z.number().int().optional().default(0),
+  visible: z.boolean().optional().default(true),
+  order,
 });
 
-/** Draft content/theme are free-form JSON edited in the CMS; require an object of sane size. */
+/* ---------- Admin Studio: theme / content validation ---------- */
+
 const color = z.string().trim().max(60).regex(/^(#[0-9a-fA-F]{3,8}|rgba?\([\d\s.,%]+\)|hsla?\([\d\s.,%]+\)|transparent)$/, 'Invalid colour');
 const font = z.string().trim().min(1).max(200).regex(/^[\w\s,'"\-]+$/, 'Invalid font family');
+const shortText = (max = 200) => z.string().trim().max(max);
+const sectionId = z.string().trim().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Section id must be kebab-case').max(60);
+const boundedRecord = <T extends z.ZodTypeAny>(value: T, max = 40) =>
+  z.record(z.string().max(80), value).refine((r) => Object.keys(r).length <= max, 'Too many entries');
 
-/** Validated Visual Studio design config. Unknown keys pass through for
+export const animationConfigSchema = z.object({
+  enabled: z.boolean().optional(),
+  preset: shortText(60).optional(), type: shortText(60).optional(),
+  scrollAnimation: shortText(60).optional(), hoverAnimation: shortText(60).optional(),
+  duration: z.number().min(0).max(5).optional(), delay: z.number().min(0).max(5).optional(),
+  distance: z.number().min(0).max(400).optional(), stagger: z.number().min(0).max(2).optional(),
+  staggerInterval: z.number().min(0).max(2).optional(),
+  threshold: z.number().min(0).max(1).optional(), scrollThreshold: z.number().min(0).max(1).optional(),
+  once: z.boolean().optional(), intensity: z.number().min(0).max(3).optional(),
+  speed: z.number().min(0.1).max(4).optional(), easing: shortText(60).optional(),
+}).passthrough();
+
+const savedPresetSchema = z.object({
+  id: shortText(80).optional(), name: shortText(120).optional(),
+}).passthrough();
+
+const paletteSchema = z.object({
+  id: shortText(80).optional(), name: shortText(120).optional(),
+  colors: boundedRecord(color, 24).optional(),
+}).passthrough();
+
+export const customSectionSchema = z.object({
+  id: sectionId,
+  title: shortText(200).optional().default(''),
+  heading: shortText(300).optional().default(''),
+  subheading: shortText(300).optional().default(''),
+  body: z.string().max(8000).optional().default(''),
+  type: z.enum(['text', 'gallery', 'cta', 'stats', 'list', 'image', 'video', 'custom']).optional().default('text'),
+  visible: z.boolean().optional().default(true),
+  order: z.number().int().min(-999).max(999).optional(),
+  imageUrl: z.string().max(1000).optional().default(''),
+  videoUrl: z.string().max(1000).optional().default(''),
+  buttonText: shortText(120).optional().default(''),
+  buttonUrl: urlOrPath.optional().default(''),
+  items: z.array(z.union([z.string().max(1000), z.object({}).passthrough()])).max(50).optional().default([]),
+}).passthrough();
+
+export const seoSchema = z.object({
+  title: shortText(200).optional(), description: z.string().max(500).optional(),
+  ogTitle: shortText(200).optional(), ogDescription: z.string().max(500).optional(),
+  ogImageUrl: z.string().max(1000).optional(), faviconUrl: z.string().max(1000).optional(),
+  keywords: z.union([z.string().max(500), z.array(shortText(80)).max(30)]).optional(),
+}).passthrough();
+
+export const settingsSchema = z.object({
+  siteTitle: shortText(200).optional(), navEnabled: z.boolean().optional(),
+  footerText: z.string().max(500).optional(),
+  reducedMotion: z.boolean().optional(), performanceMode: z.boolean().optional(),
+  accessibility: z.union([
+    z.boolean(),
+    z.object({
+      highContrast: z.boolean().optional(), largeText: z.boolean().optional(),
+      focusVisible: z.boolean().optional(),
+    }).passthrough(),
+  ]).optional(),
+}).passthrough();
+
+export const resumeSettingsSchema = z.object({
+  url: z.string().max(1000).optional(), buttonText: shortText(120).optional(),
+  placement: z.enum(['hero', 'about', 'contact', 'footer', 'nav', 'hidden']).optional(),
+  enabled: z.boolean().optional(),
+}).passthrough();
+
+const threeDSchema = z.object({
+  enabled: z.boolean().optional(),
+  perspective: z.number().min(200).max(4000).optional(),
+  rotationIntensity: z.number().min(0).max(3).optional(),
+  rotateX: z.number().min(-90).max(90).optional(),
+  rotateY: z.number().min(-90).max(90).optional(),
+  rotateZ: z.number().min(-180).max(180).optional(),
+  scale: z.number().min(0.5).max(2).optional(),
+  speed: z.number().min(0).max(4).optional(),
+  floatingIntensity: z.number().min(0).max(3).optional(),
+  mouseSensitivity: z.number().min(0).max(3).optional(),
+  lightingDirection: z.enum(['top-left', 'top', 'top-right', 'left', 'right', 'bottom-left', 'bottom', 'bottom-right', 'none']).optional(),
+  shadowIntensity: z.number().min(0).max(1).optional(),
+  depth: z.number().min(0).max(200).optional(),
+  duration: z.number().min(0).max(5).optional(),
+  performance: z.enum(['auto', 'low', 'balanced', 'high']).optional(),
+}).passthrough();
+
+const cursorSchema = z.object({
+  enabled: z.boolean().optional(),
+  mode: z.enum(['ring', 'dot', 'ring-dot', 'trail', 'glow', 'none', 'custom']).optional(),
+  style: z.enum(['ring', 'dot', 'ring-dot', 'trail', 'glow', 'none', 'custom']).optional(),
+  color: color.optional(), outline: color.optional(),
+  size: z.number().min(8).max(96).optional(),
+  speed: z.number().min(0.1).max(4).optional(),
+  hoverScale: z.number().min(1).max(4).optional(),
+  trailIntensity: z.number().min(0).max(1).optional(),
+  clickFeedback: z.boolean().optional(),
+}).passthrough();
+
+const layoutSchema = z.object({
+  sectionPadding: z.number().min(0).max(320).optional(),
+  sectionMargin: z.number().min(0).max(320).optional(),
+  sectionWidth: z.number().min(480).max(1920).optional(),
+  alignment: z.enum(['left', 'center', 'right']).optional(),
+  cardLayout: z.enum(['grid', 'list', 'masonry', 'carousel', 'stack']).optional(),
+  customSections: z.array(customSectionSchema).max(30).optional(),
+}).passthrough();
+
+/** Validated Admin Studio design config. Unknown keys pass through for
  *  forward compatibility; every known control is range/enum checked. */
 export const themeSchema = z.object({
   designVersion: z.number().int().min(1).max(99).optional(),
+  colorPreset: shortText(80).optional(), typographyPreset: shortText(80).optional(),
   fontFamily: font.optional(), headingFont: font.optional(),
+  displayFont: font.optional(), navFont: font.optional(), buttonFont: font.optional(),
   baseFontSize: z.number().min(12).max(24).optional(),
   headingSize: z.number().min(24).max(96).optional(),
+  mobileHeadingSize: z.number().min(18).max(72).optional(),
+  tabletHeadingSize: z.number().min(20).max(84).optional(),
+  mobileBaseFontSize: z.number().min(11).max(22).optional(),
+  tabletBaseFontSize: z.number().min(11).max(24).optional(),
   fontWeight: z.number().min(100).max(900).optional(), headingFontWeight: z.number().min(100).max(900).optional(),
   lineHeight: z.number().min(1).max(2.4).optional(),
   letterSpacing: z.number().min(-3).max(6).optional(),
-  bg: color.optional(), bgSecondary: color.optional(), accent: color.optional(), accent2: color.optional(), accent3: color.optional(),
+  textAlign: z.enum(['left', 'center', 'right', 'justify']).optional(),
+  textTransform: z.enum(['none', 'uppercase', 'lowercase', 'capitalize']).optional(),
+  textDecoration: z.enum(['none', 'underline', 'line-through']).optional(),
+  textOpacity: z.number().min(0).max(1).optional(),
+  bg: color.optional(), bgSecondary: color.optional(), sectionBg: color.optional(),
+  accent: color.optional(), accent2: color.optional(), accent3: color.optional(),
   text: color.optional(), muted: color.optional(), card: color.optional(), border: color.optional(),
+  buttonBg: color.optional(), buttonText: color.optional(), hoverColor: color.optional(),
+  shadowColor: color.optional(),
   gradientFrom: color.optional(), gradientTo: color.optional(),
   gradientAngle: z.number().min(0).max(360).optional(),
   sectionSpacing: z.number().min(24).max(220).optional(),
@@ -106,21 +245,46 @@ export const themeSchema = z.object({
   animationsEnabled: z.boolean().optional(),
   animationSpeed: z.number().min(0.1).max(4).optional(),
   animationDuration: z.number().min(0.05).max(3).optional(),
-  animationPreset: z.enum(['cinematic', 'subtle', 'playful', 'minimal']).optional(),
-  transitionStyle: z.enum(['ease-out', 'ease-in-out', 'linear']).optional(),
-  scrollAnimation: z.enum(['fade-up', 'fade', 'slide-left', 'zoom']).optional(),
-  hoverAnimation: z.enum(['lift', 'none']).optional(),
-  shadowIntensity: z.number().min(0).max(1).optional(), cursorEnabled: z.boolean().optional(), cursorSize: z.number().min(16).max(72).optional(), cursorStyle: z.enum(['ring','dot','ring-dot']).optional(),
-  heroSize: z.number().min(60).max(220).optional(), buttonStyle: z.enum(['solid','outline','pill']).optional(),
+  animationPreset: z.enum(['cinematic', 'subtle', 'playful', 'minimal', 'editorial', 'gentle', 'bold', 'none', 'custom']).optional(),
+  transitionStyle: z.enum(['ease', 'ease-out', 'ease-in', 'ease-in-out', 'linear', 'spring']).optional(),
+  scrollAnimation: z.enum(['fade-up', 'fade-down', 'fade', 'slide-left', 'slide-right', 'zoom', 'scale', 'blur', 'none']).optional(),
+  hoverAnimation: z.enum(['lift', 'none', 'scale', 'glow', 'tilt', 'underline']).optional(),
+  animationDelay: z.number().min(0).max(5).optional(),
+  animationDistance: z.number().min(0).max(400).optional(),
+  staggerInterval: z.number().min(0).max(2).optional(),
+  scrollThreshold: z.number().min(0).max(1).optional(),
+  animationOnce: z.boolean().optional(),
+  animationIntensity: z.number().min(0).max(3).optional(),
+  perSectionAnimation: boundedRecord(animationConfigSchema).optional(),
+  elementAnimations: boundedRecord(animationConfigSchema, 100).optional(),
+  animationPresets: z.array(savedPresetSchema).max(50).optional(),
+  savedAnimationPresets: z.array(savedPresetSchema).max(50).optional(),
+  palettes: z.array(paletteSchema).max(50).optional(),
+  sectionPalettes: boundedRecord(z.union([paletteSchema, boundedRecord(color, 24)])).optional(),
+  sectionColors: boundedRecord(boundedRecord(color, 24)).optional(),
+  sectionStyles: boundedRecord(z.object({}).passthrough()).optional(),
+  typographyPresets: z.array(savedPresetSchema).max(50).optional(),
+  savedTypographyPresets: z.array(savedPresetSchema).max(50).optional(),
+  threeD: threeDSchema.optional(),
+  cursor: cursorSchema.optional(),
+  layout: layoutSchema.optional(),
+  seo: seoSchema.optional(),
+  settings: settingsSchema.optional(),
+  resume: resumeSettingsSchema.optional(),
+  shadowIntensity: z.number().min(0).max(1).optional(),
+  cursorEnabled: z.boolean().optional(), cursorSize: z.number().min(16).max(72).optional(),
+  cursorStyle: z.enum(['ring', 'dot', 'ring-dot', 'trail', 'glow', 'none']).optional(),
+  heroSize: z.number().min(60).max(220).optional(),
+  buttonStyle: z.enum(['solid', 'outline', 'pill', 'ghost', 'underline']).optional(),
   buttonRadius: z.number().min(0).max(40).optional(), borderWidth: z.number().min(0).max(4).optional(),
   cursorSpeed: z.number().min(0.2).max(3).optional(), cursorHoverScale: z.number().min(1).max(3).optional(),
-  heroAnimation: z.enum(['chars','words','fade','none']).optional(),
+  heroAnimation: z.enum(['chars', 'words', 'fade', 'none']).optional(),
   imageBlendEnabled: z.boolean().optional(), imageBlendOpacity: z.number().min(0).max(0.85).optional(),
   imageBlendPosition: z.number().min(0).max(100).optional(), imageBlendSize: z.number().min(25).max(110).optional(),
   idCardEnabled: z.boolean().optional(), idCardTilt: z.number().min(0).max(16).optional(),
-  pageTransitionStyle: z.enum(['fade','slide','mask']).optional(),
+  pageTransitionStyle: z.enum(['fade', 'slide', 'mask', 'none']).optional(),
   skillsWheelEnabled: z.boolean().optional(), skillsWheelSpeed: z.number().min(0).max(3).optional(),
-  skillsWheelDirection: z.enum(['clockwise','counterclockwise']).optional(),
+  skillsWheelDirection: z.enum(['clockwise', 'counterclockwise']).optional(),
   terminalEnabled: z.boolean().optional(), marqueeEnabled: z.boolean().optional(), marqueeSpeed: z.number().min(0.1).max(3).optional(),
   magneticEnabled: z.boolean().optional(), scrollProgressEnabled: z.boolean().optional(),
   particlesEnabled: z.boolean().optional(), meshEnabled: z.boolean().optional(),
@@ -128,14 +292,77 @@ export const themeSchema = z.object({
 }).passthrough().refine((d) => JSON.stringify(d).length < 200_000, 'Theme payload too large');
 
 export const SECTION_IDS = ['hero', 'about', 'now', 'skills', 'projects', 'experience', 'certifications', 'contact'] as const;
+/** Built-in sections plus admin-created custom sections (kebab-case ids). */
+const sectionOrder = z.array(sectionId).max(30)
+  .refine((a) => new Set(a).size === a.length, 'Duplicate section in order');
+
 export const contentSchema = z.object({
-  sectionsOrder: z.array(z.enum(SECTION_IDS)).max(8)
-    .refine((a) => new Set(a).size === a.length, 'Duplicate section in order').optional(),
-  hiddenSections: z.array(z.enum(SECTION_IDS)).max(8).optional(),
+  sectionsOrder: sectionOrder.optional(),
+  hiddenSections: z.array(sectionId).max(30)
+    .refine((a) => new Set(a).size === a.length, 'Duplicate section in hiddenSections').optional(),
+  customSections: z.array(customSectionSchema).max(30)
+    .refine((a) => new Set(a.map((s) => s.id)).size === a.length, 'Duplicate custom section id').optional(),
+  seo: seoSchema.optional(),
+  settings: settingsSchema.optional(),
+  resume: resumeSettingsSchema.optional(),
+  footer: z.union([
+    z.string().max(500),
+    z.object({ text: z.string().max(500).optional() }).passthrough(),
+  ]).optional(),
 }).passthrough().refine((d) => JSON.stringify(d).length < 200_000, 'Content payload too large');
 
 export const draftSchema = z.object({
   data: z.record(z.string(), z.unknown()).refine((d) => JSON.stringify(d).length < 200_000, 'Draft payload too large'),
+});
+
+/* ---------- File manager ---------- */
+
+export const folderName = z.string().trim().max(80)
+  .regex(/^[\w][\w\s\-/]*$/, 'Invalid folder name')
+  .refine((f) => !f.split('/').some((part) => part === '..' || part.trim() === ''), 'Invalid folder name');
+
+export const filePatchSchema = z.object({
+  filename: z.string().trim().min(1).max(200)
+    .regex(/^[^/\\\0]+$/, 'Filename must not contain path separators').optional(),
+  folder: folderName.optional(),
+  alt: z.string().trim().max(500).optional(),
+}).refine((d) => d.filename !== undefined || d.folder !== undefined || d.alt !== undefined,
+  'Provide filename, folder and/or alt');
+
+export const uploadMetaSchema = z.object({
+  folder: folderName.optional().default('general'),
+  alt: z.string().trim().max(500).optional().default(''),
+});
+
+/* ---------- Guestbook / shelf / page views ---------- */
+
+export const guestbookSchema = z.object({
+  name: z.string().trim().min(2, 'Name is too short').max(80),
+  message: z.string().trim().min(2, 'Message is too short').max(1000),
+  website: z.string().max(0).optional().default(''), // honeypot
+});
+export const guestbookPatchSchema = z.object({
+  status: z.enum(['pending', 'approved', 'rejected']).optional(),
+  approved: z.boolean().optional(),
+}).refine((d) => d.status !== undefined || d.approved !== undefined, 'Provide status or approved');
+
+export const shelfSchema = z.object({
+  title: z.string().trim().min(1).max(300),
+  type: z.enum(['book', 'course', 'topic', 'tool', 'article', 'other']).optional().default('topic'),
+  author: z.string().max(200).optional().default(''),
+  source: z.string().max(200).optional().default(''),
+  url: urlOrPath.optional().default(''),
+  status: z.enum(['learning', 'reading', 'completed', 'wishlist', 'exploring']).optional().default('learning'),
+  note: z.string().max(1000).optional().default(''),
+  description: z.string().max(2000).optional().default(''),
+  imageUrl: z.string().max(1000).optional().default(''),
+  visible: z.boolean().optional().default(true),
+  order,
+});
+
+export const pageViewSchema = z.object({
+  path: z.string().trim().min(1).max(200)
+    .regex(/^\/(?!\/)[^\s?#]*$/, 'Path must be a site-relative path without query or fragment'),
 });
 
 export function zodError(err: z.ZodError): string {
