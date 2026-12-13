@@ -126,9 +126,9 @@ function Hero({ site, preview, edit }: { site: SiteData; preview?: boolean; edit
       <FloatingShapes theme={theme} />
       {(theme.imageBlendEnabled ?? true) && (
         <div aria-hidden className="hero-blend" style={{
-          opacity: theme.imageBlendOpacity ?? 0.32,
-          width: `min(${theme.imageBlendSize ?? 62}%, 760px)`,
-          left: `${theme.imageBlendPosition ?? 78}%`,
+          opacity: theme.imageBlendOpacity ?? 0.12,
+          width: `min(${theme.imageBlendSize ?? 46}%, 560px)`,
+          left: `${theme.imageBlendPosition ?? 86}%`,
         }}>
           <img src={assetUrl('/profile.png')} alt="" />
         </div>
@@ -549,16 +549,16 @@ function Certifications({ site, edit }: { site: SiteData; edit?: EditContext }) 
     return () => window.removeEventListener('keydown', onKey);
   }, [selected]);
   return (
-    <section id="certifications" className="site-section" data-section="certifications" style={{ paddingBlock: 'var(--section-spacing)' }}>
+    <section id="certifications" className="site-section" data-section="certifications" style={{ paddingBlock: 'var(--section-spacing)', '--layout-width': 'var(--container)' } as CSSProperties}>
       <Container>
         <SectionHeading eyebrow="Certificates" title="Certificates" theme={theme} sectionId="certifications" edit={edit} />
         {certificates.length === 0 ? (
           <p className="mt-8 border p-8 text-center" style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}>Certificates will appear here soon.</p>
         ) : (
-          <div className="mt-10 grid gap-5 sm:grid-cols-2">
+          <div className="cert-grid mt-10 grid w-full gap-5">
             {certificates.map((c, i) => (
-              <Reveal key={c._id || c.title} theme={theme} sectionId="certifications" index={i}>
-                <article className="project-card cert-polaroid p-6">
+              <Reveal key={c._id || c.title} theme={theme} sectionId="certifications" index={i} className="h-full">
+                <article className="project-card cert-polaroid h-full p-6">
                   <Award size={20} style={{ color: 'var(--accent-2)' }} aria-hidden />
                   <h3 className="font-heading mt-4 text-[1.35rem] font-semibold leading-snug">{c.title}</h3>
                   <p className="mt-1" style={{ color: 'var(--muted)' }}>{c.issuer}{c.year ? ` · ${c.year}` : ''}</p>
@@ -786,7 +786,7 @@ function Shelf({ site, edit }: { site: SiteData; edit?: EditContext }) {
   const items: AnyRecord[] = Array.isArray(raw) ? raw.map(asRecord).filter(isVisibleItem) : [];
   return (
     <section id="shelf" className="site-section" data-section="shelf"
-      style={{ paddingBlock: 'var(--section-spacing)', ...sectionStyle(theme, 'shelf') }}>
+      style={{ paddingBlock: 'var(--section-spacing)', ...sectionStyle(theme, 'shelf'), '--layout-width': 'var(--container)' } as CSSProperties}>
       <Container>
         <SectionHeading eyebrow="Shelf" title="On my shelf" theme={theme} sectionId="shelf" edit={edit} />
         {items.length === 0 ? (
@@ -794,27 +794,42 @@ function Shelf({ site, edit }: { site: SiteData; edit?: EditContext }) {
             The shelf is empty for now — books, tools and things I am learning from will land here.
           </p>
         ) : (
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="shelf-grid mt-10 grid w-full gap-5">
             {items.map((item, i) => {
               const title = String(item.title || item.name || 'Untitled');
               const cover = String(item.imageUrl || item.coverUrl || item.cover || '');
-              const note = String(item.note || item.description || item.body || '');
-              const meta = [item.author, item.category || item.type, item.status]
+              const description = String(item.description || item.body || '');
+              const note = String(item.note || '');
+              const status = String(item.status || '');
+              const kind = String(item.category || item.type || '');
+              const byline = [item.author || item.creator, item.source]
                 .filter(Boolean).map(String).join(' · ');
               const card = (
-                <article className="project-card shelf-card h-full p-6">
+                <article className="project-card shelf-card flex h-full flex-col p-6">
                   {cover && <img src={assetUrl(cover)} alt="" loading="lazy"
                     className="mb-5 h-40 w-full border object-cover"
                     style={{ borderColor: 'var(--border)', borderRadius: 'calc(var(--radius) * 0.7)' }} />}
-                  <h3 className="font-heading text-xl font-semibold leading-snug">{title}</h3>
-                  {meta && <p className="eyebrow mt-2">{meta}</p>}
-                  {note && <RichText text={note} className="mt-3 text-[15px]" style={{ color: 'var(--muted)' }} />}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {kind && <span className="shelf-kind">{kind}</span>}
+                    {status && <span className="shelf-status">{status}</span>}
+                  </div>
+                  <h3 className="font-heading mt-3 text-[1.35rem] font-semibold leading-snug">{title}</h3>
+                  {byline && <p className="mt-1.5 text-sm font-medium" style={{ color: 'var(--muted)' }}>{byline}</p>}
+                  {description && <RichText text={description} className="mt-3 text-[15px]" style={{ color: 'var(--muted)' }} />}
+                  {note && note !== description && (
+                    <RichText text={note} className="shelf-note mt-3 text-[15px]" style={{ color: 'var(--muted)' }} />
+                  )}
+                  {Boolean(item.url || item.link) && (
+                    <span className="text-link mt-auto inline-flex items-center gap-1.5 pt-5 text-[15px] font-medium" style={{ color: 'var(--accent)' }}>
+                      Open resource <ExternalLink size={14} aria-hidden />
+                    </span>
+                  )}
                 </article>
               );
               return (
                 <Reveal key={String(item._id || item.id || title)} theme={theme} sectionId="shelf" index={i} className="h-full">
-                  {item.url
-                    ? <a href={String(item.url)} target="_blank" rel="noreferrer" className="block h-full">{card}</a>
+                  {item.url || item.link
+                    ? <a href={String(item.url || item.link)} target="_blank" rel="noreferrer" className="block h-full">{card}</a>
                     : card}
                 </Reveal>
               );
@@ -1155,7 +1170,7 @@ export default function Home({ site, onSelectElement, onSelectSection }: {
                 <> · <a href={assetUrl(resume.url)} download className="text-link">{resume.buttonText}</a></>
               )}
               {' · '}<button type="button" onClick={() => window.print()} className="text-link">Print résumé</button>
-              {' · '}<span>Press <kbd className="shortcut-key">?</kbd> for shortcuts</span>
+              {' · '}<span>{'Press '}<kbd className="shortcut-key">?</kbd>{' for shortcuts'}</span>
             </p>
             <div className="flex gap-3">
               <a href={site.content.hero.github} target="_blank" rel="noreferrer" aria-label="GitHub" className="btn-ghost p-2.5"><Github size={16} /></a>

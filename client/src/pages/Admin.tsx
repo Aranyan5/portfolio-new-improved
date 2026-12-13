@@ -1806,9 +1806,9 @@ export default function Admin() {
             options={[['clockwise', 'Clockwise'], ['counterclockwise', 'Counter-clockwise']]}
             onChange={(v) => setT('skillsWheelDirection', v)} />
           <Slider label="ID card tilt (°)" min={0} max={16} step={1} value={Number(getT('idCardTilt', 6))} onChange={(v) => setT('idCardTilt', v)} />
-          <Slider label="Hero image blend opacity" min={0} max={0.85} step={0.01} value={Number(getT('imageBlendOpacity', 0.32))} onChange={(v) => setT('imageBlendOpacity', v)} />
-          <Slider label="Hero image blend position (% across)" min={0} max={100} step={1} value={Number(getT('imageBlendPosition', 78))} onChange={(v) => setT('imageBlendPosition', v)} />
-          <Slider label="Hero image blend size (% width)" min={25} max={110} step={1} value={Number(getT('imageBlendSize', 62))} onChange={(v) => setT('imageBlendSize', v)} />
+          <Slider label="Hero image blend opacity" min={0} max={0.85} step={0.01} value={Number(getT('imageBlendOpacity', 0.12))} onChange={(v) => setT('imageBlendOpacity', v)} />
+          <Slider label="Hero image blend position (% across)" min={0} max={100} step={1} value={Number(getT('imageBlendPosition', 86))} onChange={(v) => setT('imageBlendPosition', v)} />
+          <Slider label="Hero image blend size (% width)" min={25} max={110} step={1} value={Number(getT('imageBlendSize', 46))} onChange={(v) => setT('imageBlendSize', v)} />
         </div>
       </Card>
     </section>

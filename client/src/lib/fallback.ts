@@ -36,7 +36,7 @@ export const fallbackTheme = {
   settings: { siteTitle: 'Aranyan T.', navEnabled: true, footerText: 'Aranyan T. — Building intelligent systems.', reducedMotion: false, performanceMode: false, accessibility: { highContrast: false, largeText: false, focusVisible: true } },
   resume: { url: '/resumes/Aranyan-T-SDE.pdf', buttonText: 'Download Resume PDF', placement: 'footer', enabled: true },
   heroSize: 125, buttonStyle: 'solid', buttonRadius: 10, borderWidth: 1, heroAnimation: 'chars',
-  imageBlendEnabled: true, imageBlendOpacity: 0.32, imageBlendPosition: 78, imageBlendSize: 62,
+  imageBlendEnabled: true, imageBlendOpacity: 0.12, imageBlendPosition: 86, imageBlendSize: 46,
   idCardEnabled: true, idCardTilt: 6, pageTransitionStyle: 'mask',
   skillsWheelEnabled: true, skillsWheelSpeed: 1, skillsWheelDirection: 'clockwise',
   terminalEnabled: true, marqueeEnabled: true, marqueeSpeed: 1, magneticEnabled: true, scrollProgressEnabled: true,

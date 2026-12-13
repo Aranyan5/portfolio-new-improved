@@ -148,7 +148,7 @@ export const seedCertificates = [
 /** Shelf defaults: current learning topics only — no invented books/courses.
  *  The admin can replace these with real books, courses and tools in /admin. */
 export const seedShelf = [
-  { title: 'Practical AI/ML systems', type: 'topic', author: '', source: '', url: '', status: 'learning', note: '', description: '', imageUrl: '', visible: true, order: 1 },
-  { title: 'Apache Spark data pipelines', type: 'topic', author: '', source: '', url: '', status: 'learning', note: '', description: '', imageUrl: '', visible: true, order: 2 },
-  { title: 'Data engineering & software development', type: 'topic', author: '', source: '', url: '', status: 'learning', note: '', description: '', imageUrl: '', visible: true, order: 3 },
+  { title: 'Practical AI/ML systems', type: 'topic', author: '', source: '', url: '', status: 'learning', note: '', description: 'Building and evaluating machine-learning systems that work outside the notebook.', imageUrl: '', visible: true, order: 1 },
+  { title: 'Apache Spark data pipelines', type: 'topic', author: '', source: '', url: '', status: 'learning', note: '', description: 'Distributed data processing and pipeline design with Apache Spark.', imageUrl: '', visible: true, order: 2 },
+  { title: 'Data engineering & software development', type: 'topic', author: '', source: '', url: '', status: 'learning', note: '', description: 'Backend APIs, databases and the engineering practices around them.', imageUrl: '', visible: true, order: 3 },
 ];

@@ -83,7 +83,7 @@ export const PAPER_INK_THEME = {
   },
   heroSize: 125, buttonStyle: 'solid', buttonRadius: 10, borderWidth: 1,
   heroAnimation: 'chars',
-  imageBlendEnabled: true, imageBlendOpacity: 0.32, imageBlendPosition: 78, imageBlendSize: 62,
+  imageBlendEnabled: true, imageBlendOpacity: 0.12, imageBlendPosition: 86, imageBlendSize: 46,
   idCardEnabled: true, idCardTilt: 6, pageTransitionStyle: 'mask',
   skillsWheelEnabled: true, skillsWheelSpeed: 1, skillsWheelDirection: 'clockwise',
   terminalEnabled: true, marqueeEnabled: true, marqueeSpeed: 1, magneticEnabled: true, scrollProgressEnabled: true,
@@ -203,7 +203,15 @@ const paper = PAPER_INK_THEME as unknown as Record<string, unknown>;
 export function normalizeTheme(input: unknown): Record<string, unknown> {
   const theme = (isPlainObject(input) ? input : {}) as Record<string, unknown>;
   const version = Number(theme.designVersion) || 0;
-  if (version >= 7) return deepMergeTheme(paper, theme);
+  if (version >= 7) {
+    // Retire the old strong hero-blend defaults (ghost portrait behind the
+    // ID card): only exact untouched defaults move to the faint wash.
+    const t7: Record<string, unknown> = { ...theme };
+    if (t7.imageBlendOpacity === 0.32) t7.imageBlendOpacity = paper.imageBlendOpacity;
+    if (t7.imageBlendPosition === 78) t7.imageBlendPosition = paper.imageBlendPosition;
+    if (t7.imageBlendSize === 62) t7.imageBlendSize = paper.imageBlendSize;
+    return deepMergeTheme(paper, t7);
+  }
 
   const migrated: Record<string, unknown> = { ...theme, designVersion: 7 };
   const adoptUntouched = (defaults: Record<string, unknown>) => {
