@@ -174,7 +174,7 @@ describe('deep graphite design config (designVersion 8)', () => {
     expect(V3_THEME.cursor.color).toBe('#B6C2CE');
     expect(V3_THEME.cursor.outline).toBe('#B6C2CE');
     expect(V3_THEME.threeD.enabled).toBe(true);
-    expect(V3_THEME.threeD.graphStyle).toBe('flat');
+    expect(V3_THEME.threeD.graphStyle).toBe('paper'); // mirrors customize.graphs.type 'bar3d'
   });
   it('ships scene3d + sound defaults', () => {
     const scene = V3_THEME.scene3d;
@@ -643,5 +643,46 @@ describe('customize + graphs config', () => {
     expect(t.customize.hero.showName).toBe(false);
     expect(t.customize.hero.showHeadline).toBe(true);
     expect(t.customize.graphs.type).toBe('line');
+  });
+});
+
+import { readFileSync } from 'node:fs';
+import { EMPTY_CONTACT, EMPTY_GUESTBOOK, submitContact, submitGuestbook } from '../../client/src/lib/forms';
+
+describe('frontend contact/guestbook submit (simulated)', () => {
+  it('contact success: ok state, fields cleared, no reset/currentTarget involved', async () => {
+    const calls: any[] = [];
+    const post = async (path: string, init: RequestInit) => {
+      calls.push([path, JSON.parse(String(init.body))]);
+      return { message: 'Message received.' };
+    };
+    const values = { name: 'Recruiter', email: 'hr@example.com', subject: 'Internship', message: 'Hello Aranyan, we would like to talk.', website: '' };
+    const r = await submitContact(values, post as any);
+    expect(calls).toEqual([['/api/contact', values]]);
+    expect(r.state).toEqual({ kind: 'ok', text: 'Message received.' });
+    expect(r.values).toEqual(EMPTY_CONTACT);
+  });
+  it('guestbook success: pending-approval feedback, fields cleared', async () => {
+    const post = async () => ({});
+    const r = await submitGuestbook({ name: 'Visitor', message: 'Nice portfolio!', website: '' }, post as any);
+    expect(r.state.kind).toBe('ok');
+    expect((r.state as any).text).toMatch(/pending approval/i);
+    expect(r.values).toEqual(EMPTY_GUESTBOOK);
+  });
+  it('error: clear error state, typed values preserved for retry', async () => {
+    const post = async () => { throw new Error('Too many messages. Please wait.'); };
+    const values = { name: 'Visitor', message: 'Hello there', website: '' };
+    const r = await submitGuestbook(values, post as any);
+    expect(r.state).toEqual({ kind: 'error', text: 'Too many messages. Please wait.' });
+    expect(r.values).toEqual(values);
+  });
+  it('Home contact+guestbook never call form reset or read currentTarget', () => {
+    const home = readFileSync(new URL('../../client/src/pages/Home.tsx', import.meta.url), 'utf8');
+    const formsRegion = home.slice(home.indexOf('function Contact('), home.indexOf('Section composition'));
+    expect(formsRegion).not.toContain('.reset()');
+    expect(formsRegion).not.toContain('currentTarget');
+    expect(formsRegion).not.toContain('new FormData');
+    expect(formsRegion).toContain('submitContact');
+    expect(formsRegion).toContain('submitGuestbook');
   });
 });

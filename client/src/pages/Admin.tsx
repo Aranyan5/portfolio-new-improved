@@ -2522,15 +2522,18 @@ export default function Admin() {
               <Toggle label="Footer 3D monogram" checked={td.footerMonogram !== false} onChange={(v) => set3('footerMonogram', v)} />
               <Toggle label="Scroll rotating ring" checked={td.scrollRing !== false} onChange={(v) => set3('scrollRing', v)} />
               <Toggle label="Project gallery 3D carousel" checked={td.galleryCarousel === true} onChange={(v) => set3('galleryCarousel', v)} />
-              <Toggle label="3D graphs" checked={td.graphEnabled !== false} onChange={(v) => set3('graphEnabled', v)} />
+              <Toggle label="3D graphs" checked={getT('customize.graphs.enabled', td.graphEnabled !== false) !== false}
+                onChange={(v) => setTMany([['threeD.graphEnabled', v], ['customize.graphs.enabled', v], ['customize.widgets.graphEnabled', v]])} />
               <SelectField label="Graph style" value={String(td.graphStyle || 'paper')}
                 options={[['paper', 'Paper 3D'], ['flat', 'Flat'], ['outline', 'Outline']]}
-                onChange={(v) => set3('graphStyle', v)} />
+                onChange={(v) => setTMany([['threeD.graphStyle', v], ['customize.graphs.type', v === 'paper' ? 'bar3d' : 'bar']])} />
               <SelectField label="Graph colours" value={String(td.graphColourMode || 'palette')}
                 options={[['palette', 'Palette'], ['accent', 'Accent only'], ['mono', 'Mono']]}
-                onChange={(v) => set3('graphColourMode', v)} />
-              <Slider label="Graph height (px)" min={100} max={340} step={10} value={Number(td.graphHeight ?? 180)} onChange={(v) => set3('graphHeight', v)} />
-              <Slider label="Graph rotation (°)" min={-30} max={30} step={1} value={Number(td.graphRotation ?? -8)} onChange={(v) => set3('graphRotation', v)} />
+                onChange={(v) => setTMany([['threeD.graphColourMode', v], ['customize.graphs.colourMode', v]])} />
+              <Slider label="Graph height (px)" min={100} max={420} step={10} value={Number(getT('customize.graphs.height', td.graphHeight ?? 200))}
+                onChange={(v) => setTMany([['threeD.graphHeight', v], ['customize.graphs.height', v]])} />
+              <Slider label="Graph rotation (°)" min={-30} max={30} step={1} value={Number(getT('customize.graphs.rotation', td.graphRotation ?? 0))}
+                onChange={(v) => setTMany([['threeD.graphRotation', v], ['customize.graphs.rotation', v]])} />
               <Slider label="Playful intensity" min={0} max={2} step={0.1} value={Number(td.playfulIntensity ?? 1)} onChange={(v) => set3('playfulIntensity', v)} />
               <Slider label="Tilt intensity (°)" min={0} max={24} step={1} value={Number(td.tiltIntensity ?? 8)} onChange={(v) => setTMany([['threeD.tiltIntensity', v], ['threeD.rotationIntensity', Math.min(3, v / 8)]])} />
               <Slider label="Perspective (px)" min={400} max={2400} step={50} value={perspective} onChange={(v) => set3('perspective', v)} />
@@ -2926,7 +2929,8 @@ export default function Admin() {
       <Card title="Widgets" desc="Marquee, guestbook, shelf, terminal, wheel and extras.">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {czToggle('Guestbook section', 'widgets.guestbookEnabled')}{czToggle('Shelf section', 'widgets.shelfEnabled')}
-          {czToggle('Graphs', 'widgets.graphEnabled')}{czToggle('Skill constellation', 'widgets.cubeEnabled')}
+          <Toggle label="Graphs" checked={czGet('graphs.enabled', true) !== false}
+            onChange={(v) => setTMany([['customize.graphs.enabled', v], ['customize.widgets.graphEnabled', v], ['threeD.graphEnabled', v]])} />{czToggle('Skill constellation', 'widgets.cubeEnabled')}
           {czToggle('Availability badge', 'widgets.availabilityEnabled')}{czToggle('Naruto easter egg', 'widgets.easterEggEnabled')}
           {czToggle('Keyboard shortcuts', 'widgets.shortcutsEnabled')}
           <Toggle label="Terminal" checked={getT('terminalEnabled', true) !== false} onChange={(v) => setT('terminalEnabled', v)} />
@@ -2938,7 +2942,7 @@ export default function Admin() {
             onChange={(e) => czSet('widgets.guestbookHeading', e.target.value)} /></Field>
           <Field label="Shelf heading"><TextInput value={String(czGet('widgets.shelfHeading', 'On my shelf'))}
             onChange={(e) => czSet('widgets.shelfHeading', e.target.value)} /></Field>
-          <Field label="Marquee items (comma separated, empty = default)"><TextInput value={String(czGet('widgets.marqueeText', ''))}
+          <Field label="Marquee items (comma separated, empty = ribbon hidden)"><TextInput value={String(czGet('widgets.marqueeText', ''))}
             placeholder="Python, Spark, ML" onChange={(e) => czSet('widgets.marqueeText', e.target.value)} /></Field>
           <Field label="Terminal title"><TextInput value={String(czGet('widgets.terminalTitle', 'aranyan@portfolio'))}
             onChange={(e) => czSet('widgets.terminalTitle', e.target.value)} /></Field>
@@ -3027,14 +3031,15 @@ export default function Admin() {
           <p className="mt-2 text-sm" style={{ color: 'var(--muted)' }}>Real counts only. Views/messages chart here in admin (private); skills/projects/certificates/experience/guestbook can be placed on the public site.</p></div>
         <Card title="Chart" desc="Type, data source and placement.">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {czToggle('Show graph', 'graphs.enabled')}
+            <Toggle label="Show graph" checked={czGet('graphs.enabled', true) !== false}
+            onChange={(v) => setTMany([['customize.graphs.enabled', v], ['customize.widgets.graphEnabled', v], ['threeD.graphEnabled', v]])} />
             {czToggle('Labels', 'graphs.showLabels')}{czToggle('Values', 'graphs.showValues')}
             {czToggle('Legend', 'graphs.legend')}{czToggle('Animation', 'graphs.animation')}
           </div>
           <div className="mt-5 grid gap-5 sm:grid-cols-2">
             <SelectField label="Chart type" value={String(g.type || 'bar3d')}
               options={[['bar3d', '3D bar'], ['bar', 'Flat bar'], ['line', 'Line'], ['area', 'Area'], ['donut', 'Donut']]}
-              onChange={(v) => czSet('graphs.type', v)} />
+              onChange={(v) => setTMany([['customize.graphs.type', v], ['threeD.graphStyle', v === 'bar3d' ? 'paper' : 'flat']])} />
             <SelectField label="Data source" value={source}
               options={[['skills', 'Skills per category'], ['projects', 'Projects per category'],
                 ['certificates', 'Certificates per issuer'], ['experience', 'Experience per type'],
@@ -3046,11 +3051,13 @@ export default function Admin() {
               onChange={(v) => czSet('graphs.placement', v)} />
             <Field label="Chart title"><TextInput value={String(g.title || 'Skills per category')}
               onChange={(e) => czSet('graphs.title', e.target.value)} /></Field>
-            {czSlider('Height', 'graphs.height', 200, 100, 420, 4, 'px')}
-            {czSlider('Rotation (tilt)', 'graphs.rotation', 0, -30, 30, 1, '°')}
+            <Slider label="Height" value={Number(czGet('graphs.height', 200))} min={100} max={420} step={4} unit="px"
+              onChange={(v) => setTMany([['customize.graphs.height', v], ['threeD.graphHeight', Math.min(340, v)]])} />
+            <Slider label="Rotation (tilt)" value={Number(czGet('graphs.rotation', 0))} min={-30} max={30} step={1} unit="°"
+              onChange={(v) => setTMany([['customize.graphs.rotation', v], ['threeD.graphRotation', v]])} />
             <SelectField label="Colour mode" value={String(g.colourMode || 'palette')}
               options={[['palette', 'Palette'], ['accent', 'Accent'], ['mono', 'Mono'], ['custom', 'Custom colours']]}
-              onChange={(v) => czSet('graphs.colourMode', v)} />
+              onChange={(v) => setTMany([['customize.graphs.colourMode', v], ...(v === 'custom' ? [] : [['threeD.graphColourMode', v]] as [string, unknown][])] )} />
           </div>
           <div className="mt-5 grid gap-5 sm:grid-cols-3">
             {[0, 1, 2].map((i) => (

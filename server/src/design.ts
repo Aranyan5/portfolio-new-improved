@@ -105,7 +105,7 @@ export const PAPER_INK_THEME = {
     floatingIntensity: 0.5, mouseSensitivity: 0.5,
     lightingDirection: 'top-left', shadowIntensity: 0.35,
     depth: 24, duration: 0.6, performance: 'balanced',
-    playfulEnabled: true, idCardFlip: true, floatingShapes: true, projectFan: true, wheelDepth: true, certLift: true, buttonPress: true, scrollReveal3d: true, mouseParallax: true, confetti: true, playfulIntensity: 0.7, cube3d: true, paperStack: true, timelineFlip: true, ticketFold: true, footerMonogram: true, scrollRing: true, galleryCarousel: false, graphEnabled: true, graphStyle: 'paper', graphHeight: 180, graphRotation: -8, graphColourMode: 'palette',
+    playfulEnabled: true, idCardFlip: true, floatingShapes: true, projectFan: true, wheelDepth: true, certLift: true, buttonPress: true, scrollReveal3d: true, mouseParallax: true, confetti: true, playfulIntensity: 0.7, cube3d: true, paperStack: true, timelineFlip: true, ticketFold: true, footerMonogram: true, scrollRing: true, galleryCarousel: false, graphEnabled: true, graphStyle: 'paper', graphHeight: 200, graphRotation: 0, graphColourMode: 'palette',
   },
   layout: {
     sectionPadding: 112, sectionMargin: 0, sectionWidth: 1200,
@@ -154,7 +154,7 @@ export const DEFAULT_CUSTOMIZE = {
     showFloatingSound:true, showFooterSound:true, showNavContact:true, footerAlign:'left',
     footerPadding:40, showShortcutsHint:true, showPrintResume:true, showBrandMark:true },
   widgets: { guestbookEnabled:true, guestbookHeading:'Leave a note', shelfEnabled:true, shelfHeading:'On my shelf',
-    terminalSpeed:24, terminalTitle:'aranyan@portfolio', wheelSize:440, marqueeText:'',
+    terminalSpeed:24, terminalTitle:'aranyan@portfolio', wheelSize:440, marqueeText:'Python, Apache Spark, Machine Learning, FastAPI, SQL, MongoDB, XGBoost, Big Data',
     marqueeSize:15, graphEnabled:true, cubeEnabled:true, availabilityEnabled:true, easterEggEnabled:true, shortcutsEnabled:true },
   sections: {}, mobile: { heroAlign:'left', idCardWidth:300, sectionSpacing:72, hideBlend:false, hideAura:false, hideFloatingSound:false, baseFontSize:16 },
   rotation: { wheelFriction:0.94, wheelSnap:true, wheelSnapStrength:0.55, wheelThrow:1, autoRotateSpeed:1, flipSpring:0.35, tiltSmoothing:0.16 },
@@ -184,7 +184,7 @@ export const GRAPHITE_THEME = {
   },
   threeD: {
     ...PAPER_INK_THEME.threeD,
-    enabled: true, graphStyle: 'flat', floatingShapes: false,
+    enabled: true, graphStyle: 'paper', floatingShapes: false,
   },
   scene3d: structuredClone(DEFAULT_SCENE3D),
   templateLibrary: { favourites: [], recent: [], custom: [], sectionAssignments: {}, activeTemplate: '',

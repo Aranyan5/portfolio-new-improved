@@ -30,7 +30,7 @@ export const fallbackTheme = {
   particlesEnabled: true, meshEnabled: true, tiltEnabled: true, glowEnabled: false, shapesEnabled: false,
   cursorEnabled: true, cursorSize: 36, cursorStyle: 'ring', cursorSpeed: 1, cursorHoverScale: 1.55,
   cursor: { enabled: true, mode: 'ring', style: 'ring', color: '#B6C2CE', outline: '#728CA5', size: 36, speed: 1, hoverScale: 1.55, trailIntensity: 0, clickFeedback: true },
-  threeD: { enabled: true, perspective: 1000, rotationIntensity: 1, rotateX: 0, rotateY: 0, rotateZ: 0, scale: 1, speed: 1, floatingIntensity: 0.5, mouseSensitivity: 0.5, lightingDirection: 'top-left', shadowIntensity: 0.35, depth: 24, duration: 0.6, performance: 'auto', playfulEnabled: true, idCardFlip: true, floatingShapes: false, projectFan: true, wheelDepth: true, certLift: true, buttonPress: true, scrollReveal3d: true, mouseParallax: true, confetti: true, playfulIntensity: 0.7, cube3d: true, paperStack: true, timelineFlip: true, ticketFold: true, footerMonogram: true, scrollRing: true, galleryCarousel: false, graphEnabled: true, graphStyle: 'graphite', graphHeight: 180, graphRotation: -8, graphColourMode: 'palette', },
+  threeD: { enabled: true, perspective: 1000, rotationIntensity: 1, rotateX: 0, rotateY: 0, rotateZ: 0, scale: 1, speed: 1, floatingIntensity: 0.5, mouseSensitivity: 0.5, lightingDirection: 'top-left', shadowIntensity: 0.35, depth: 24, duration: 0.6, performance: 'auto', playfulEnabled: true, idCardFlip: true, floatingShapes: false, projectFan: true, wheelDepth: true, certLift: true, buttonPress: true, scrollReveal3d: true, mouseParallax: true, confetti: true, playfulIntensity: 0.7, cube3d: true, paperStack: true, timelineFlip: true, ticketFold: true, footerMonogram: true, scrollRing: true, galleryCarousel: false, graphEnabled: true, graphStyle: 'paper', graphHeight: 200, graphRotation: 0, graphColourMode: 'palette', },
   scene3d: { enabled: false, quality: 'auto', speed: 1, rotation: 1, easing: 'ease-out', mouseParallax: true, mouseSensitivity: 0.55, scrollCamera: true, hover: true, clickImpulse: true,
     objects: [
       { type: 'sphere', color: '#B6C2CE', size: 1.05, position: [2.35, 0.55, -0.4], rotationSpeed: 0.25, metalness: 0.92, roughness: 0.24 },
@@ -55,6 +55,12 @@ export const fallbackTheme = {
   idCardEnabled: true, idCardTilt: 6, photoUrl: '', photoZoom: 1, photoFocalX: 50, photoFocalY: 20, photoGrayscale: 0, photoRotate: 0, photoBrightness: 1, photoContrast: 1, photoSaturation: 1, pageTransitionStyle: 'mask',
   skillsWheelEnabled: true, skillsWheelSpeed: 1, skillsWheelDirection: 'clockwise',
   terminalEnabled: true, marqueeEnabled: true, marqueeSpeed: 1, magneticEnabled: true, scrollProgressEnabled: true,
+  customize: {
+    widgets: { marqueeText: 'Python, Apache Spark, Machine Learning, FastAPI, SQL, MongoDB, XGBoost, Big Data' },
+    graphs: { enabled: true, type: 'bar3d', source: 'skills', placement: 'skills', title: 'Skills per category',
+      height: 200, rotation: 0, showLabels: true, showValues: true, legend: true, animation: true,
+      colourMode: 'palette', colours: ['#B6C2CE', '#728CA5', '#B18C68'] },
+  },
 };
 
 export const fallbackContent = {

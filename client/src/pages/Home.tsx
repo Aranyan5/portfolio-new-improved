@@ -9,6 +9,10 @@ import {
 import type { SiteData, Project } from '../lib/types';
 import { apiFetch, assetUrl } from '../lib/api';
 import {
+  EMPTY_CONTACT, EMPTY_GUESTBOOK, submitContact, submitGuestbook,
+  type ContactValues, type FormSubmitState, type GuestbookValues,
+} from '../lib/forms';
+import {
   configureSound, dispatchSuccessSound, disableSound, enableSound, playClick,
   playHover, playSuccess, playTransition, setSoundVolume, soundAvailable,
 } from '../lib/sound';
@@ -607,7 +611,7 @@ function Skills({ site, edit }: { site: SiteData; edit?: EditContext }) {
             ))}
           </div>
         )}
-        {asRecord(customize(theme).widgets).graphEnabled !== false && String(asRecord(customize(theme).graphs).placement || 'skills') === 'skills' && (
+        {asRecord(customize(theme).graphs).enabled !== false && String(asRecord(customize(theme).graphs).placement || 'skills') === 'skills' && (
         <div className="mt-16 grid w-full min-w-0 gap-10 lg:grid-cols-2">
           <div className="min-w-0">
             <h3 className="eyebrow">Skills per category</h3>
@@ -787,27 +791,23 @@ function Certifications({ site, edit }: { site: SiteData; edit?: EditContext }) 
 function Contact({ site, preview, edit }: { site: SiteData; preview?: boolean; edit?: EditContext }) {
   const { content, theme } = site;
   const [burst, setBurst] = useState(0);
-  const [state, setState] = useState<{ kind: 'idle' | 'sending' | 'ok' | 'error'; text?: string }>({ kind: 'idle' });
+  const [state, setState] = useState<FormSubmitState>({ kind: 'idle' });
+  const [values, setValues] = useState<ContactValues>(EMPTY_CONTACT);
+  const sending = useRef(false);
+  const set = (key: keyof ContactValues) => (e: { target: { value: string } }) =>
+    setValues((v) => ({ ...v, [key]: e.target.value }));
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (preview) { setState({ kind: 'error', text: 'Preview mode — publish and use the live site to send messages.' }); return; }
-    if (state.kind === 'sending') return;
-    const formEl = e.currentTarget;
-    const form = new FormData(formEl);
+    if (sending.current) return;
+    sending.current = true;
     setState({ kind: 'sending' });
-    try {
-      const r = await apiFetch<{ message: string }>('/api/contact', {
-        method: 'POST',
-        body: JSON.stringify({
-          name: form.get('name'), email: form.get('email'),
-          subject: form.get('subject') || '', message: form.get('message'), website: form.get('website') || '',
-        }),
-      });
-      setState({ kind: 'ok', text: r.message }); setBurst(Date.now()); dispatchSuccessSound();
-      formEl.reset();
-    } catch (err) {
-      setState({ kind: 'error', text: err instanceof Error ? err.message : 'Could not send. Please email me directly.' });
-    }
+    // Snapshot values before awaiting; never touch the DOM event again.
+    const result = await submitContact({ ...values }, apiFetch);
+    sending.current = false;
+    setValues(result.values); // cleared on success, preserved on error
+    setState(result.state);
+    if (result.state.kind === 'ok') { setBurst(Date.now()); dispatchSuccessSound(); }
   };
   return (
     <section id="contact" className="site-section section-dark" data-section="contact" style={{ paddingBlock: 'var(--section-pad, var(--section-spacing))', ...sectionStyle(theme, 'contact', { dark: true }), '--layout-width': 'var(--container)' } as CSSProperties}>
@@ -852,19 +852,19 @@ function Contact({ site, preview, edit }: { site: SiteData; preview?: boolean; e
             <div aria-hidden className="ticket-head"><span>Boarding pass · Contact</span><span>SRM → Your inbox</span></div>
             <div className="grid gap-5 sm:grid-cols-2">
               <label className="block text-sm font-medium">Your name
-                <input name="name" required minLength={2} maxLength={120} className="input mt-2" placeholder="Jane Recruiter" autoComplete="name" />
+                <input name="name" required minLength={2} maxLength={120} className="input mt-2" placeholder="Jane Recruiter" autoComplete="name" value={values.name} onChange={set('name')} />
               </label>
               <label className="block text-sm font-medium">Email
-                <input name="email" type="email" required maxLength={200} className="input mt-2" placeholder="you@company.com" autoComplete="email" inputMode="email" enterKeyHint="next" />
+                <input name="email" type="email" required maxLength={200} className="input mt-2" placeholder="you@company.com" autoComplete="email" inputMode="email" enterKeyHint="next" value={values.email} onChange={set('email')} />
               </label>
             </div>
             <label className="mt-5 block text-sm font-medium">Subject
-              <input name="subject" maxLength={200} className="input mt-2" placeholder="Internship opportunity" />
+              <input name="subject" maxLength={200} className="input mt-2" placeholder="Internship opportunity" value={values.subject} onChange={set('subject')} />
             </label>
             <label className="mt-5 block text-sm font-medium">Message
-              <textarea name="message" required minLength={10} maxLength={5000} rows={5} className="input mt-2 resize-y" placeholder="Tell me about the role or project…" enterKeyHint="send" />
+              <textarea name="message" required minLength={10} maxLength={5000} rows={5} className="input mt-2 resize-y" placeholder="Tell me about the role or project…" enterKeyHint="send" value={values.message} onChange={set('message')} />
             </label>
-            <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
+            <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" value={values.website} onChange={set('website')} />
             <div className="mt-6">
               <Magnetic theme={theme}>
                 <button type="submit" disabled={state.kind === 'sending'} className="btn-primary inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm disabled:opacity-60">
@@ -874,10 +874,10 @@ function Contact({ site, preview, edit }: { site: SiteData; preview?: boolean; e
             </div>
             {state.kind === 'ok' && <Confetti burst={burst} theme={theme} />}
             {state.kind === 'ok' && (
-              <p role="status" className="mt-4 flex items-start gap-2 text-sm" style={{ color: 'var(--accent)' }}><CheckCircle2 size={17} className="mt-0.5 shrink-0" /> {state.text}</p>
+              <p role="status" aria-live="polite" className="form-feedback form-feedback-ok mt-4 flex items-start gap-2 text-sm"><CheckCircle2 size={17} className="mt-0.5 shrink-0" /> {state.text}</p>
             )}
             {state.kind === 'error' && (
-              <p role="alert" className="mt-4 flex items-start gap-2 text-sm" style={{ color: '#FFB4A2' }}><AlertCircle size={17} className="mt-0.5 shrink-0" /> {state.text}</p>
+              <p role="alert" className="form-feedback form-feedback-error mt-4 flex items-start gap-2 text-sm"><AlertCircle size={17} className="mt-0.5 shrink-0" /> {state.text}</p>
             )}
           </form>
           </div>
@@ -1036,24 +1036,23 @@ function Guestbook({ site, preview, edit }: { site: SiteData; preview?: boolean;
   const notes: AnyRecord[] = Array.isArray(raw)
     ? raw.map(asRecord).filter((n) => isVisibleItem(n) && n.approved !== false && n.status !== 'pending')
     : [];
-  const [state, setState] = useState<{ kind: 'idle' | 'sending' | 'ok' | 'error'; text?: string }>({ kind: 'idle' });
+  const [state, setState] = useState<FormSubmitState>({ kind: 'idle' });
+  const [values, setValues] = useState<GuestbookValues>(EMPTY_GUESTBOOK);
+  const sending = useRef(false);
+  const set = (key: keyof GuestbookValues) => (e: { target: { value: string } }) =>
+    setValues((v) => ({ ...v, [key]: e.target.value }));
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (preview) { setState({ kind: 'error', text: 'Preview mode — publish and use the live site to sign the guestbook.' }); return; }
-    if (state.kind === 'sending') return;
-    const formEl = e.currentTarget;
-    const form = new FormData(formEl);
+    if (sending.current) return;
+    sending.current = true;
     setState({ kind: 'sending' });
-    try {
-      const r = await apiFetch<{ message?: string }>('/api/guestbook', {
-        method: 'POST',
-        body: JSON.stringify({ name: form.get('name'), message: form.get('message'), website: form.get('website') || '' }),
-      });
-      setBurst(Date.now()); dispatchSuccessSound(); setState({ kind: 'ok', text: r.message || 'Thanks for signing — your note is awaiting approval and will appear here once approved.' });
-      formEl.reset();
-    } catch (err) {
-      setState({ kind: 'error', text: err instanceof Error ? err.message : 'Could not sign the guestbook. Please try again.' });
-    }
+    // Snapshot values before awaiting; never touch the DOM event again.
+    const result = await submitGuestbook({ ...values }, apiFetch);
+    sending.current = false;
+    setValues(result.values); // cleared on success, preserved on error
+    setState(result.state);
+    if (result.state.kind === 'ok') { setBurst(Date.now()); dispatchSuccessSound(); }
   };
   return (
     <section id="guestbook" className="site-section" data-section="guestbook"
@@ -1091,12 +1090,12 @@ function Guestbook({ site, preview, edit }: { site: SiteData; preview?: boolean;
           <Reveal theme={theme} sectionId="guestbook" index={1}>
             <form onSubmit={submit} className="card w-full min-w-0 p-7 sm:p-8" aria-label="Sign the guestbook">
               <label className="block text-sm font-medium">Your name
-                <input name="name" required minLength={2} maxLength={80} className="input mt-2" placeholder="Your name" autoComplete="name" />
+                <input name="name" required minLength={2} maxLength={80} className="input mt-2" placeholder="Your name" autoComplete="name" value={values.name} onChange={set('name')} />
               </label>
               <label className="mt-5 block text-sm font-medium">Message
-                <textarea name="message" required minLength={2} maxLength={500} rows={4} className="input mt-2 resize-y" placeholder="Say hello…" enterKeyHint="send" />
+                <textarea name="message" required minLength={2} maxLength={500} rows={4} className="input mt-2 resize-y" placeholder="Say hello…" enterKeyHint="send" value={values.message} onChange={set('message')} />
               </label>
-              <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
+              <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" value={values.website} onChange={set('website')} />
               <button type="submit" disabled={state.kind === 'sending'}
                 className="btn-primary mt-6 inline-flex items-center gap-2 px-6 py-3 text-sm disabled:opacity-60">
                 <Send size={15} /> {state.kind === 'sending' ? 'Signing…' : 'Sign guestbook'}
@@ -1104,12 +1103,12 @@ function Guestbook({ site, preview, edit }: { site: SiteData; preview?: boolean;
               <p className="mt-3 text-[13px]" style={{ color: 'var(--muted)' }}>Notes appear after a quick approval.</p>
               {state.kind === 'ok' && <Confetti burst={burst} theme={theme} />}
             {state.kind === 'ok' && (
-                <p role="status" className="mt-4 flex items-start gap-2 text-sm" style={{ color: 'var(--accent-3)' }}>
+                <p role="status" aria-live="polite" className="form-feedback form-feedback-ok mt-4 flex items-start gap-2 text-sm">
                   <CheckCircle2 size={17} className="mt-0.5 shrink-0" /> {state.text}
                 </p>
               )}
               {state.kind === 'error' && (
-                <p role="alert" className="mt-4 flex items-start gap-2 text-sm" style={{ color: 'var(--accent)' }}>
+                <p role="alert" className="form-feedback form-feedback-error mt-4 flex items-start gap-2 text-sm">
                   <AlertCircle size={17} className="mt-0.5 shrink-0" /> {state.text}
                 </p>
               )}
@@ -1157,7 +1156,6 @@ const SECTION_RENDERERS: Record<string, Renderer> = {
   contact: (site, preview, edit) => <Contact site={site} preview={preview} edit={edit} />,
 };
 const DARK_SECTIONS = new Set(['skills', 'contact']);
-const MARQUEE_ITEMS = ['Python', 'Apache Spark', 'Machine Learning', 'FastAPI', 'SQL', 'MongoDB', 'XGBoost', 'Big Data'];
 
 export function SiteView({ site, preview, onSelectElement, onSelectSection }: SiteViewProps) {
   const theme = site.theme;
@@ -1197,7 +1195,10 @@ export function SiteView({ site, preview, onSelectElement, onSelectSection }: Si
   }
   const order = baseOrder.filter((id) =>
     !hidden.has(id) && (SECTION_RENDERERS[id] || customById.has(id) || customById.has(id.replace(/^custom-/, ''))));
-  const marqueeOn = (theme.marqueeEnabled ?? true) && settings.marqueeEnabled !== false;
+  const marqueeItems = String(asRecord(customize(theme).widgets).marqueeText ?? '')
+    .split(',').map((x) => x.trim()).filter(Boolean);
+  // Empty marqueeText = no ribbon at all (never render an empty strip).
+  const marqueeOn = (theme.marqueeEnabled ?? true) && settings.marqueeEnabled !== false && marqueeItems.length > 0;
   const marqueeBefore = order.includes('contact') ? 'contact' : order[order.length - 1];
 
   const renderSection = (id: string): ReactElement => {
@@ -1215,7 +1216,7 @@ export function SiteView({ site, preview, onSelectElement, onSelectSection }: Si
         <div key={id}>
           {marqueeOn && id === marqueeBefore && (
             <div className="marquee-strip" aria-hidden>
-              <Marquee theme={theme} items={String(asRecord(customize(theme).widgets).marqueeText || '').split(',').map((x) => x.trim()).filter(Boolean).length ? String(asRecord(customize(theme).widgets).marqueeText).split(',').map((x) => x.trim()).filter(Boolean) : MARQUEE_ITEMS} />
+              <Marquee theme={theme} items={marqueeItems} />
             </div>
           )}
           <div
@@ -1238,7 +1239,7 @@ export function SiteView({ site, preview, onSelectElement, onSelectSection }: Si
         </div>
       ))}
       {marqueeOn && order.length === 0 && (
-        <div className="marquee-strip" aria-hidden><Marquee theme={theme} items={String(asRecord(customize(theme).widgets).marqueeText || '').split(',').map((x) => x.trim()).filter(Boolean).length ? String(asRecord(customize(theme).widgets).marqueeText).split(',').map((x) => x.trim()).filter(Boolean) : MARQUEE_ITEMS} /></div>
+        <div className="marquee-strip" aria-hidden><Marquee theme={theme} items={marqueeItems} /></div>
       )}
     </div>
   );

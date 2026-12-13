@@ -1303,3 +1303,31 @@ html { scrollbar-color: var(--accent-2) var(--bg-2); }
 .input{font-size:16px;caret-color:var(--accent)}
 input,textarea,select{cursor:text} select{cursor:pointer}
 @media(hover:hover) and (pointer:fine){.custom-cursor-ring,.custom-cursor-dot{pointer-events:none}}
+
+/* --- Urgent fixes: form feedback + skills category label contrast --- */
+/* Success/error feedback must read on any card/section background. */
+.form-feedback {
+  padding: .75rem 1rem; border-radius: calc(var(--radius) * .6);
+  border: 1px solid var(--border); font-weight: 600;
+  color: var(--card-text, var(--text));
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+}
+.form-feedback-ok { border-color: var(--accent-2); box-shadow: inset 3px 0 0 var(--accent-2); }
+.form-feedback-error { border-color: #E0654A; box-shadow: inset 3px 0 0 #E0654A; }
+/* Skills category rows: label + surface from the same contrast-derived
+   token pair (--text on --bg-2), never card-text on a translucent card
+   composite that can flip white-on-white / dark-on-dark per palette. */
+.skill-constellation-node,
+.skills-wheel-node {
+  color: var(--text);
+  background: var(--bg-2);
+  border-color: var(--border);
+}
+.skills-wheel-node.is-selected,
+.section-dark .skills-wheel-node.is-selected {
+  background: var(--button-bg); color: var(--button-text);
+}
+#skills .btn-ghost { color: var(--text); background: var(--bg-2); border-color: var(--border); }
+#skills .btn-ghost:hover { color: var(--text); border-color: var(--accent); }
+#skills .chip { color: var(--text); background: var(--bg-2); border-color: var(--border); }
+.bar3d-label, .bar3d-value { color: var(--text); }

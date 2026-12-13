@@ -447,7 +447,23 @@ export function sectionStyle(theme: Theme, id: string, opts?: { dark?: boolean }
   if (layoutSec.width != null) style['--layout-width'] = typeof layoutSec.width === 'number' ? `${layoutSec.width}px` : layoutSec.width;
   if (czSec.bg) { style.background = czSec.gradientFrom && czSec.gradientTo
       ? `linear-gradient(${num(czSec.gradientAngle,135)}deg, ${czSec.gradientFrom}, ${czSec.gradientTo})`
-      : String(czSec.bg); style['--bg'] = String(czSec.bg); }
+      : String(czSec.bg); style['--bg'] = String(czSec.bg);
+    // Re-derive every foreground token against the new section background,
+    // otherwise inherited --text/--card-text can land white-on-white (or
+    // dark-on-dark) in category rows, chips and graph labels.
+    const secBg = String(czSec.bg);
+    const secText = ensureContrast(style['--text'] || str(t.text, GRAPHITE.text), secBg);
+    const secMuted = ensureContrast(style['--muted'] || str(t.muted, GRAPHITE.muted), secBg);
+    style['--text'] = secText; style['--muted'] = secMuted; style.color = secText;
+    if (!merged.card) {
+      const secCard = isDarkColor(secBg) ? INK_SECTION.card : PAPER_TOKENS.card;
+      const ct = cardTokens(secCard, secText, secMuted, style['--accent'] || str(t.accent, GRAPHITE.accent));
+      style['--card'] = secCard; style['--card-text'] = ct.cardText;
+      style['--card-muted'] = ct.cardMuted; style['--card-accent'] = ct.cardAccent;
+    }
+    style['--button-text'] = ensureContrast(style['--button-text'] || str(t.buttonText, GRAPHITE.buttonText),
+      style['--button-bg'] || str(t.buttonBg, GRAPHITE.buttonBg));
+  }
   if (czSec.padding != null) style['--section-pad'] = `${num(czSec.padding, 96)}px`;
   if (czSec.headingScale != null) style['--section-heading-scale'] = String(num(czSec.headingScale, 1));
   if (czSec.eyebrowSpacing != null) style['--eyebrow-spacing'] = `${num(czSec.eyebrowSpacing, 3)}px`;
@@ -1331,15 +1347,21 @@ export function BarChart3D({ data, theme, title }: {
 }) {
   const td = asRecord(themeAny(theme).threeD);
   const g = asRecord(asRecord(themeAny(theme).customize).graphs);
-  if (td.graphEnabled === false || g.enabled === false || !data.length) return null;
-  const type = String(g.type || (td.graphStyle === 'flat' ? 'bar' : 'bar3d'));
+  // Canonical graph config is theme.customize.graphs (Admin → Graphs).
+  // theme.threeD.graph* is a legacy mirror, read ONLY when graphs is absent,
+  // so the two can never disagree on the public site.
+  const hasGraphs = Object.keys(g).length > 0;
+  const enabled = hasGraphs ? g.enabled !== false : td.graphEnabled !== false;
+  if (!enabled || !data.length) return null;
+  const type = String(g.type || (td.graphStyle === 'flat' || td.graphStyle === 'outline' ? 'bar' : 'bar3d'));
   const max = Math.max(1, ...data.map((d) => d.value));
   const height = Math.min(420, Math.max(100, num(g.height, num(td.graphHeight, 200))));
   const rotation = num(g.rotation, num(td.graphRotation, 0));
   const custom = Array.isArray(g.colours) && g.colours.length ? g.colours.map(String) : null;
-  const colours = g.colourMode === 'custom' && custom ? custom
-    : g.colourMode === 'mono' || td.graphColourMode === 'mono' ? ['var(--text)']
-    : g.colourMode === 'accent' || td.graphColourMode === 'accent' ? ['var(--accent)']
+  const colourMode = String(g.colourMode || td.graphColourMode || 'palette');
+  const colours = colourMode === 'custom' && custom ? custom
+    : colourMode === 'mono' ? ['var(--text)']
+    : colourMode === 'accent' ? ['var(--accent)']
     : ['var(--accent)', 'var(--accent-2)', 'var(--accent-3, #B18C68)'];
   const col = (i: number) => colours[i % colours.length];
   const showLabels = g.showLabels !== false; const showValues = g.showValues !== false;
