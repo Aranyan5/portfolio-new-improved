@@ -1050,3 +1050,38 @@ export function SkillCube({ theme, labels }: { theme: Theme; labels: string[] })
     </div>
   );
 }
+
+/** 3D column graph from real counts only. Hover tooltip via title, plus an
+ *  accessible list alternative. Reduced-motion / performance-low = flat bars. */
+export function BarChart3D({ data, theme, title }: {
+  data: { label: string; value: number }[]; theme: Theme; title: string;
+}) {
+  const td = asRecord(themeAny(theme).threeD);
+  if (td.graphEnabled === false || !data.length) return null;
+  const max = Math.max(1, ...data.map((d) => d.value));
+  const height = Math.min(340, Math.max(100, num(td.graphHeight, 180)));
+  const flat = td.performance === 'low' || td.graphStyle === 'flat';
+  const colours = td.graphColourMode === 'mono'
+    ? ['var(--text)'] : td.graphColourMode === 'accent'
+      ? ['var(--accent)'] : ['var(--accent)', 'var(--accent-2)', 'var(--accent-3, #8A5F0E)'];
+  return (
+    <figure className="bar3d" aria-label={title}>
+      <div className="bar3d-stage" role="img" aria-label={`${title}: ${data.map((d) => `${d.label} ${d.value}`).join(', ')}`}
+        style={{ height, transform: flat ? undefined : `rotateX(8deg) rotateY(${num(td.graphRotation, -8)}deg)` }}>
+        {data.map((d, i) => (
+          <div key={d.label} className="bar3d-col" title={`${d.label}: ${d.value}`}>
+            <span className="bar3d-value">{d.value}</span>
+            <span className={`bar3d-bar${flat ? ' is-flat' : ''}`} style={{
+              height: `${Math.max(4, (d.value / max) * 100)}%`,
+              background: colours[i % colours.length],
+            }} />
+            <span className="bar3d-label">{d.label}</span>
+          </div>
+        ))}
+      </div>
+      <figcaption className="sr-only">
+        <ul>{data.map((d) => <li key={d.label}>{d.label}: {d.value}</li>)}</ul>
+      </figcaption>
+    </figure>
+  );
+}

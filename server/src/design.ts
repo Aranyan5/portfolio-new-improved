@@ -59,7 +59,7 @@ export const PAPER_INK_THEME = {
     floatingIntensity: 0.5, mouseSensitivity: 0.5,
     lightingDirection: 'top-left', shadowIntensity: 0.35,
     depth: 24, duration: 0.6, performance: 'balanced',
-    playfulEnabled: true, idCardFlip: true, floatingShapes: true, projectFan: true, wheelDepth: true, certLift: true, buttonPress: true, scrollReveal3d: true, mouseParallax: true, confetti: true, playfulIntensity: 0.7, cube3d: true, paperStack: true, timelineFlip: true, ticketFold: true, footerMonogram: true, scrollRing: true, galleryCarousel: false,
+    playfulEnabled: true, idCardFlip: true, floatingShapes: true, projectFan: true, wheelDepth: true, certLift: true, buttonPress: true, scrollReveal3d: true, mouseParallax: true, confetti: true, playfulIntensity: 0.7, cube3d: true, paperStack: true, timelineFlip: true, ticketFold: true, footerMonogram: true, scrollRing: true, galleryCarousel: false, graphEnabled: true, graphStyle: 'paper', graphHeight: 180, graphRotation: -8, graphColourMode: 'palette',
   },
   layout: {
     sectionPadding: 112, sectionMargin: 0, sectionWidth: 1200,

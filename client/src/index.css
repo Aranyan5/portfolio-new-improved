@@ -792,3 +792,19 @@ html { scrollbar-color: var(--accent) var(--bg-2); }
   border-radius: 999px; border: 2px dashed var(--accent); color: var(--accent); background: color-mix(in srgb, var(--card) 88%, transparent);
   font-size: .68rem; font-weight: 800; letter-spacing: .08em; pointer-events: none; box-shadow: 0 12px 24px -14px var(--shadow-color); }
 @media (max-width: 640px) { .scroll-ring { display: none; } }
+
+.bar3d { margin: 0; }
+.bar3d-stage { display: flex; align-items: stretch; gap: clamp(10px, 3vw, 34px); padding: 28px 18px 34px;
+  transform-style: preserve-3d; perspective: 900px; border-bottom: 2px solid var(--border); }
+.bar3d-col { flex: 1; min-width: 44px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; position: relative; }
+.bar3d-bar { width: min(64px, 100%); border-radius: 6px 6px 2px 2px; position: relative; min-height: 4px;
+  box-shadow: 10px 0 0 color-mix(in srgb, var(--text) 18%, transparent), 0 18px 24px -18px var(--shadow-color);
+  transition: transform .35s cubic-bezier(.22,1,.36,1); transform-origin: 50% 100%; }
+.bar3d-bar::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 34%; border-radius: inherit;
+  background: color-mix(in srgb, #fff 28%, transparent); }
+.bar3d-bar.is-flat { box-shadow: none; }
+.bar3d-col:hover .bar3d-bar { transform: translateY(-6px) scaleY(1.03); }
+.bar3d-value { font-weight: 800; font-size: .95rem; }
+.bar3d-label { position: absolute; top: calc(100% + 8px); font-size: .72rem; text-align: center; color: var(--muted); max-width: 110px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .bar3d-stage { transform: none !important; } .bar3d-bar { transition: none; } }

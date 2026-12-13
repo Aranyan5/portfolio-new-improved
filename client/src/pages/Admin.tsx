@@ -13,7 +13,7 @@ import {
   listGuestbook, moderateGuestbook, deleteGuestbookEntry, listShelf, getAdminStats,
   type GuestbookEntry, type ShelfItem, type AdminStats,
 } from '../lib/api';
-import { themeVars } from '../components/ui';
+import { BarChart3D, themeVars } from '../components/ui';
 import { SiteView } from './Home';
 import { ANIMATION_PRESET_LIST, ANIMATION_PRESETS, COLOR_PRESETS, DESIGN_PRESETS, TYPOGRAPHY_PRESETS } from '../lib/presets';
 
@@ -1233,7 +1233,6 @@ export default function Admin() {
       }
       series = [...byDay.entries()].sort().slice(-14).map(([label, value]) => ({ label, value }));
     }
-    const maxBar = Math.max(1, ...series.map((d) => d.value));
     const pendingGuestbook = guestbook.filter((g) => !(g.approved || g.status === 'approved') && g.status !== 'rejected').length;
     const statCards: [string, ReactNode, string, ModuleId][] = [
       ['Visitors', visitors === undefined ? '—' : visitors, statsError ? 'Stats endpoint unavailable yet' : 'From /api/admin/stats', 'dashboard'],
@@ -1270,19 +1269,19 @@ export default function Admin() {
           {series.length === 0
             ? <p className="text-sm" style={{ color: 'var(--muted)' }}>No contact submissions yet. They will appear here when someone uses the public contact form.</p>
             : (
-              <div className="flex items-end gap-2 overflow-x-auto pb-1" role="img"
-                aria-label={`Bar chart:  ${series.map((d) => `${d.label}: ${d.value}`).join(', ')}`}>
-                {series.map((d) => (
-                  <div key={d.label} className="flex min-w-10 flex-1 flex-col items-center gap-1.5" title={`${d.label}: ${d.value}`}>
-                    <span className="text-xs font-semibold">{d.value}</span>
-                    <span className="w-full rounded-t" style={{
-                      height: Math.max(4, Math.round((d.value / maxBar) * 120)),
-                      background: 'linear-gradient(180deg, var(--accent), var(--accent-2))',
-                    }} />
-                    <span className="text-[10px]" style={{ color: 'var(--muted)' }}>{d.label.slice(5)}</span>
-                  </div>
-                ))}
-              </div>
+              <>
+                <BarChart3D theme={theme} title="Visitors and messages over time"
+                  data={series.map((d) => ({ label: d.label.slice(5), value: d.value }))} />
+                <div className="mt-14">
+                  <BarChart3D theme={theme} title="Totals"
+                    data={[
+                      { label: 'Page views', value: Number(visitors) || 0 },
+                      { label: 'Messages', value: Number(contactTotal) || 0 },
+                      { label: 'Guestbook pending', value: pendingGuestbook },
+                      { label: 'Guestbook approved', value: guestbook.filter((g) => g.approved || g.status === 'approved').length },
+                    ]} />
+                </div>
+              </>
             )}
         </Card>
         <div className="grid gap-6 xl:grid-cols-2">
@@ -2454,6 +2453,15 @@ export default function Admin() {
               <Toggle label="Footer 3D monogram" checked={td.footerMonogram !== false} onChange={(v) => set3('footerMonogram', v)} />
               <Toggle label="Scroll rotating ring" checked={td.scrollRing !== false} onChange={(v) => set3('scrollRing', v)} />
               <Toggle label="Project gallery 3D carousel" checked={td.galleryCarousel === true} onChange={(v) => set3('galleryCarousel', v)} />
+              <Toggle label="3D graphs" checked={td.graphEnabled !== false} onChange={(v) => set3('graphEnabled', v)} />
+              <SelectField label="Graph style" value={String(td.graphStyle || 'paper')}
+                options={[['paper', 'Paper 3D'], ['flat', 'Flat'], ['outline', 'Outline']]}
+                onChange={(v) => set3('graphStyle', v)} />
+              <SelectField label="Graph colours" value={String(td.graphColourMode || 'palette')}
+                options={[['palette', 'Palette'], ['accent', 'Accent only'], ['mono', 'Mono']]}
+                onChange={(v) => set3('graphColourMode', v)} />
+              <Slider label="Graph height (px)" min={100} max={340} step={10} value={Number(td.graphHeight ?? 180)} onChange={(v) => set3('graphHeight', v)} />
+              <Slider label="Graph rotation (°)" min={-30} max={30} step={1} value={Number(td.graphRotation ?? -8)} onChange={(v) => set3('graphRotation', v)} />
               <Slider label="Playful intensity" min={0} max={2} step={0.1} value={Number(td.playfulIntensity ?? 1)} onChange={(v) => set3('playfulIntensity', v)} />
               <Slider label="Tilt intensity (°)" min={0} max={24} step={1} value={Number(td.tiltIntensity ?? 8)} onChange={(v) => setTMany([['threeD.tiltIntensity', v], ['threeD.rotationIntensity', Math.min(3, v / 8)]])} />
               <Slider label="Perspective (px)" min={400} max={2400} step={50} value={perspective} onChange={(v) => set3('perspective', v)} />

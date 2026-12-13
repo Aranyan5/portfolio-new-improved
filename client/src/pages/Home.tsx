@@ -11,7 +11,7 @@ import { apiFetch, assetUrl } from '../lib/api';
 import {
   AmbientBackground, CharReveal, Container, CustomCursor, FloatingShapes, Magnetic, Marquee,
   Reveal, RichText, ScrollProgress, SectionHeading, Tilt, applySeo, asRecord, editableProps,
-  Confetti, EasterEgg, SkillCube, KeyboardShortcuts, isVisibleItem, sectionStyle, themeAny, useButtonRipple,
+  BarChart3D, Confetti, EasterEgg, SkillCube, KeyboardShortcuts, isVisibleItem, sectionStyle, themeAny, useButtonRipple,
   useMotionEnabled, useViewBeacon,
   type AnyRecord, type EditContext, type SelectHandler,
 } from '../components/ui';
@@ -457,6 +457,19 @@ function Skills({ site, edit }: { site: SiteData; edit?: EditContext }) {
             ))}
           </div>
         )}
+        <div className="mt-16 grid gap-10 lg:grid-cols-2">
+          <div>
+            <h3 className="eyebrow">Skills per category</h3>
+            <BarChart3D theme={theme} title="Skills per category"
+              data={categories.map((c) => ({ label: c, value: skills.filter((s) => s.category === c).length }))} />
+          </div>
+          <div>
+            <h3 className="eyebrow">Projects per category</h3>
+            <BarChart3D theme={theme} title="Projects per category"
+              data={[...new Set(site.projects.filter(isVisibleItem).map((p) => p.category))]
+                .map((c) => ({ label: c, value: site.projects.filter(isVisibleItem).filter((p) => p.category === c).length }))} />
+          </div>
+        </div>
       </Container>
     </section>
   );

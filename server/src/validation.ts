@@ -193,6 +193,9 @@ const threeDSchema = z.object({
   timelineFlip: z.boolean().optional(), ticketFold: z.boolean().optional(),
   footerMonogram: z.boolean().optional(), scrollRing: z.boolean().optional(),
   galleryCarousel: z.boolean().optional(),
+  graphEnabled: z.boolean().optional(), graphStyle: z.enum(['paper', 'flat', 'outline']).optional(),
+  graphHeight: z.number().min(100).max(340).optional(), graphRotation: z.number().min(-30).max(30).optional(),
+  graphColourMode: z.enum(['palette', 'accent', 'mono']).optional(),
 }).passthrough();
 
 const cursorSchema = z.object({
