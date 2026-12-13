@@ -2,7 +2,7 @@
 // if the API is unreachable (e.g. static preview). Live data from the API
 // always takes precedence; the contact form requires the API.
 export const fallbackTheme = {
-  designVersion: 9, colorPreset: 'graphite-3d', typographyPreset: 'editorial',
+  designVersion: 10, colorPreset: 'graphite-3d', typographyPreset: 'editorial',
   fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif",
   headingFont: "'Space Grotesk', 'Inter', system-ui, sans-serif",
   displayFont: "'Space Grotesk', 'Inter', system-ui, sans-serif",
@@ -30,7 +30,7 @@ export const fallbackTheme = {
   particlesEnabled: true, meshEnabled: true, tiltEnabled: true, glowEnabled: false, shapesEnabled: false,
   cursorEnabled: true, cursorSize: 36, cursorStyle: 'ring', cursorSpeed: 1, cursorHoverScale: 1.55,
   cursor: { enabled: true, mode: 'ring', style: 'ring', color: '#B6C2CE', outline: '#728CA5', size: 36, speed: 1, hoverScale: 1.55, trailIntensity: 0, clickFeedback: true },
-  threeD: { enabled: true, perspective: 1000, rotationIntensity: 1, rotateX: 0, rotateY: 0, rotateZ: 0, scale: 1, speed: 1, floatingIntensity: 0.5, mouseSensitivity: 0.5, lightingDirection: 'top-left', shadowIntensity: 0.35, depth: 24, duration: 0.6, performance: 'auto', playfulEnabled: true, idCardFlip: true, floatingShapes: true, projectFan: true, wheelDepth: true, certLift: true, buttonPress: true, scrollReveal3d: true, mouseParallax: true, confetti: true, playfulIntensity: 0.7, cube3d: true, paperStack: true, timelineFlip: true, ticketFold: true, footerMonogram: true, scrollRing: true, galleryCarousel: false, graphEnabled: true, graphStyle: 'graphite', graphHeight: 180, graphRotation: -8, graphColourMode: 'palette', },
+  threeD: { enabled: true, perspective: 1000, rotationIntensity: 1, rotateX: 0, rotateY: 0, rotateZ: 0, scale: 1, speed: 1, floatingIntensity: 0.5, mouseSensitivity: 0.5, lightingDirection: 'top-left', shadowIntensity: 0.35, depth: 24, duration: 0.6, performance: 'auto', playfulEnabled: true, idCardFlip: true, floatingShapes: false, projectFan: true, wheelDepth: true, certLift: true, buttonPress: true, scrollReveal3d: true, mouseParallax: true, confetti: true, playfulIntensity: 0.7, cube3d: true, paperStack: true, timelineFlip: true, ticketFold: true, footerMonogram: true, scrollRing: true, galleryCarousel: false, graphEnabled: true, graphStyle: 'graphite', graphHeight: 180, graphRotation: -8, graphColourMode: 'palette', },
   scene3d: { enabled: false, quality: 'auto', speed: 1, rotation: 1, easing: 'ease-out', mouseParallax: true, mouseSensitivity: 0.55, scrollCamera: true, hover: true, clickImpulse: true,
     objects: [
       { type: 'sphere', color: '#B6C2CE', size: 1.05, position: [2.35, 0.55, -0.4], rotationSpeed: 0.25, metalness: 0.92, roughness: 0.24 },
@@ -45,13 +45,14 @@ export const fallbackTheme = {
     lights: { intensity: 1, ambient: { color: '#AEB9C6', intensity: 0.55 }, directional: { color: '#EEF2F6', intensity: 2.1, position: [4, 6, 5] }, point: { color: '#B18C68', intensity: 14, position: [-4.5, 1.5, 3.5] }, shadow: true, shadowIntensity: 0.28, reflection: 0.85 },
     camera: { position: [0, 0.15, 7.2], fov: 42, movement: 0.7 } },
   sound: { enabled: true, theme: 'minecraft', defaultVolume: 0.5, ambient: true, uiSounds: true },
+  aura: { enabled: true, intensity: 0.65, speed: 1, color1: '#B6C2CE', color2: '#728CA5', color3: '#B18C68' },
   layout: { sectionPadding: 112, sectionMargin: 0, sectionWidth: 1400, containerWidth: 1400, width: 1400, alignment: 'left', cardLayout: 'grid', customSections: [] },
   seo: { title: 'Aranyan T. — Curious by Nature. Built to Create.', description: 'Portfolio of Aranyan T., B.Tech CSE (Big Data Analytics) student at SRM Institute of Science and Technology, Tiruchirappalli.', ogTitle: 'Aranyan T. — Curious by Nature. Built to Create.', ogDescription: 'AI/ML, big data and software development portfolio of Aranyan T. (SRM Tiruchirappalli, expected 2027).', ogImageUrl: '', faviconUrl: '' },
   settings: { siteTitle: 'Aranyan T.', navEnabled: true, footerText: 'Aranyan T. — Curious by nature. Built to create.', reducedMotion: false, performanceMode: false, accessibility: { highContrast: false, largeText: false, focusVisible: true } },
   resume: { url: '/resumes/Aranyan-T-SDE.pdf', buttonText: 'Download Resume PDF', placement: 'footer', enabled: true },
   heroSize: 125, buttonStyle: 'solid', buttonRadius: 10, borderWidth: 1, heroAnimation: 'chars',
-  imageBlendEnabled: false, imageBlendOpacity: 0.12, imageBlendPosition: 86, imageBlendSize: 46,
-  idCardEnabled: false, idCardTilt: 6, photoUrl: '', photoZoom: 1, photoFocalX: 50, photoFocalY: 20, photoGrayscale: 0, photoRotate: 0, photoBrightness: 1, photoContrast: 1, photoSaturation: 1, pageTransitionStyle: 'mask',
+  imageBlendEnabled: true, imageBlendOpacity: 0.12, imageBlendPosition: 86, imageBlendSize: 46,
+  idCardEnabled: true, idCardTilt: 6, photoUrl: '', photoZoom: 1, photoFocalX: 50, photoFocalY: 20, photoGrayscale: 0, photoRotate: 0, photoBrightness: 1, photoContrast: 1, photoSaturation: 1, pageTransitionStyle: 'mask',
   skillsWheelEnabled: true, skillsWheelSpeed: 1, skillsWheelDirection: 'clockwise',
   terminalEnabled: true, marqueeEnabled: true, marqueeSpeed: 1, magneticEnabled: true, scrollProgressEnabled: true,
 };

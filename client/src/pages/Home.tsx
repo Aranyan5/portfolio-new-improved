@@ -155,7 +155,7 @@ function Hero({ site, preview, edit }: { site: SiteData; preview?: boolean; edit
   const animate = theme.animationsEnabled && !reduce && !preview;
   const headline = heroHeadline(site);
   const subheadline = heroSubheadline(site);
-  // No photograph by default: blend/ID card render only when explicitly enabled.
+  // ID card + blended photo on by default (admin can turn off).
   const blendOn = theme.imageBlendEnabled === true;
   const idCardOn = theme.idCardEnabled === true;
   const av = asRecord(asRecord(content.hero).availability);
@@ -168,11 +168,7 @@ function Hero({ site, preview, edit }: { site: SiteData; preview?: boolean; edit
           <Scene3D theme={theme} />
         </Suspense>
       ) : (
-        <div aria-hidden className="spatial-bg">
-          <span className="spatial-grid" /><span className="spatial-ring" />
-          <span className="spatial-panel spatial-panel-a" /><span className="spatial-panel spatial-panel-b" />
-          <span className="spatial-panel spatial-panel-c" /><span className="spatial-beam" />
-        </div>
+        <div aria-hidden className="spatial-bg aura-hero"><span className="spatial-grid" /></div>
       )}
       {blendOn && (
         <div aria-hidden className="hero-blend" style={{
@@ -244,7 +240,21 @@ function Hero({ site, preview, edit }: { site: SiteData; preview?: boolean; edit
         )}
         {idCardOn && (
           <motion.div initial={animate ? { opacity: 0, y: 28, rotate: 4 } : false} animate={{ opacity: 1, y: 0, rotate: 0 }}
-            transition={{ duration: 0.8, delay: 0.35, ease: [0.22, 1, 0.36, 1] }} className="id-card-wrap mx-auto lg:mx-0">
+            transition={{ duration: 0.8, delay: 0.35, ease: [0.22, 1, 0.36, 1] }} className="id-card-wrap mx-auto lg:mx-0"
+            onMouseMove={(e) => {
+              if (reduce || !window.matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+              const el = e.currentTarget; const r = el.getBoundingClientRect();
+              const px = (e.clientX - r.left) / r.width; const py = (e.clientY - r.top) / r.height;
+              if ((el as any)._raf) return;
+              (el as any)._raf = requestAnimationFrame(() => { (el as any)._raf = 0;
+                el.style.setProperty('--id-rx', `${((0.5 - py) * 10).toFixed(2)}deg`);
+                el.style.setProperty('--id-ry', `${((px - 0.5) * 12).toFixed(2)}deg`);
+                el.style.setProperty('--id-gx', `${(px * 100).toFixed(1)}%`);
+                el.style.setProperty('--id-gy', `${(py * 100).toFixed(1)}%`);
+              });
+            }}
+            onMouseLeave={(e) => { const el = e.currentTarget;
+              el.style.setProperty('--id-rx', '0deg'); el.style.setProperty('--id-ry', '0deg'); }}>
             <button type="button" aria-pressed={flipped} aria-label="Flip ID card"
               className={`id-card-flip${flipped && flipOn ? ' flipped' : ''}`}
               onClick={() => { if (flipOn) setFlipped((f) => !f); }}>

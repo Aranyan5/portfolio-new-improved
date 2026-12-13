@@ -1863,6 +1863,18 @@ export default function Admin() {
           <Slider label="Hero image blend size (% width)" min={25} max={110} step={1} value={Number(getT('imageBlendSize', 46))} onChange={(v) => setT('imageBlendSize', v)} />
         </div>
       </Card>
+      <Card title="Floating aura" desc="Soft drifting aura glows behind the site — reacts to mouse and scroll. No floating objects.">
+        <div className="flex flex-wrap gap-x-8 gap-y-4">
+          <Toggle label="Aura enabled" checked={Boolean(getT('aura.enabled', true))} onChange={(v) => setT('aura.enabled', v)} />
+        </div>
+        <div className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <Slider label="Aura intensity" min={0} max={1.5} step={0.05} value={Number(getT('aura.intensity', 0.65))} onChange={(v) => setT('aura.intensity', v)} />
+          <Slider label="Aura drift speed" min={0} max={3} step={0.1} value={Number(getT('aura.speed', 1))} onChange={(v) => setT('aura.speed', v)} />
+          <ColourField label="Aura colour 1 (silver)" value={String(getT('aura.color1', '#B6C2CE'))} onChange={(v) => setT('aura.color1', v)} />
+          <ColourField label="Aura colour 2 (steel)" value={String(getT('aura.color2', '#728CA5'))} onChange={(v) => setT('aura.color2', v)} />
+          <ColourField label="Aura colour 3 (warm)" value={String(getT('aura.color3', '#B18C68'))} onChange={(v) => setT('aura.color3', v)} />
+        </div>
+      </Card>
     </section>
   );
 

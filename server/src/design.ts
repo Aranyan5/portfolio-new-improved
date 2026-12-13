@@ -38,6 +38,10 @@ export const DEFAULT_SCENE3D = {
 
 /** Default sound config (theme.sound). Off by default; UI sounds opt-in
  *  via `enabled`, ambient audio stays off unless explicitly enabled. */
+export const DEFAULT_AURA = {
+  enabled: true, intensity: 0.65, speed: 1,
+  color1: '#B6C2CE', color2: '#728CA5', color3: '#B18C68',
+};
 export const DEFAULT_SOUND = {
   enabled: true, theme: 'minecraft', defaultVolume: 0.4, ambient: false, uiSounds: true,
   customUrls: { click: '', hover: '', transition: '', success: '', ambient: '' },
@@ -141,7 +145,7 @@ export const PAPER_INK_THEME = {
  */
 export const GRAPHITE_THEME = {
   ...PAPER_INK_THEME,
-  designVersion: 9,
+  designVersion: 10,
   colorPreset: 'graphite-3d',
   containerWidth: 1400,
   layout: { ...PAPER_INK_THEME.layout, sectionWidth: 1400, containerWidth: 1400, width: 1400 },
@@ -152,14 +156,14 @@ export const GRAPHITE_THEME = {
   shadowColor: 'rgba(0,0,0,0.45)',
   gradientFrom: '#242D38', gradientTo: '#131820', gradientAngle: 135,
   glassOpacity: 0.72, blurIntensity: 14, glowIntensity: 0.08, particleDensity: 0.5, shadowIntensity: 0.45,
-  particlesEnabled: true, meshEnabled: true, tiltEnabled: true, glowEnabled: false, shapesEnabled: true,
+  particlesEnabled: true, meshEnabled: true, tiltEnabled: true, glowEnabled: false, shapesEnabled: false,
   cursor: {
     ...PAPER_INK_THEME.cursor,
     color: '#B6C2CE', outline: '#B6C2CE',
   },
   threeD: {
     ...PAPER_INK_THEME.threeD,
-    enabled: true, graphStyle: 'flat',
+    enabled: true, graphStyle: 'flat', floatingShapes: false,
   },
   scene3d: structuredClone(DEFAULT_SCENE3D),
   templateLibrary: { favourites: [], recent: [], custom: [], sectionAssignments: {}, activeTemplate: '',
@@ -167,8 +171,9 @@ export const GRAPHITE_THEME = {
     objects: [], animation: { preset: 'float', duration: 1, speed: 1, direction: 'normal', delay: 0, easing: 'ease-out' },
     performance: { quality: 'auto', particleMax: 600, textureRes: 1024, shadowQuality: 'medium', fpsCap: 60, pauseInactive: true } },
   sound: { ...DEFAULT_SOUND },
-  imageBlendEnabled: false,
-  idCardEnabled: false,
+  aura: { ...DEFAULT_AURA },
+  imageBlendEnabled: true,
+  idCardEnabled: true,
 };
 
 /** Current default theme, kept under its historical names for existing imports. */
@@ -334,8 +339,17 @@ export function normalizeTheme(input: unknown): Record<string, unknown> {
     // designVersion 9: rotating 3D background objects are off by default.
     // A pre-v9 theme (even admin-marked) gets the scene disabled once;
     // an admin who re-enables it in 3D Studio saves at v9 and is preserved.
-    if (version < 9) {
-      merged.designVersion = 9;
+    if (version < 10) {
+      // v10: ID card + blended photo restored, floating aura replaces
+      // floating/rotating objects (scene + shapes off once).
+      merged.designVersion = 10;
+      merged.idCardEnabled = true;
+      merged.imageBlendEnabled = true;
+      merged.shapesEnabled = false;
+      const td = isPlainObject(merged.threeD) ? merged.threeD : {};
+      merged.threeD = { ...td, floatingShapes: false };
+      const au = isPlainObject(merged.aura) ? merged.aura : {};
+      merged.aura = { ...DEFAULT_AURA, ...au, enabled: true };
       const sc = isPlainObject(merged.scene3d) ? merged.scene3d : {};
       merged.scene3d = { ...sc, enabled: false };
       const snd = isPlainObject(merged.sound) ? merged.sound : {};
@@ -344,7 +358,7 @@ export function normalizeTheme(input: unknown): Record<string, unknown> {
     }
     return merged;
   }
-  const migrated: Record<string, unknown> = { ...theme, designVersion: 9, colorPreset: 'graphite-3d' };
+  const migrated: Record<string, unknown> = { ...theme, designVersion: 10, colorPreset: 'graphite-3d' };
   for (const key of PALETTE_REPLACE_KEYS) migrated[key] = graphite[key];
   migrated.containerWidth = 1400;
   const layout = isPlainObject(theme.layout) ? theme.layout : {};
@@ -376,7 +390,7 @@ export function markThemeAdminSaved(
   const theme = migrateFirst ? normalizeTheme(raw) : deepMergeTheme(graphite, raw);
   return {
     ...theme,
-    designVersion: Math.max(9, Number(theme.designVersion) || 9),
+    designVersion: Math.max(10, Number(theme.designVersion) || 10),
     themeUpdatedByAdminAt: now.toISOString(),
   };
 }

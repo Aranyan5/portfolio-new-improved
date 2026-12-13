@@ -541,18 +541,27 @@ export function Marquee({ items, theme }: { items: string[]; theme: Theme }) {
 export function Magnetic({ children, theme }: { children: ReactNode; theme?: Theme }) {
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
-  const enabled = !reduce && (theme ? theme.animationsEnabled && (theme.magneticEnabled ?? true) : true);
-  const onMove = (e: MouseEvent) => {
-    if (!enabled || !ref.current || !pointerFine()) return;
-    const r = ref.current.getBoundingClientRect();
-    const x = Math.max(-6, Math.min(6, (e.clientX - r.left - r.width / 2) * 0.16));
-    const y = Math.max(-5, Math.min(5, (e.clientY - r.top - r.height / 2) * 0.24));
-    ref.current.style.transform = `translate(${x}px, ${y}px)`;
+  const td = theme ? asRecord(themeAny(theme).threeD) : {};
+  const enabled = !reduce && td.performance !== 'low' && (theme ? theme.animationsEnabled && (theme.magneticEnabled ?? true) : true);
+  const st = useRef({ raf: 0, tx: 0, ty: 0, cx: 0, cy: 0, rect: null as DOMRect | null, hovering: false });
+  const loop = () => {
+    const el = ref.current; const s = st.current; if (!el) { s.raf = 0; return; }
+    s.cx += (s.tx - s.cx) * 0.18; s.cy += (s.ty - s.cy) * 0.18;
+    el.style.transform = `translate3d(${s.cx.toFixed(2)}px, ${s.cy.toFixed(2)}px, 0)`;
+    if (s.hovering || Math.abs(s.tx - s.cx) > 0.05 || Math.abs(s.ty - s.cy) > 0.05) s.raf = requestAnimationFrame(loop);
+    else { s.raf = 0; el.style.transform = ''; el.style.willChange = ''; }
   };
-  const reset = () => { if (ref.current) ref.current.style.transform = ''; };
+  const kick = () => { if (!st.current.raf) st.current.raf = requestAnimationFrame(loop); };
+  const onEnter = () => { const el = ref.current; if (!enabled || !el || !pointerFine()) return;
+    st.current.rect = el.getBoundingClientRect(); st.current.hovering = true; el.style.willChange = 'transform'; };
+  const onMove = (e: MouseEvent) => { const s = st.current; if (!enabled || !s.hovering || !s.rect) return;
+    s.tx = clamp((e.clientX - s.rect.left - s.rect.width / 2) * 0.16, -6, 6);
+    s.ty = clamp((e.clientY - s.rect.top - s.rect.height / 2) * 0.24, -5, 5); kick(); };
+  const reset = () => { const s = st.current; s.hovering = false; s.tx = 0; s.ty = 0; s.rect = null; kick(); };
+  useEffect(() => () => cancelAnimationFrame(st.current.raf), []);
   return (
-    <div ref={ref} onMouseMove={onMove} onMouseLeave={reset}
-      style={{ transition: 'transform .3s cubic-bezier(.22,1,.36,1)', display: 'inline-block', willChange: 'transform' }}>
+    <div ref={ref} onMouseEnter={onEnter} onMouseMove={onMove} onMouseLeave={reset}
+      style={{ display: 'inline-block' }}>
       {children}
     </div>
   );
@@ -624,39 +633,56 @@ export function CharReveal({ text, theme, animate }: { text: string; theme: Them
 export function Tilt({ children, theme, className }: { children: ReactNode; theme: Theme; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const td = asRecord(themeAny(theme).threeD);
-  const perfLow = td.performance === 'low' || td.performanceMode === 'low';
+  const perfLow = td.performance === 'low' || td.performanceMode === 'low'
+    || (typeof navigator !== 'undefined' && ((navigator as any).hardwareConcurrency || 8) <= 2);
   const enabled = useMotionEnabled(theme) && (td.enabled ?? theme.tiltEnabled ?? true)
     && theme.hoverAnimation !== 'none' && !perfLow;
   const perspective = num(td.perspective, 1100);
-  const rotX = num(td.rotationX, num(td.maxRotationX, 3.2));
-  const rotY = num(td.rotationY, num(td.maxRotationY, 4));
+  const intensity = clamp(num(td.playfulIntensity, 1), 0, 2);
+  const rotX = Math.min(6, num(td.rotationX, num(td.maxRotationX, 3.2)) * intensity);
+  const rotY = Math.min(7, num(td.rotationY, num(td.maxRotationY, 4)) * intensity);
   const rotZ = num(td.rotationZ, 0);
   const scale = num(td.scale, 1);
-  const sensitivity = clamp(num(td.mouseSensitivity, num(td.sensitivity, 1)), 0.1, 3);
+  const sensitivity = clamp(num(td.mouseSensitivity, num(td.sensitivity, 1)), 0.1, 2);
+  const st = useRef({ raf: 0, tx: 0, ty: 0, cx: 0, cy: 0, px: 50, py: 50, rect: null as DOMRect | null, hovering: false });
+  const loop = () => {
+    const el = ref.current; const s = st.current;
+    if (!el) { s.raf = 0; return; }
+    s.cx += (s.tx - s.cx) * 0.14; s.cy += (s.ty - s.cy) * 0.14;
+    el.style.transform = `perspective(${perspective}px) rotateX(${s.cx.toFixed(2)}deg) rotateY(${s.cy.toFixed(2)}deg) rotateZ(${rotZ}deg) scale(${scale}) translateZ(0)`;
+    el.style.setProperty('--tilt-x', `${s.px.toFixed(1)}%`);
+    el.style.setProperty('--tilt-y', `${s.py.toFixed(1)}%`);
+    if (s.hovering || Math.abs(s.tx - s.cx) > 0.02 || Math.abs(s.ty - s.cy) > 0.02) {
+      s.raf = requestAnimationFrame(loop);
+    } else {
+      s.raf = 0; el.style.transform = ''; el.style.willChange = ''; el.classList.remove('tilt-active');
+    }
+  };
+  const kick = () => { if (!st.current.raf) st.current.raf = requestAnimationFrame(loop); };
+  const onEnter = () => {
+    const el = ref.current; if (!enabled || !el || !pointerFine()) return;
+    st.current.rect = el.getBoundingClientRect(); st.current.hovering = true;
+    el.style.willChange = 'transform'; el.style.transition = 'none'; el.classList.add('tilt-active');
+  };
   const onMove = (e: MouseEvent) => {
-    const el = ref.current;
-    if (!enabled || !el || !pointerFine()) return;
-    const r = el.getBoundingClientRect();
-    const px = (e.clientX - r.left) / r.width;
-    const py = (e.clientY - r.top) / r.height;
-    el.style.transform = `perspective(${perspective}px) rotateX(${((0.5 - py) * rotX * 2 * sensitivity).toFixed(2)}deg) rotateY(${((px - 0.5) * rotY * 2 * sensitivity).toFixed(2)}deg) rotateZ(${rotZ}deg) scale(${scale})`;
-    el.style.setProperty('--tilt-x', `${(px * 100).toFixed(1)}%`);
-    el.style.setProperty('--tilt-y', `${(py * 100).toFixed(1)}%`);
-    if (td.shadow) el.style.boxShadow = typeof td.shadow === 'string' ? td.shadow : '0 30px 56px -28px var(--shadow-color)';
-    el.classList.add('tilt-active');
+    const s = st.current;
+    if (!enabled || !s.hovering || !s.rect) return;
+    const px = clamp((e.clientX - s.rect.left) / s.rect.width, 0, 1);
+    const py = clamp((e.clientY - s.rect.top) / s.rect.height, 0, 1);
+    s.px = px * 100; s.py = py * 100;
+    s.tx = (0.5 - py) * rotX * 2 * sensitivity;
+    s.ty = (px - 0.5) * rotY * 2 * sensitivity;
+    kick();
   };
   const reset = () => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.transform = ''; el.style.boxShadow = '';
-    el.classList.remove('tilt-active');
+    const s = st.current; s.hovering = false; s.tx = 0; s.ty = 0; s.rect = null; kick();
   };
-  const floating = enabled && (td.floating === true || td.floatingEnabled === true);
+  useEffect(() => () => cancelAnimationFrame(st.current.raf), []);
   return (
-    <div ref={ref} onMouseMove={onMove} onMouseLeave={reset}
+    <div ref={ref} onMouseEnter={onEnter} onMouseMove={onMove} onMouseLeave={reset}
       data-three-d={enabled ? 'tilt' : 'off'} data-performance={perfLow ? 'low' : 'auto'}
-      className={`tilt ${floating ? 'tilt-floating' : ''} ${className || ''}`}
-      style={{ transitionDuration: `${num(td.duration, 450)}ms`, ['--tilt-depth' as any]: `${num(td.depth, 0)}px` }}>
+      className={`tilt ${className || ''}`}
+      style={{ ['--tilt-depth' as any]: `${num(td.depth, 0)}px` }}>
       {children}
     </div>
   );
@@ -692,12 +718,29 @@ export function AmbientBackground({ theme }: { theme: Theme }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { scrollY } = useScroll();
   const meshY = useTransform(scrollY, [0, 2400], [0, enabled ? 130 : 0]);
-  const shapeY = useTransform(scrollY, [0, 2400], [0, enabled ? -90 : 0]);
   const td = asRecord(themeAny(theme).threeD);
   const perfLow = td.performance === 'low' || td.performanceMode === 'low';
   const particlesOn = enabled && (theme.particlesEnabled ?? true) && !perfLow;
-  const shapesOn = enabled && !perfLow
-    && (td.floatingShapes === true || theme.shapesEnabled === true);
+  const aura = asRecord(themeAny(theme).aura);
+  const auraOn = aura.enabled !== false;
+  const auraIntensity = clamp(num(aura.intensity, 0.65), 0, 1.5);
+  const auraSpeed = clamp(num(aura.speed, 1), 0, 3);
+  const mx = useMotionValue(0); const my = useMotionValue(0);
+  const auraX = useSpring(mx, { stiffness: 28, damping: 18, mass: 0.8 });
+  const auraY = useSpring(my, { stiffness: 28, damping: 18, mass: 0.8 });
+  useEffect(() => {
+    if (!enabled || !auraOn || !pointerFine()) return;
+    let raf = 0;
+    const onMove = (e: globalThis.MouseEvent) => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => { raf = 0;
+        mx.set(((e.clientX / window.innerWidth) - 0.5) * 90);
+        my.set(((e.clientY / window.innerHeight) - 0.5) * 70);
+      });
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => { window.removeEventListener('pointermove', onMove); cancelAnimationFrame(raf); };
+  }, [enabled, auraOn, mx, my]);
 
   useEffect(() => {
     if (!particlesOn) return;
@@ -760,12 +803,17 @@ export function AmbientBackground({ theme }: { theme: Theme }) {
   return (
     <div aria-hidden className="ambient-bg">
       {(theme.meshEnabled ?? true) && <motion.div style={{ y: meshY }} className={`ambient-mesh ${enabled ? 'ambient-mesh-animated' : ''}`} />}
-      {shapesOn && (
-        <motion.div style={{ y: shapeY }} className="absolute inset-0">
-          <span className="ambient-shape ambient-shape-ring" />
-          <span className="ambient-shape ambient-shape-square" />
-          <span className="ambient-shape ambient-shape-diamond" />
-          <span className="ambient-shape ambient-shape-plus" />
+      {auraOn && (
+        <motion.div aria-hidden className="aura-bg" style={{
+          x: enabled ? auraX : 0, y: enabled ? auraY : 0,
+          ['--aura-i' as any]: auraIntensity, ['--aura-speed' as any]: auraSpeed || 0.001,
+          ['--aura-1' as any]: str(aura.color1, '#B6C2CE'),
+          ['--aura-2' as any]: str(aura.color2, '#728CA5'),
+          ['--aura-3' as any]: str(aura.color3, '#B18C68'),
+          animationPlayState: enabled && auraSpeed > 0 ? 'running' : 'paused',
+        }}>
+          <span className="aura-blob aura-blob-1" /><span className="aura-blob aura-blob-2" />
+          <span className="aura-blob aura-blob-3" /><span className="aura-blob aura-blob-4" />
         </motion.div>
       )}
       {particlesOn && <canvas ref={canvasRef} className="ambient-particles" />}

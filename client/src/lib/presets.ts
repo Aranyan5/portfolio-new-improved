@@ -23,7 +23,7 @@ const colorPreset = (
 ): DesignPreset => ({
   id, name, blurb,
   theme: {
-    designVersion: 8, colorPreset: id,
+    designVersion: 10, colorPreset: id,
     sectionBg: p.bgSecondary, buttonBg: p.accent, buttonText: p.card,
     hoverColor: p.accent, shadowColor: 'rgba(26,29,33,0.18)',
     gradientAngle: 135, cardRadius: 16, glassOpacity: 0.92, blurIntensity: 6,
@@ -46,7 +46,8 @@ export const DESIGN_PRESETS: DesignPreset[] = [
     gradientFrom: '#B6C2CE', gradientTo: '#728CA5',
     shadowColor: 'rgba(0,0,0,0.55)', glassOpacity: 0.82, blurIntensity: 14,
     glowIntensity: 0.05, particleDensity: 0.6, shadowIntensity: 0.45,
-    particlesEnabled: true, tiltEnabled: true, idCardEnabled: false, imageBlendEnabled: false,
+    particlesEnabled: true, tiltEnabled: true, idCardEnabled: true, imageBlendEnabled: true, shapesEnabled: false,
+    aura: { enabled: true, intensity: 0.65, speed: 1, color1: '#B6C2CE', color2: '#728CA5', color3: '#B18C68' },
     scene3d: { enabled: false, quality: 'auto', speed: 1, rotation: 1, easing: 'ease-out',
       mouseParallax: true, scrollCamera: true, hover: true, clickImpulse: true,
       particles: { enabled: true, count: 850, color: '#B6C2CE', size: 0.035, opacity: 0.5 },
@@ -121,7 +122,7 @@ export const DESIGN_PRESETS: DesignPreset[] = [
   }),
   {
     id: 'custom', name: 'Custom', blurb: 'Keep your own colours — edit every token by hand',
-    theme: { designVersion: 8, colorPreset: 'custom' },
+    theme: { designVersion: 10, colorPreset: 'custom' },
   },
 ];
 /** Alias: these are the Admin Studio colour presets. */

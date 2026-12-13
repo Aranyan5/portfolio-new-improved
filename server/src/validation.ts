@@ -283,6 +283,12 @@ export const soundSchema = z.object({
   }).passthrough().optional(),
 }).passthrough();
 
+export const auraSchema = z.object({
+  enabled: z.boolean().optional(),
+  intensity: z.number().min(0).max(1.5).optional(),
+  speed: z.number().min(0).max(3).optional(),
+  color1: color.optional(), color2: color.optional(), color3: color.optional(),
+}).passthrough();
 const layoutSchema = z.object({
   sectionPadding: z.number().min(0).max(320).optional(),
   sectionMargin: z.number().min(0).max(320).optional(),
@@ -396,6 +402,7 @@ export const themeSchema = z.object({
   scene3d: scene3dSchema.optional(),
   sound: soundSchema.optional(),
   templateLibrary: templateLibrarySchema.optional(),
+  aura: auraSchema.optional(),
   cursor: cursorSchema.optional(),
   layout: layoutSchema.optional(),
   seo: seoSchema.optional(),

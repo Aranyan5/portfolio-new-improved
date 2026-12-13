@@ -142,7 +142,7 @@ describe('HTTP surface (no Mongo required)', () => {
 describe('deep graphite design config (designVersion 8)', () => {
   it('accepts a valid Admin Studio theme with graphite defaults', () => {
     expect(themeSchema.safeParse({ ...V3_THEME }).success).toBe(true);
-    expect(V3_THEME.designVersion).toBe(9);
+    expect(V3_THEME.designVersion).toBe(10);
     expect(V3_THEME.colorPreset).toBe('graphite-3d');
     expect(V3_THEME.bg).toBe('#0B0E12');
     expect(V3_THEME.bgSecondary).toBe('#131820');
@@ -167,10 +167,10 @@ describe('deep graphite design config (designVersion 8)', () => {
     expect(V3_THEME.shadowIntensity).toBe(0.45);
     expect(V3_THEME.particlesEnabled).toBe(true);
     expect(V3_THEME.tiltEnabled).toBe(true);
-    expect(V3_THEME.shapesEnabled).toBe(true);
+    expect(V3_THEME.shapesEnabled).toBe(false);
     expect(V3_THEME.glowEnabled).toBe(false);
-    expect(V3_THEME.idCardEnabled).toBe(false);
-    expect(V3_THEME.imageBlendEnabled).toBe(false);
+    expect(V3_THEME.idCardEnabled).toBe(true);
+    expect(V3_THEME.imageBlendEnabled).toBe(true);
     expect(V3_THEME.cursor.color).toBe('#B6C2CE');
     expect(V3_THEME.cursor.outline).toBe('#B6C2CE');
     expect(V3_THEME.threeD.enabled).toBe(true);
@@ -287,7 +287,7 @@ describe('deep graphite design config (designVersion 8)', () => {
       sectionSpacing: 96, containerWidth: 1100,
     };
     const t = normalizeTheme(dbTheme);
-    expect(t.designVersion).toBe(9);
+    expect(t.designVersion).toBe(10);
     expect(t.colorPreset).toBe('graphite-3d');
     expect(t.bg).toBe('#0B0E12');
     expect(t.bgSecondary).toBe('#131820');
@@ -312,10 +312,10 @@ describe('deep graphite design config (designVersion 8)', () => {
     expect(t.shadowIntensity).toBe(0.45);
     expect(t.particlesEnabled).toBe(true);
     expect(t.tiltEnabled).toBe(true);
-    expect(t.shapesEnabled).toBe(true);
+    expect(t.shapesEnabled).toBe(false);
     expect(t.glowEnabled).toBe(false);
-    expect(t.idCardEnabled).toBe(false);
-    expect(t.imageBlendEnabled).toBe(false);
+    expect(t.idCardEnabled).toBe(true);
+    expect(t.imageBlendEnabled).toBe(true);
     expect(t.photoUrl).toBe('/api/files/abc'); // photo editor choices kept
     expect(t.photoZoom).toBe(2);
     expect(t.sectionSpacing).toBe(96); // layout choices kept
@@ -346,7 +346,7 @@ describe('deep graphite design config (designVersion 8)', () => {
       cursor: { color: '#B63A1F', outline: '#B63A1F' },
       sectionSpacing: 96,
     });
-    expect(t.designVersion).toBe(9);
+    expect(t.designVersion).toBe(10);
     expect(t.colorPreset).toBe('graphite-3d');
     expect(t.bg).toBe('#0B0E12');
     expect(t.bgSecondary).toBe('#131820');
@@ -359,11 +359,11 @@ describe('deep graphite design config (designVersion 8)', () => {
     expect(t.buttonBg).toBe('#B6C2CE');
     expect(t.buttonText).toBe('#0B0E12');
     expect(t.border).toBe('#2A333F');
-    expect(t.idCardEnabled).toBe(false);
-    expect(t.imageBlendEnabled).toBe(false);
+    expect(t.idCardEnabled).toBe(true);
+    expect(t.imageBlendEnabled).toBe(true);
     expect(t.particlesEnabled).toBe(true);
     expect(t.tiltEnabled).toBe(true);
-    expect(t.shapesEnabled).toBe(true);
+    expect(t.shapesEnabled).toBe(false);
     expect((t.cursor as any).color).toBe('#B6C2CE');
     expect((t.scene3d as any).background).toBe('#0B0E12');
     expect(t.sectionSpacing).toBe(96);
@@ -377,12 +377,12 @@ describe('deep graphite design config (designVersion 8)', () => {
       { designVersion: 3, bg: '#090B10', accent: '#8B5CF6', text: '#F1F5F9' },
     ]) {
       const t = normalizeTheme(old);
-      expect(t.designVersion).toBe(9);
+      expect(t.designVersion).toBe(10);
       expect(t.bg).toBe('#0B0E12');
       expect(t.accent).toBe('#B6C2CE');
       expect(t.text).toBe('#F3F4F2');
-      expect(t.idCardEnabled).toBe(false);
-      expect(t.imageBlendEnabled).toBe(false);
+      expect(t.idCardEnabled).toBe(true);
+      expect(t.imageBlendEnabled).toBe(true);
       expect((t.scene3d as any).objects).toHaveLength(6);
     }
   });
@@ -391,12 +391,12 @@ describe('deep graphite design config (designVersion 8)', () => {
       designVersion: 7, bg: '#123123', accent: '#FF0000', text: '#FEFEFE', card: '#0A0A0A',
       idCardEnabled: true, imageBlendEnabled: true, particlesEnabled: false,
     });
-    expect(t.designVersion).toBe(9);
+    expect(t.designVersion).toBe(10);
     expect(t.colorPreset).toBe('graphite-3d');
     expect(t.bg).toBe('#0B0E12');
     expect(t.accent).toBe('#B6C2CE');
-    expect(t.idCardEnabled).toBe(false);
-    expect(t.imageBlendEnabled).toBe(false);
+    expect(t.idCardEnabled).toBe(true);
+    expect(t.imageBlendEnabled).toBe(true);
     expect((t.scene3d as any).enabled).toBe(false);
     expect((t.scene3d as any).objects).toHaveLength(6);
     expect(t.sound).toEqual({ enabled: true, theme: 'minecraft', defaultVolume: 0.4, ambient: false, uiSounds: true, customUrls: { click: '', hover: '', transition: '', success: '', ambient: '' }, volumes: { click: 1, hover: 1, transition: 1, success: 1, ambient: 1 } });
@@ -413,13 +413,13 @@ describe('deep graphite design config (designVersion 8)', () => {
         idCardEnabled: true, imageBlendEnabled: true, containerWidth: 1200,
         layout: { sectionWidth: 1200, alignment: 'left' },
       });
-      expect(t.designVersion).toBe(9);
+      expect(t.designVersion).toBe(10);
       expect(t.colorPreset).toBe('graphite-3d');
       expect(t.bg).toBe('#0B0E12');
       expect(t.accent).toBe('#B6C2CE');
       expect(t.accent2).toBe('#728CA5');
-      expect(t.idCardEnabled).toBe(false);
-      expect(t.imageBlendEnabled).toBe(false);
+      expect(t.idCardEnabled).toBe(true);
+      expect(t.imageBlendEnabled).toBe(true);
       expect(t.containerWidth).toBe(1400);
       expect((t.layout as any).sectionWidth).toBe(1400);
       expect(t.themeUpdatedByAdminAt).toBeUndefined();
@@ -441,7 +441,7 @@ describe('deep graphite design config (designVersion 8)', () => {
     );
     expect(published.colorPreset).toBe('graphite-3d');
     expect(published.bg).toBe('#0B0E12');
-    expect(published.idCardEnabled).toBe(false);
+    expect(published.idCardEnabled).toBe(true);
     expect(published.themeUpdatedByAdminAt).toBe('2026-12-13T16:30:00.000Z');
   });
   it('preserves a deliberate V8 Paper & Ink preset choice saved by admin', () => {
@@ -450,7 +450,7 @@ describe('deep graphite design config (designVersion 8)', () => {
       bg: '#F4EFE6', accent: '#B63A1F', text: '#1A1D21', card: '#FFFDF8',
       idCardEnabled: true, imageBlendEnabled: true,
     });
-    expect(t.designVersion).toBe(9);
+    expect(t.designVersion).toBe(10);
     expect(t.bg).toBe('#F4EFE6');
     expect(t.accent).toBe('#B63A1F');
     expect(t.idCardEnabled).toBe(true);
@@ -460,7 +460,7 @@ describe('deep graphite design config (designVersion 8)', () => {
   });
   it('upgrades a pre-V3 preset-derived theme to Deep Graphite, keeping layout choices', () => {
     const upgraded = normalizeTheme({ bg: '#0F1416', accent: '#6FA8A0', cardRadius: 4, sectionSpacing: 96, animationsEnabled: false });
-    expect(upgraded.designVersion).toBe(9);
+    expect(upgraded.designVersion).toBe(10);
     expect(upgraded.bg).toBe('#0B0E12');
     expect(upgraded.accent).toBe('#B6C2CE');
     expect(upgraded.cardRadius).toBe(16);
@@ -587,5 +587,18 @@ describe('Vercel API rewrite URL reconstruction (api/_url.mjs)', () => {
     expect(reconstructApiUrl('/api/index?__path=../admin/login')).toBe('/api/admin/login');
     expect(reconstructApiUrl('/api/index?__path=../../etc/passwd')).toBe('/api/etc/passwd');
     expect(reconstructApiUrl('/api/index?__path=%2e%2e%2fadmin')).toBe('/api/admin');
+  });
+});
+
+describe('designVersion 10 aura + ID card migration', () => {
+  it('pre-v10 marked theme enables id/blend/aura, disables scene/shapes once', () => {
+    const t:any = normalizeTheme({designVersion:9,colorPreset:'graphite-3d',themeUpdatedByAdminAt:'2026-12-13T16:00:00.000Z',bg:'#0B0E12',accent:'#B6C2CE',idCardEnabled:false,imageBlendEnabled:false,shapesEnabled:true,scene3d:{enabled:true},threeD:{floatingShapes:true},photoUrl:'/api/uploads/x'});
+    expect(t.designVersion).toBe(10); expect(t.idCardEnabled).toBe(true); expect(t.imageBlendEnabled).toBe(true);
+    expect(t.aura.enabled).toBe(true); expect(t.scene3d.enabled).toBe(false); expect(t.shapesEnabled).toBe(false);
+    expect(t.threeD.floatingShapes).toBe(false); expect(t.photoUrl).toBe('/api/uploads/x');
+  });
+  it('v10 admin choices preserved', () => {
+    const t:any = normalizeTheme({designVersion:10,colorPreset:'graphite-3d',themeUpdatedByAdminAt:'2026-12-13T17:00:00.000Z',bg:'#0B0E12',accent:'#B6C2CE',idCardEnabled:false,imageBlendEnabled:false,aura:{enabled:false,intensity:0.2},scene3d:{enabled:true}});
+    expect(t.idCardEnabled).toBe(false); expect(t.aura.enabled).toBe(false); expect(t.scene3d.enabled).toBe(true);
   });
 });
