@@ -36,7 +36,7 @@ interface AdminSite {
 
 type ModuleId =
   | 'dashboard' | 'pages' | 'sections' | 'appearance' | 'colours' | 'typography' | 'animation'
-  | 'threed' | 'templates' | 'sound' | 'cursor' | 'photo' | 'projects' | 'skills' | 'experience' | 'certificates' | 'education'
+  | 'threed' | 'templates' | 'sound' | 'cursor' | 'photo' | 'customize' | 'graphs' | 'projects' | 'skills' | 'experience' | 'certificates' | 'education'
   | 'events' | 'shelf' | 'files' | 'seo' | 'website' | 'publish' | 'versions' | 'inbox' | 'guestbook' | 'settings';
 
 const MODULE_GROUPS: { group: string; items: { id: ModuleId; label: string }[] }[] = [
@@ -50,6 +50,7 @@ const MODULE_GROUPS: { group: string; items: { id: ModuleId; label: string }[] }
   { group: 'Design', items: [
     { id: 'appearance', label: 'Appearance' }, { id: 'photo', label: 'Photo' }, { id: 'colours', label: 'Colour Palette' },
     { id: 'typography', label: 'Typography' }, { id: 'animation', label: 'Animation Studio' },
+    { id: 'customize', label: 'Customise Everything' }, { id: 'graphs', label: 'Graphs' },
     { id: 'threed', label: '3D Studio' }, { id: 'templates', label: '3D Template Library' }, { id: 'sound', label: 'Sound' }, { id: 'cursor', label: 'Cursor' },
   ] },
   { group: 'Manage', items: [
@@ -2854,6 +2855,220 @@ export default function Admin() {
     );
   };
 
+
+  /* ---------- Customise Everything + Graphs (theme.customize) ---------- */
+  const czGet = (path: string, fb: any) => getT(`customize.${path}`, fb);
+  const czSet = (path: string, v: unknown) => setT(`customize.${path}`, v);
+  const czToggle = (label: string, path: string, fb = true) => (
+    <Toggle key={path} label={label} checked={czGet(path, fb) !== false} onChange={(v) => czSet(path, v)} />
+  );
+  const czSlider = (label: string, path: string, fb: number, min: number, max: number, step = 1, unit = '') => (
+    <Slider key={path} label={label} value={Number(czGet(path, fb))} min={min} max={max} step={step} unit={unit}
+      onChange={(v) => czSet(path, v)} />
+  );
+  const renderCustomize = () => (
+    <section className="space-y-6">
+      <div><h1 className="font-heading text-3xl font-bold">Customise Everything</h1>
+        <p className="mt-2 text-sm" style={{ color: 'var(--muted)' }}>Every control here is wired to the public site, saved to the draft, previewed live, and published with Preview &amp; Publish.</p></div>
+      <Card title="Hero elements" desc="Show/hide and order hero pieces.">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {czToggle('Eyebrow', 'hero.showEyebrow')}{czToggle('Name (Aranyan T.)', 'hero.showName')}
+          {czToggle('Headline', 'hero.showHeadline')}{czToggle('Subheadline', 'hero.showSubheadline')}
+          {czToggle('Intro paragraph', 'hero.showIntro')}{czToggle('Availability line', 'hero.showAvailability')}
+          {czToggle('Buttons', 'hero.showButtons')}{czToggle('Social icons', 'hero.showSocials')}
+          {czToggle('Name before headline', 'hero.nameFirst')}{czToggle('Aura in hero', 'hero.auraInHero')}
+        </div>
+        <div className="mt-5 grid gap-5 sm:grid-cols-2">
+          <SelectField label="Hero alignment" value={String(czGet('hero.align', 'left'))}
+            options={[['left', 'Left'], ['center', 'Center']]} onChange={(v) => czSet('hero.align', v)} />
+          {czSlider('Hero min height (svh, 0 = auto)', 'hero.minHeight', 0, 0, 100)}
+          {czSlider('Hero top padding', 'hero.topPadding', 128, 0, 240, 1, 'px')}
+          {czSlider('Hero column gap', 'hero.gap', 48, 0, 120, 1, 'px')}
+          {czSlider('ID card size', 'hero.idCardSize', 300, 220, 420, 1, 'px')}
+          {czSlider('ID card radius', 'hero.idCardRadius', 20, 0, 48, 1, 'px')}
+          {czSlider('ID flip duration', 'hero.flipDuration', 720, 200, 1600, 10, 'ms')}
+          {czSlider('Background photo blur', 'hero.blendBlur', 1, 0, 12, 0.5, 'px')}
+        </div>
+      </Card>
+      <Card title="Cards" desc="Radius, shadow, border and padding per card type.">
+        <div className="grid gap-5 sm:grid-cols-2">
+          {czSlider('Project card radius', 'cards.projectRadius', 16, 0, 48, 1, 'px')}
+          {czSlider('Skill card radius', 'cards.skillRadius', 16, 0, 48, 1, 'px')}
+          {czSlider('Certificate radius', 'cards.certRadius', 16, 0, 48, 1, 'px')}
+          {czSlider('Timeline radius', 'cards.timelineRadius', 16, 0, 48, 1, 'px')}
+          {czSlider('Contact radius', 'cards.contactRadius', 16, 0, 48, 1, 'px')}
+          {czSlider('Shelf radius', 'cards.shelfRadius', 16, 0, 48, 1, 'px')}
+          {czSlider('Card shadow strength', 'cards.shadow', 0.45, 0, 1, 0.05)}
+          {czSlider('Card border width', 'cards.borderWidth', 1, 0, 4, 0.5, 'px')}
+          {czSlider('Card padding', 'cards.padding', 24, 8, 48, 1, 'px')}
+          {czSlider('Hover lift', 'cards.hoverLift', 6, 0, 24, 1, 'px')}
+          {czSlider('Glass opacity', 'cards.glass', 0.72, 0, 1, 0.02)}
+          {czSlider('Chip radius', 'cards.chipRadius', 999, 0, 999, 1, 'px')}
+        </div>
+      </Card>
+      <Card title="Nav & footer" desc="Chrome around the page.">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {czToggle('Nav border', 'chrome.navBorder')}{czToggle('Sound in nav', 'chrome.showNavSound')}
+          {czToggle('Floating sound button', 'chrome.showFloatingSound')}{czToggle('Sound in footer', 'chrome.showFooterSound')}
+          {czToggle('Contact button in nav', 'chrome.showNavContact')}{czToggle('Brand mark', 'chrome.showBrandMark')}
+          {czToggle('Shortcuts hint', 'chrome.showShortcutsHint')}{czToggle('Print résumé link', 'chrome.showPrintResume')}
+        </div>
+        <div className="mt-5 grid gap-5 sm:grid-cols-2">
+          {czSlider('Nav height', 'chrome.navHeight', 64, 40, 120, 1, 'px')}
+          {czSlider('Nav blur', 'chrome.navBlur', 18, 0, 40, 1, 'px')}
+          {czSlider('Nav opacity', 'chrome.navOpacity', 0.82, 0, 1, 0.02)}
+          {czSlider('Footer padding', 'chrome.footerPadding', 40, 0, 120, 1, 'px')}
+          <SelectField label="Footer alignment" value={String(czGet('chrome.footerAlign', 'left'))}
+            options={[['left', 'Left'], ['center', 'Center'], ['right', 'Right']]} onChange={(v) => czSet('chrome.footerAlign', v)} />
+          {czSlider('Page transition duration', 'transitionDuration', 350, 0, 2000, 10, 'ms')}
+        </div>
+      </Card>
+      <Card title="Widgets" desc="Marquee, guestbook, shelf, terminal, wheel and extras.">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {czToggle('Guestbook section', 'widgets.guestbookEnabled')}{czToggle('Shelf section', 'widgets.shelfEnabled')}
+          {czToggle('Graphs', 'widgets.graphEnabled')}{czToggle('Skill constellation', 'widgets.cubeEnabled')}
+          {czToggle('Availability badge', 'widgets.availabilityEnabled')}{czToggle('Naruto easter egg', 'widgets.easterEggEnabled')}
+          {czToggle('Keyboard shortcuts', 'widgets.shortcutsEnabled')}
+          <Toggle label="Terminal" checked={getT('terminalEnabled', true) !== false} onChange={(v) => setT('terminalEnabled', v)} />
+          <Toggle label="Marquee ribbon" checked={getT('marqueeEnabled', true) !== false} onChange={(v) => setT('marqueeEnabled', v)} />
+          <Toggle label="Skills wheel" checked={getT('skillsWheelEnabled', true) !== false} onChange={(v) => setT('skillsWheelEnabled', v)} />
+        </div>
+        <div className="mt-5 grid gap-5 sm:grid-cols-2">
+          <Field label="Guestbook heading"><TextInput value={String(czGet('widgets.guestbookHeading', 'Leave a note'))}
+            onChange={(e) => czSet('widgets.guestbookHeading', e.target.value)} /></Field>
+          <Field label="Shelf heading"><TextInput value={String(czGet('widgets.shelfHeading', 'On my shelf'))}
+            onChange={(e) => czSet('widgets.shelfHeading', e.target.value)} /></Field>
+          <Field label="Marquee items (comma separated, empty = default)"><TextInput value={String(czGet('widgets.marqueeText', ''))}
+            placeholder="Python, Spark, ML" onChange={(e) => czSet('widgets.marqueeText', e.target.value)} /></Field>
+          <Field label="Terminal title"><TextInput value={String(czGet('widgets.terminalTitle', 'aranyan@portfolio'))}
+            onChange={(e) => czSet('widgets.terminalTitle', e.target.value)} /></Field>
+          {czSlider('Terminal typing interval', 'widgets.terminalSpeed', 24, 4, 120, 1, 'ms')}
+          {czSlider('Skills wheel size', 'widgets.wheelSize', 440, 260, 640, 4, 'px')}
+          {czSlider('Marquee text size', 'widgets.marqueeSize', 15, 10, 40, 1, 'px')}
+          <Slider label="Marquee speed" value={Number(getT('marqueeSpeed', 1))} min={0.1} max={3} step={0.1}
+            onChange={(v) => setT('marqueeSpeed', v)} />
+        </div>
+      </Card>
+      <Card title="Rotation & fidget feel" desc="Skills wheel momentum, friction, snap and tilt smoothing.">
+        <div className="grid gap-3 sm:grid-cols-2">{czToggle('Wheel snap to category', 'rotation.wheelSnap')}</div>
+        <div className="mt-5 grid gap-5 sm:grid-cols-2">
+          {czSlider('Wheel friction (higher = longer coast)', 'rotation.wheelFriction', 0.94, 0.8, 0.999, 0.001)}
+          {czSlider('Snap strength', 'rotation.wheelSnapStrength', 0.55, 0, 1, 0.05)}
+          {czSlider('Throw power', 'rotation.wheelThrow', 1, 0.2, 3, 0.1)}
+          {czSlider('Auto-rotate speed', 'rotation.autoRotateSpeed', 1, 0, 3, 0.1)}
+          <Slider label="Wheel base speed" value={Number(getT('skillsWheelSpeed', 1))} min={0} max={3} step={0.1}
+            onChange={(v) => setT('skillsWheelSpeed', v)} />
+          <SelectField label="Wheel direction" value={String(getT('skillsWheelDirection', 'clockwise'))}
+            options={[['clockwise', 'Clockwise'], ['counterclockwise', 'Counterclockwise']]}
+            onChange={(v) => setT('skillsWheelDirection', v)} />
+        </div>
+      </Card>
+      <Card title="Per-section style" desc="Padding, heading scale, alignment and background gradient per section.">
+        <div className="space-y-6">
+          {BUILTIN_SECTIONS.map((sec) => (
+            <div key={sec} className="rounded-xl border p-4" style={{ borderColor: 'var(--border)' }}>
+              <h3 className="font-heading font-semibold">{SECTION_DEFAULT_TITLE[sec] || sec}</h3>
+              <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {czSlider('Padding', `sections.${sec}.padding`, 96, 0, 240, 4, 'px')}
+                {czSlider('Heading scale', `sections.${sec}.headingScale`, 1, 0.6, 1.8, 0.05)}
+                {czSlider('Eyebrow letter spacing', `sections.${sec}.eyebrowSpacing`, 3, 0, 12, 0.5, 'px')}
+                <SelectField label="Alignment" value={String(czGet(`sections.${sec}.align`, 'left'))}
+                  options={[['left', 'Left'], ['center', 'Center'], ['right', 'Right']]}
+                  onChange={(v) => czSet(`sections.${sec}.align`, v)} />
+                <ColourField label="Background" value={String(czGet(`sections.${sec}.bg`, '#0B0E12'))}
+                  onChange={(v) => czSet(`sections.${sec}.bg`, v)} />
+                <ColourField label="Gradient from" value={String(czGet(`sections.${sec}.gradientFrom`, '#131820'))}
+                  onChange={(v) => czSet(`sections.${sec}.gradientFrom`, v)} />
+                <ColourField label="Gradient to" value={String(czGet(`sections.${sec}.gradientTo`, '#0B0E12'))}
+                  onChange={(v) => czSet(`sections.${sec}.gradientTo`, v)} />
+                {czSlider('Gradient angle', `sections.${sec}.gradientAngle`, 135, 0, 360, 5, '°')}
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+      <Card title="Mobile" desc="Small-screen behaviour.">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {czToggle('Hide blended photo on mobile', 'mobile.hideBlend', false)}
+          {czToggle('Hide aura on mobile', 'mobile.hideAura', false)}
+          {czToggle('Hide floating sound on mobile', 'mobile.hideFloatingSound', false)}
+        </div>
+        <div className="mt-5 grid gap-5 sm:grid-cols-2">
+          <SelectField label="Mobile hero alignment" value={String(czGet('mobile.heroAlign', 'left'))}
+            options={[['left', 'Left'], ['center', 'Center']]} onChange={(v) => czSet('mobile.heroAlign', v)} />
+          {czSlider('Mobile ID card width', 'mobile.idCardWidth', 300, 200, 420, 4, 'px')}
+          {czSlider('Mobile section spacing', 'mobile.sectionSpacing', 72, 24, 220, 4, 'px')}
+          {czSlider('Mobile base font size', 'mobile.baseFontSize', 16, 11, 22, 0.5, 'px')}
+        </div>
+      </Card>
+    </section>
+  );
+
+  const renderGraphs = () => {
+    const g = (czGet('graphs', {}) || {}) as AnyObj;
+    const source = String(g.source || 'skills');
+    const countBy = (items: AnyObj[], key: string) =>
+      [...new Set(items.map((i) => String(i[key] || 'Other')))].map((c) => ({
+        label: c, value: items.filter((i) => String(i[key] || 'Other') === c).length }));
+    const statsAny = (stats || {}) as AnyObj;
+    const chartData: {label:string;value:number}[] = source === 'projects' ? countBy(data.projects, 'category')
+      : source === 'certificates' ? countBy(data.certificates, 'issuer')
+      : source === 'experience' ? countBy(data.experience, 'type')
+      : source === 'views' ? [{ label: 'Page views', value: Number(statsAny.views?.total ?? stats?.pageViews ?? 0) || 0 }]
+      : source === 'messages' ? [{ label: 'Messages', value: messages.length }, { label: 'Unread', value: unread }]
+      : source === 'guestbook' ? [
+          { label: 'Approved', value: guestbook.filter((x) => x.approved || x.status === 'approved').length },
+          { label: 'Pending', value: guestbook.filter((x) => !(x.approved || x.status === 'approved') && x.status !== 'rejected').length }]
+      : countBy(data.skills, 'category');
+    const colours: string[] = Array.isArray(g.colours) && g.colours.length ? g.colours : ['#B6C2CE', '#728CA5', '#B18C68'];
+    return (
+      <section className="space-y-6">
+        <div><h1 className="font-heading text-3xl font-bold">Graphs</h1>
+          <p className="mt-2 text-sm" style={{ color: 'var(--muted)' }}>Real counts only. Views/messages chart here in admin (private); skills/projects/certificates/experience/guestbook can be placed on the public site.</p></div>
+        <Card title="Chart" desc="Type, data source and placement.">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {czToggle('Show graph', 'graphs.enabled')}
+            {czToggle('Labels', 'graphs.showLabels')}{czToggle('Values', 'graphs.showValues')}
+            {czToggle('Legend', 'graphs.legend')}{czToggle('Animation', 'graphs.animation')}
+          </div>
+          <div className="mt-5 grid gap-5 sm:grid-cols-2">
+            <SelectField label="Chart type" value={String(g.type || 'bar3d')}
+              options={[['bar3d', '3D bar'], ['bar', 'Flat bar'], ['line', 'Line'], ['area', 'Area'], ['donut', 'Donut']]}
+              onChange={(v) => czSet('graphs.type', v)} />
+            <SelectField label="Data source" value={source}
+              options={[['skills', 'Skills per category'], ['projects', 'Projects per category'],
+                ['certificates', 'Certificates per issuer'], ['experience', 'Experience per type'],
+                ['guestbook', 'Guestbook'], ['views', 'Page views (admin only)'], ['messages', 'Messages (admin only)']]}
+              onChange={(v) => czSet('graphs.source', v)} />
+            <SelectField label="Public placement" value={String(g.placement || 'skills')}
+              options={[['skills', 'Skills section'], ['projects', 'Projects section'], ['about', 'About section'],
+                ['contact', 'Contact section'], ['none', 'Hidden on public site']]}
+              onChange={(v) => czSet('graphs.placement', v)} />
+            <Field label="Chart title"><TextInput value={String(g.title || 'Skills per category')}
+              onChange={(e) => czSet('graphs.title', e.target.value)} /></Field>
+            {czSlider('Height', 'graphs.height', 200, 100, 420, 4, 'px')}
+            {czSlider('Rotation (tilt)', 'graphs.rotation', 0, -30, 30, 1, '°')}
+            <SelectField label="Colour mode" value={String(g.colourMode || 'palette')}
+              options={[['palette', 'Palette'], ['accent', 'Accent'], ['mono', 'Mono'], ['custom', 'Custom colours']]}
+              onChange={(v) => czSet('graphs.colourMode', v)} />
+          </div>
+          <div className="mt-5 grid gap-5 sm:grid-cols-3">
+            {[0, 1, 2].map((i) => (
+              <ColourField key={i} label={`Custom colour ${i + 1}`} value={String(colours[i] || '#B6C2CE')}
+                onChange={(v) => { const next = [...colours]; next[i] = v; czSet('graphs.colours', next); }} />
+            ))}
+          </div>
+        </Card>
+        <Card title="Preview" desc={`${String(g.title || 'Chart')} — ${source}, real counts.`}>
+          <BarChart3D theme={theme as Theme} title={String(g.title || 'Chart')} data={chartData} />
+          <ul className="mt-4 text-sm" style={{ color: 'var(--muted)' }}>
+            {chartData.map((d) => <li key={d.label}>{d.label}: {d.value}</li>)}
+          </ul>
+        </Card>
+      </section>
+    );
+  };
+
   const renderCursor = () => {
     const cur = (getT('cursor', {}) || {}) as AnyObj;
     const mode = String(cur.mode || getT('cursorStyle', 'ring'));
@@ -4028,6 +4243,8 @@ export default function Admin() {
       case 'animation': return renderAnimation();
       case 'threed': return renderThreeD();
       case 'templates': return <TemplateLibrary theme={theme as AnyObj} setTheme={(patch) => setTMany(Object.entries(patch))} notify={notify} openPicker={openPicker} />;
+      case 'customize': return renderCustomize();
+      case 'graphs': return renderGraphs();
       case 'sound': return renderSound();
       case 'cursor': return renderCursor();
       case 'projects': return renderProjects();

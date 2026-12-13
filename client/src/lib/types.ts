@@ -84,6 +84,7 @@ export interface SavedPreset { id?: string; name?: string; [key: string]: unknow
 export interface Palette { id?: string; name?: string; colors?: Record<string, string>; [key: string]: unknown }
 
 export interface AuraSettings { enabled?: boolean; intensity?: number; speed?: number; color1?: string; color2?: string; color3?: string; [key:string]: unknown }
+export interface CustomizeSettings { [key:string]: any }
 export interface Theme {
   fontFamily: string; headingFont: string; baseFontSize: number; headingSize: number; fontWeight: number;
   lineHeight: number; letterSpacing: number; bg: string; bgSecondary: string;
@@ -123,6 +124,7 @@ export interface Theme {
   threeD?: Partial<ThreeDSettings>;
   scene3d?: Scene3DSettings;
   aura?: AuraSettings;
+  customize?: CustomizeSettings;
   sound?: SoundSettings;
   cursor?: Partial<CursorSettings>;
   layout?: Partial<LayoutSettings>;

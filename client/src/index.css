@@ -1237,3 +1237,69 @@ html { scrollbar-color: var(--accent-2) var(--bg-2); }
    hover/focus no longer leaves it stuck open after toggling. */
 .sound-toggle:hover .sound-popover,.sound-toggle:focus-within .sound-popover{opacity:0;visibility:hidden;transform:translateY(-4px)}
 .sound-toggle.sound-open .sound-popover{opacity:1;visibility:visible;transform:translateY(0)}
+
+/* v12 ID-card flip anti-glitch: faces have NO own transform/hover/filter;
+   only .id-card-inner rotates. Overflow hidden + filter on a face flatten
+   preserve-3d in Safari/Chrome, so clipping lives on inner spans. */
+.id-card-wrap{perspective:1200px;-webkit-perspective:1200px}
+.id-card-flip{display:block;background:none;border:0;padding:0;cursor:pointer;
+  transform:perspective(1200px) rotateX(var(--id-rx,0deg)) rotateY(var(--id-ry,0deg));
+  transition:transform .45s cubic-bezier(.22,1,.36,1);will-change:auto;-webkit-tap-highlight-color:transparent}
+.id-card-wrap:hover .id-card-flip{transition:none}
+.id-card-flip.is-flipping{transition:transform .45s cubic-bezier(.22,1,.36,1)}
+.id-card-inner{position:relative;display:block;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;
+  transition:transform var(--flip-duration,720ms) cubic-bezier(.34,1.3,.5,1);will-change:auto}
+.id-card-flip.is-flipping .id-card-inner{will-change:transform}
+.id-card-flip.flipped .id-card-inner{transform:rotateY(180deg)}
+.id-card-face{backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:translateZ(0);
+  transition:none!important;overflow:visible;width:min(var(--id-card-size,300px),82vw);
+  border-radius:var(--id-card-radius,20px)}
+.id-card-face:hover{transform:translateZ(0)}
+.id-card-back{position:absolute;inset:0;transform:rotateY(180deg) translateZ(0)}
+.id-card-back:hover{transform:rotateY(180deg) translateZ(0)}
+.id-card-flip.is-flipping .id-card::after{opacity:0}
+.id-card-flip.is-flipping .id-card-photo{filter:none!important}
+.id-card::after{border-radius:inherit;transition:opacity .2s ease}
+@media(prefers-reduced-motion:reduce){.id-card-inner{transition:none}.id-card-flip{transform:none!important;transition:none}}
+
+/* v12 customize vars */
+.site-header{backdrop-filter:blur(var(--nav-blur,18px));-webkit-backdrop-filter:blur(var(--nav-blur,18px));
+  background:color-mix(in srgb,var(--bg) calc(var(--nav-opacity,.82)*100%),transparent)!important}
+.site-nav{min-height:var(--nav-height,64px)}
+.site-footer .container,.site-footer>div{padding-block:var(--footer-padding,40px)}
+.hero-section{min-height:var(--hero-min-height,auto)}
+.hero-section>div{padding-top:var(--hero-top,128px)}
+.hero-grid{gap:var(--hero-gap,48px)}
+.hero-align-center{text-align:center}.hero-align-center .hero-copy{margin-inline:auto}
+.hero-align-center .hero-actions,.hero-align-center .availability-line{justify-content:center}
+.project-card{border-radius:var(--project-radius,16px)}
+.skills-panel{border-radius:var(--skill-radius,16px)}
+.cert-card{border-radius:var(--cert-radius,16px)}
+.timeline-card,.experience-card{border-radius:var(--timeline-radius,16px)}
+#contact .card,#contact form.card{border-radius:var(--contact-radius,16px)}
+.shelf-card{border-radius:var(--shelf-radius,16px)}
+.card,.project-card,.skills-panel,.shelf-card{border-width:var(--card-border-width,1px)}
+.chip{border-radius:var(--chip-radius,999px)}
+.skills-wheel{width:min(var(--wheel-size,440px),88vw)}
+.marquee-strip{font-size:var(--marquee-size,15px)}
+.site-section h2{font-size:calc(clamp(2rem,4vw,3rem)*var(--section-heading-scale,1))}
+.eyebrow{letter-spacing:var(--eyebrow-spacing,.18em)}
+@media(max-width:767px){
+  .site-section{padding-block:var(--mobile-section-spacing,72px)}
+  .id-card-face{width:min(var(--mobile-id-width,300px),82vw)}
+  .hero-mobile-center{text-align:center}.hero-mobile-center .hero-copy{margin-inline:auto}
+  .hero-mobile-center .hero-actions{justify-content:center}
+  .hide-blend-mobile .hero-blend{display:none}
+  .hide-aura-mobile .aura-bg,.hide-aura-mobile .aura-hero{display:none}
+  .hide-floating-sound-mobile .sound-floating{display:none}
+}
+/* Graphs */
+.chart-svg{width:100%;height:auto;display:block}
+.chart-legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:13px;color:var(--muted)}
+.chart-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.bar3d-animated .bar3d-bar{transition:height .7s cubic-bezier(.22,1,.36,1)}
+
+/* Forms: 16px prevents iOS zoom, stable focus, no cursor glitch over fields */
+.input{font-size:16px;caret-color:var(--accent)}
+input,textarea,select{cursor:text} select{cursor:pointer}
+@media(hover:hover) and (pointer:fine){.custom-cursor-ring,.custom-cursor-dot{pointer-events:none}}

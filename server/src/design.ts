@@ -143,6 +143,27 @@ export const PAPER_INK_THEME = {
  * The ID card and hero image blend are off by default (the photo editor
  * fields remain available); particles/tilt/shapes are on, glow is off.
  */
+
+export const DEFAULT_CUSTOMIZE = {
+  hero: { showEyebrow:true, showName:true, showHeadline:true, showSubheadline:true, showIntro:true,
+    showAvailability:true, showButtons:true, showSocials:true, nameFirst:true, align:'left',
+    minHeight:0, topPadding:128, gap:48, idCardSize:300, idCardRadius:20, flipDuration:720, flipSpring:0.35, auraInHero:true, blendBlur:1 },
+  cards: { projectRadius:16, skillRadius:16, certRadius:16, timelineRadius:16, contactRadius:16, shelfRadius:16,
+    shadow:0.45, borderWidth:1, padding:24, hoverLift:6, glass:0.72, chipRadius:999 },
+  chrome: { navHeight:64, navBlur:18, navOpacity:0.82, navBorder:true, showNavSound:true,
+    showFloatingSound:true, showFooterSound:true, showNavContact:true, footerAlign:'left',
+    footerPadding:40, showShortcutsHint:true, showPrintResume:true, showBrandMark:true },
+  widgets: { guestbookEnabled:true, guestbookHeading:'Leave a note', shelfEnabled:true, shelfHeading:'On my shelf',
+    terminalSpeed:24, terminalTitle:'aranyan@portfolio', wheelSize:440, marqueeText:'',
+    marqueeSize:15, graphEnabled:true, cubeEnabled:true, availabilityEnabled:true, easterEggEnabled:true, shortcutsEnabled:true },
+  sections: {}, mobile: { heroAlign:'left', idCardWidth:300, sectionSpacing:72, hideBlend:false, hideAura:false, hideFloatingSound:false, baseFontSize:16 },
+  rotation: { wheelFriction:0.94, wheelSnap:true, wheelSnapStrength:0.55, wheelThrow:1, autoRotateSpeed:1, flipSpring:0.35, tiltSmoothing:0.16 },
+  transitionDuration: 350,
+  graphs: { enabled:true, type:'bar3d', source:'skills', placement:'skills', title:'Skills per category',
+    height:200, rotation:0, showLabels:true, showValues:true, legend:true, animation:true,
+    colourMode:'palette', colours:['#B6C2CE','#728CA5','#B18C68'] },
+};
+
 export const GRAPHITE_THEME = {
   ...PAPER_INK_THEME,
   designVersion: 11,
@@ -172,6 +193,7 @@ export const GRAPHITE_THEME = {
     performance: { quality: 'auto', particleMax: 600, textureRes: 1024, shadowQuality: 'medium', fpsCap: 60, pauseInactive: true } },
   sound: { ...DEFAULT_SOUND },
   aura: { ...DEFAULT_AURA },
+  customize: structuredClone(DEFAULT_CUSTOMIZE),
   imageBlendEnabled: true, imageBlendOpacity: 0.26, imageBlendPosition: 80, imageBlendSize: 52,
   idCardEnabled: true,
 };

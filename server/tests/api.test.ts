@@ -619,3 +619,29 @@ describe('designVersion 11 minecraft sound + visible blend migration', () => {
     expect(t.imageBlendOpacity).toBe(0.1);
   });
 });
+
+describe('customize + graphs config', () => {
+  it('accepts valid customize/graphs and defaults are present', () => {
+    const t: any = normalizeTheme({ designVersion: 11, colorPreset: 'graphite-3d', themeUpdatedByAdminAt: '2026-12-13T17:00:00.000Z', bg: '#0B0E12', accent: '#B6C2CE' });
+    expect(t.customize.hero.showName).toBe(true);
+    expect(t.customize.rotation.wheelFriction).toBeGreaterThan(0.8);
+    expect(t.customize.graphs.type).toBe('bar3d');
+    expect(themeSchema.safeParse({ customize: { hero: { align: 'center', flipDuration: 800 },
+      graphs: { type: 'donut', source: 'projects', placement: 'about', colours: ['#B6C2CE'] },
+      rotation: { wheelFriction: 0.97, wheelSnap: true } } }).success).toBe(true);
+  });
+  it('rejects invalid customize/graphs values', () => {
+    expect(themeSchema.safeParse({ customize: { graphs: { type: 'pie3d' } } }).success).toBe(false);
+    expect(themeSchema.safeParse({ customize: { graphs: { source: 'secrets' } } }).success).toBe(false);
+    expect(themeSchema.safeParse({ customize: { rotation: { wheelFriction: 2 } } }).success).toBe(false);
+    expect(themeSchema.safeParse({ customize: { sections: { hero: { bg: 'url(x)' } } } }).success).toBe(false);
+    expect(themeSchema.safeParse({ customize: { hero: { idCardSize: 9999 } } }).success).toBe(false);
+  });
+  it('preserves admin customize choices on normalize', () => {
+    const t: any = normalizeTheme({ designVersion: 11, colorPreset: 'graphite-3d', themeUpdatedByAdminAt: '2026-12-13T17:00:00.000Z', bg: '#0B0E12', accent: '#B6C2CE',
+      customize: { hero: { showName: false }, graphs: { type: 'line', placement: 'contact' } } });
+    expect(t.customize.hero.showName).toBe(false);
+    expect(t.customize.hero.showHeadline).toBe(true);
+    expect(t.customize.graphs.type).toBe('line');
+  });
+});

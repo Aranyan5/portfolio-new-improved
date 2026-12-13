@@ -23,6 +23,7 @@ import {
   type AnyRecord, type EditContext, type SelectHandler,
 } from '../components/ui';
 
+export const customize = (theme: SiteData['theme']) => asRecord(themeAny(theme).customize);
 const NAV = [
   ['About', '#about'], ['Skills', '#skills'], ['Projects', '#projects'],
   ['Leadership', '#experience'], ['Certificates', '#certifications'], ['Contact', '#contact'],
@@ -149,6 +150,9 @@ export function ProjectCard({ project, theme, index }: { project: Project; theme
 function Hero({ site, preview, edit }: { site: SiteData; preview?: boolean; edit?: EditContext }) {
   const { content, theme } = site;
   const [flipped, setFlipped] = useState(false);
+  const [flipping, setFlipping] = useState(false);
+  const cz = customize(theme); const czHero = asRecord(cz.hero); const czMobile = asRecord(cz.mobile);
+  const show = (k: string) => czHero[k] !== false;
   const td = asRecord(themeAny(theme).threeD);
   const flipOn = td.playfulEnabled !== false && td.idCardFlip !== false && td.performance !== 'low';
   const reduce = useReducedMotion();
@@ -167,13 +171,13 @@ function Hero({ site, preview, edit }: { site: SiteData; preview?: boolean; edit
     img.src = assetUrl(theme.photoUrl || '/profile.png');
   }, [theme.photoUrl]);
   return (
-    <section id="hero" className="site-section hero-section relative overflow-hidden" data-section="hero">
+    <section id="hero" className={`site-section hero-section relative overflow-hidden${czHero.align === 'center' ? ' hero-align-center' : ''}${czMobile.heroAlign === 'center' ? ' hero-mobile-center' : ''}${czMobile.hideBlend ? ' hide-blend-mobile' : ''}${czMobile.hideAura ? ' hide-aura-mobile' : ''}`} data-section="hero" style={sectionStyle(theme, 'hero')}>
       {asRecord(themeAny(theme).scene3d).enabled === true ? (
         <Suspense fallback={<div aria-hidden className="scene3d scene3d-fallback" />}>
           <Scene3D theme={theme} />
         </Suspense>
       ) : (
-        <div aria-hidden className="spatial-bg aura-hero"><span className="spatial-grid" /></div>
+        <div aria-hidden className="spatial-bg aura-hero" style={czHero.auraInHero === false ? { background: 'none' } : undefined}><span className="spatial-grid" /></div>
       )}
       {blendOn && (
         <div aria-hidden className="hero-blend" style={{
@@ -181,54 +185,54 @@ function Hero({ site, preview, edit }: { site: SiteData; preview?: boolean; edit
           width: `min(${theme.imageBlendSize ?? 52}%, 640px)`,
           left: `${theme.imageBlendPosition ?? 80}%`,
         }}>
-          <img src={assetUrl(theme.photoUrl || '/profile.png')} alt="" fetchPriority="high" decoding="async" style={{ objectPosition: `${theme.photoFocalX ?? 50}% ${theme.photoFocalY ?? 20}%`, transform: `scale(${theme.photoZoom ?? 1}) rotate(${theme.photoRotate ?? 0}deg)`, filter: `grayscale(${Math.min(1, 0.45 + (theme.photoGrayscale ?? 0))}) saturate(${0.72 * (theme.photoSaturation ?? 1)}) contrast(${1.02 * (theme.photoContrast ?? 1)}) brightness(${1.06 * (theme.photoBrightness ?? 1)}) blur(1px)` }} />
+          <img src={assetUrl(theme.photoUrl || '/profile.png')} alt="" fetchPriority="high" decoding="async" style={{ objectPosition: `${theme.photoFocalX ?? 50}% ${theme.photoFocalY ?? 20}%`, transform: `scale(${theme.photoZoom ?? 1}) rotate(${theme.photoRotate ?? 0}deg)`, filter: `grayscale(${Math.min(1, 0.45 + (theme.photoGrayscale ?? 0))}) saturate(${0.72 * (theme.photoSaturation ?? 1)}) contrast(${1.02 * (theme.photoContrast ?? 1)}) brightness(${1.06 * (theme.photoBrightness ?? 1)}) blur(${typeof czHero.blendBlur === 'number' ? czHero.blendBlur : 1}px)` }} />
         </div>
       )}
       <Container className="relative z-10 pb-16 pt-28 lg:pb-20 lg:pt-32">
-        <div className={`grid items-center gap-12 ${idCardOn ? 'lg:grid-cols-[minmax(0,1fr)_auto]' : 'lg:grid-cols-[minmax(0,1.15fr)_minmax(300px,.85fr)]'}`}>
-        <div className="min-w-0 max-w-3xl">
-        <motion.p initial={animate ? { opacity: 0, y: 12 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
-          className="eyebrow" {...editableProps('hero.eyebrow', edit)}>
+        <div className={`hero-grid grid items-center ${idCardOn ? 'lg:grid-cols-[minmax(0,1fr)_auto]' : 'lg:grid-cols-[minmax(0,1.15fr)_minmax(300px,.85fr)]'}`}>
+        <div className="hero-copy min-w-0 max-w-3xl" style={{ display: 'flex', flexDirection: 'column' }}>
+        {show('showEyebrow') && <motion.p initial={animate ? { opacity: 0, y: 12 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
+          className="eyebrow" style={{ order: 0 }} {...editableProps('hero.eyebrow', edit)}>
           {content.hero.eyebrow}
-        </motion.p>
-        <motion.p initial={animate ? { opacity: 0, y: 14 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, delay: 0.08 }}
-          className="font-heading hero-name mt-4">
+        </motion.p>}
+        {show('showName') && <motion.p initial={animate ? { opacity: 0, y: 14 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, delay: 0.08 }}
+          className="font-heading hero-name mt-4" style={{ order: czHero.nameFirst === false ? 2 : 1 }}>
           Aranyan T.
-        </motion.p>
-        <h1 className="font-heading display-font hero-title mt-3 font-semibold leading-[1.02] tracking-tight"
+        </motion.p>}
+        {show('showHeadline') && <h1 style={{ order: czHero.nameFirst === false ? 1 : 2 }} className="font-heading display-font hero-title mt-3 font-semibold leading-[1.02] tracking-tight"
           {...editableProps('hero.headline', edit)}>
           {(theme.heroAnimation || 'chars') === 'chars' && animate
             ? <CharReveal text={headline} theme={theme} animate={animate} />
             : <motion.span initial={animate && theme.heroAnimation !== 'none' ? { opacity: 0, y: theme.heroAnimation === 'words' ? 24 : 0 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }} className="inline-block">{headline}</motion.span>}
-        </h1>
-        <motion.p initial={animate ? { opacity: 0, y: 16 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.25 }}
+        </h1>}
+        {show('showSubheadline') && <motion.p initial={animate ? { opacity: 0, y: 16 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.25 }}
           className="mt-5 max-w-2xl text-xl font-medium leading-snug sm:text-2xl"
-          style={{ color: 'var(--muted)' }}
+          style={{ color: 'var(--muted)', order: 3 }}
           {...editableProps('hero.subheadline', edit)}>
           {subheadline}
-        </motion.p>
-        <motion.div initial={animate ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ duration: 0.7, delay: 0.4 }}
-          className="mt-5 max-w-2xl text-[1.05rem]" style={{ color: 'var(--muted)' }}
+        </motion.p>}
+        {show('showIntro') && <motion.div initial={animate ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ duration: 0.7, delay: 0.4 }}
+          className="mt-5 max-w-2xl text-[1.05rem]" style={{ color: 'var(--muted)', order: 4 }}
           {...editableProps('hero.intro', edit)}>
           <RichText text={content.hero.intro} />
-        </motion.div>
-        {av.enabled !== false && avText && (
-          <p className="availability-line mt-5" {...editableProps('hero.availability', edit)}>
+        </motion.div>}
+        {show('showAvailability') && asRecord(cz.widgets).availabilityEnabled !== false && av.enabled !== false && avText && (
+          <p style={{ order: 5 }} className="availability-line mt-5" {...editableProps('hero.availability', edit)}>
             <span aria-hidden className="availability-dot" /> {avText}
             {content.hero.location ? <span style={{ color: 'var(--muted)' }}> · {content.hero.location}</span> : null}
           </p>
         )}
-        <motion.div initial={animate ? { opacity: 0, y: 14 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, delay: 0.55 }}
-          className="mt-8 flex flex-wrap items-center gap-3">
-          <Magnetic theme={theme}>
+        {(show('showButtons') || show('showSocials')) && <motion.div initial={animate ? { opacity: 0, y: 14 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, delay: 0.55 }}
+          className="hero-actions mt-8 flex flex-wrap items-center gap-3" style={{ order: 6 }}>
+          {show('showButtons') && <><Magnetic theme={theme}>
             <a href="#projects" className="btn-primary inline-flex items-center gap-2 px-6 py-3 text-[15px]">Explore Projects <ArrowRight size={16} /></a>
           </Magnetic>
           <Magnetic theme={theme}>
             <a href="#contact" className="btn-ghost inline-flex items-center gap-2 px-6 py-3 text-[15px] font-medium"><Mail size={16} /> Contact Me</a>
-          </Magnetic>
-          <a href={content.hero.github} target="_blank" rel="noreferrer" aria-label="Aranyan on GitHub" className="btn-ghost inline-flex p-3"><Github size={18} /></a>
-          <a href={content.hero.linkedin} target="_blank" rel="noreferrer" aria-label="Aranyan on LinkedIn" className="btn-ghost inline-flex p-3"><Linkedin size={18} /></a>
-        </motion.div>
+          </Magnetic></>}
+          {show('showSocials') && <><a href={content.hero.github} target="_blank" rel="noreferrer" aria-label="Aranyan on GitHub" className="btn-ghost inline-flex p-3"><Github size={18} /></a>
+          <a href={content.hero.linkedin} target="_blank" rel="noreferrer" aria-label="Aranyan on LinkedIn" className="btn-ghost inline-flex p-3"><Linkedin size={18} /></a></>}
+        </motion.div>}
         </div>
         {!idCardOn && (
           <motion.div initial={animate ? { opacity: 0, y: 30 } : false} animate={{ opacity: 1, y: 0 }}
@@ -247,7 +251,7 @@ function Hero({ site, preview, edit }: { site: SiteData; preview?: boolean; edit
           <motion.div initial={animate ? { opacity: 0, y: 28, rotate: 4 } : false} animate={{ opacity: 1, y: 0, rotate: 0 }}
             transition={{ duration: 0.8, delay: 0.35, ease: [0.22, 1, 0.36, 1] }} className="id-card-wrap mx-auto lg:mx-0"
             onMouseMove={(e) => {
-              if (reduce || !window.matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+              if (flipping || reduce || !window.matchMedia('(hover:hover) and (pointer:fine)').matches) return;
               const el = e.currentTarget; const r = el.getBoundingClientRect();
               const px = (e.clientX - r.left) / r.width; const py = (e.clientY - r.top) / r.height;
               if ((el as any)._raf) return;
@@ -261,8 +265,14 @@ function Hero({ site, preview, edit }: { site: SiteData; preview?: boolean; edit
             onMouseLeave={(e) => { const el = e.currentTarget;
               el.style.setProperty('--id-rx', '0deg'); el.style.setProperty('--id-ry', '0deg'); }}>
             <button type="button" aria-pressed={flipped} aria-label="Flip ID card"
-              className={`id-card-flip${flipped && flipOn ? ' flipped' : ''}`}
-              onClick={() => { if (flipOn) setFlipped((f) => !f); }}>
+              className={`id-card-flip${flipped && flipOn ? ' flipped' : ''}${flipping ? ' is-flipping' : ''}`}
+              onTransitionEnd={(e) => { if (e.propertyName === 'transform') setFlipping(false); }}
+              onClick={(e) => { if (!flipOn || flipping) return;
+                const wrap = e.currentTarget.parentElement;
+                wrap?.style.setProperty('--id-rx', '0deg'); wrap?.style.setProperty('--id-ry', '0deg');
+                setFlipping(true); setFlipped((f) => !f);
+                window.setTimeout(() => setFlipping(false), (typeof czHero.flipDuration === 'number' ? czHero.flipDuration : 720) + 80);
+              }}>
               <span className="id-card-inner block">
             <div className="id-card id-card-face" style={{ '--id-tilt': `${theme.idCardTilt ?? 6}deg` } as CSSProperties}>
               <div className="id-card-band">
@@ -302,7 +312,7 @@ function Hero({ site, preview, edit }: { site: SiteData; preview?: boolean; edit
 function About({ site, edit }: { site: SiteData; edit?: EditContext }) {
   const { content, theme } = site;
   return (
-    <section id="about" className="site-section" data-section="about" style={{ paddingBlock: 'var(--section-spacing)' }}>
+    <section id="about" className="site-section" data-section="about" style={{ paddingBlock: 'var(--section-pad, var(--section-spacing))' }}>
       <Container>
         <SectionHeading eyebrow="About" title={content.about.heading} theme={theme} sectionId="about" edit={edit} />
         <div className="mt-12 grid gap-12 lg:grid-cols-[1.3fr_0.7fr]">
@@ -360,28 +370,61 @@ function SkillsWheel({ categories, skills, theme }: {
 }) {
   const reduce = useReducedMotion();
   const [selected, setSelected] = useState(0);
-  const [angle, setAngle] = useState(0);
-  const state = useRef({ angle: 0, velocity: 0, dragging: false, paused: false, lastPointerAngle: 0, lastTime: 0 });
+  const nodeRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const state = useRef({ angle: 0, velocity: 0, dragging: false, paused: false, lastPointerAngle: 0, lastTime: 0, target: null as number | null, selected: 0 });
   const wheelRef = useRef<HTMLDivElement>(null);
   const dir = theme.skillsWheelDirection === 'counterclockwise' ? -1 : 1;
-  const speed = theme.skillsWheelSpeed ?? 1;
+  const cz = customize(theme); const rot = asRecord(cz.rotation);
+  const speed = (theme.skillsWheelSpeed ?? 1) * (typeof rot.autoRotateSpeed === 'number' ? rot.autoRotateSpeed : 1);
+  const friction = Math.min(0.999, Math.max(0.8, typeof rot.wheelFriction === 'number' ? rot.wheelFriction : 0.94));
+  const snapOn = rot.wheelSnap !== false;
+  const snapStrength = typeof rot.wheelSnapStrength === 'number' ? rot.wheelSnapStrength : 0.55;
+  const throwMul = typeof rot.wheelThrow === 'number' ? rot.wheelThrow : 1;
+  const step = categories.length ? 360 / categories.length : 360;
 
+  // Position nodes directly in the DOM (no React re-render per frame):
+  // drag with smoothed velocity, momentum + friction, spring snap.
   useEffect(() => {
-    if (reduce || !theme.animationsEnabled) return;
     let raf = 0; let prev = performance.now();
+    const paint = () => {
+      const a0 = state.current.angle;
+      nodeRefs.current.forEach((el, i) => {
+        if (!el) return;
+        const a = (a0 + i * step - 90) * Math.PI / 180;
+        el.style.left = `${50 + 41 * Math.cos(a)}%`;
+        el.style.top = `${50 + 41 * Math.sin(a)}%`;
+      });
+      // nearest category to top becomes selected (only on change)
+      if (categories.length) {
+        const idx = ((Math.round(-a0 / step) % categories.length) + categories.length) % categories.length;
+        if (idx !== state.current.selected) { state.current.selected = idx; setSelected(idx); }
+      }
+    };
     const tick = (now: number) => {
       const dt = Math.min(50, now - prev); prev = now;
-      const s = state.current;
-      if (!s.dragging) {
-        if (Math.abs(s.velocity) > 0.002) { s.angle += s.velocity * dt; s.velocity *= Math.pow(0.0015, dt / 1000); }
-        else if (!s.paused) s.angle += dir * speed * 0.012 * dt;
-        setAngle(s.angle);
+      const st = state.current;
+      if (!st.dragging && !reduce && theme.animationsEnabled) {
+        if (st.target != null) {
+          // spring toward target (snap / click-to-rotate), shortest path
+          let diff = ((st.target - st.angle + 540) % 360) - 180;
+          st.velocity += diff * 0.00012 * dt * (0.4 + snapStrength);
+          st.velocity *= Math.pow(0.86, dt / 16.7);
+          st.angle += st.velocity * dt;
+          if (Math.abs(diff) < 0.05 && Math.abs(st.velocity) < 0.002) { st.angle = st.target; st.velocity = 0; st.target = null; }
+        } else if (Math.abs(st.velocity) > 0.004) {
+          st.angle += st.velocity * dt;
+          st.velocity *= Math.pow(friction, dt / 16.7);
+          if (snapOn && Math.abs(st.velocity) <= 0.02) st.target = Math.round(st.angle / step) * step;
+        } else if (!st.paused) {
+          st.angle += dir * speed * 0.012 * dt;
+        }
       }
+      paint();
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [reduce, theme.animationsEnabled, dir, speed]);
+  }, [reduce, theme.animationsEnabled, dir, speed, friction, snapOn, snapStrength, step, categories.length]);
 
   const pointerAngle = (e: React.PointerEvent) => {
     const r = wheelRef.current?.getBoundingClientRect();
@@ -389,22 +432,32 @@ function SkillsWheel({ categories, skills, theme }: {
     return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI;
   };
   const onDown = (e: React.PointerEvent) => {
-    state.current.dragging = true; state.current.velocity = 0;
-    state.current.lastPointerAngle = pointerAngle(e); state.current.lastTime = performance.now();
-    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+    const st = state.current;
+    st.dragging = true; st.velocity = 0; st.target = null;
+    st.lastPointerAngle = pointerAngle(e); st.lastTime = performance.now();
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
   };
   const onMove = (e: React.PointerEvent) => {
-    const s = state.current;
-    if (!s.dragging) return;
+    const st = state.current;
+    if (!st.dragging) return;
     const a = pointerAngle(e);
-    let delta = a - s.lastPointerAngle;
+    let delta = a - st.lastPointerAngle;
     if (delta > 180) delta -= 360; if (delta < -180) delta += 360;
     const now = performance.now();
-    s.velocity = delta / Math.max(1, now - s.lastTime);
-    s.angle += delta; s.lastPointerAngle = a; s.lastTime = now;
-    setAngle(s.angle);
+    const inst = delta / Math.max(1, now - st.lastTime);
+    st.velocity = st.velocity * 0.65 + inst * 0.35; // smoothed, no jitter spikes
+    st.angle += delta; st.lastPointerAngle = a; st.lastTime = now;
   };
-  const onUp = () => { state.current.dragging = false; };
+  const onUp = () => {
+    const st = state.current;
+    st.dragging = false;
+    st.velocity = Math.max(-1.6, Math.min(1.6, st.velocity * throwMul));
+    if (snapOn && Math.abs(st.velocity) < 0.02) st.target = Math.round(st.angle / step) * step;
+  };
+  const choose = (i: number) => {
+    setSelected(i); state.current.selected = i;
+    state.current.target = -i * step; state.current.velocity = 0;
+  };
 
   const cat = categories[selected] || categories[0];
   return (
@@ -426,18 +479,15 @@ function SkillsWheel({ categories, skills, theme }: {
             {skills.filter((sk) => sk.category === cat).slice(0, 3).map((sk) => sk.name).join(' · ')}
           </span>
         </div>
-        {categories.map((category, i) => {
-          const a = (angle + i * (360 / categories.length) - 90) * Math.PI / 180;
-          const x = 50 + 41 * Math.cos(a); const y = 50 + 41 * Math.sin(a);
-          return (
-            <button key={category} type="button" aria-pressed={selected === i}
-              onClick={() => setSelected(i)}
-              className={`skills-wheel-node${selected === i ? ' is-selected' : ''}`}
-              style={{ left: `${x}%`, top: `${y}%`, '--node-accent': WHEEL_ACCENTS[i % 4] } as CSSProperties}>
-              {category}
-            </button>
-          );
-        })}
+        {categories.map((category, i) => (
+          <button key={category} type="button" aria-pressed={selected === i}
+            ref={(el) => { nodeRefs.current[i] = el; }}
+            onClick={() => choose(i)}
+            className={`skills-wheel-node${selected === i ? ' is-selected' : ''}`}
+            style={{ '--node-accent': WHEEL_ACCENTS[i % 4] } as CSSProperties}>
+            {category}
+          </button>
+        ))}
       </div>
       <div aria-live="polite">
         <p className="eyebrow" style={{ color: WHEEL_ACCENTS[selected % 4] }}>Selected category</p>
@@ -447,11 +497,11 @@ function SkillsWheel({ categories, skills, theme }: {
         </ul>
         <div className="mt-7 flex flex-wrap gap-2" role="group" aria-label="Choose skill category">
           {categories.map((category, i) => (
-            <button key={category} type="button" aria-pressed={selected === i} onClick={() => setSelected(i)}
+            <button key={category} type="button" aria-pressed={selected === i} onClick={() => choose(i)}
               className={selected === i ? 'btn-primary px-4 py-2 text-[13px]' : 'btn-ghost px-4 py-2 text-[13px] font-medium'}>{category}</button>
           ))}
         </div>
-        <p className="mt-4 text-sm" style={{ color: 'var(--muted)' }}>Drag the wheel to spin it — it pauses while you hover or touch it.</p>
+        <p className="mt-4 text-sm" style={{ color: 'var(--muted)' }}>Drag the wheel to spin it — flick it and it coasts, then snaps to a category.</p>
       </div>
     </div>
   );
@@ -473,13 +523,13 @@ function TerminalIntro({ site }: { site: SiteData }) {
   const [paused, setPaused] = useState(false);
   useEffect(() => {
     if (reduce || !theme.animationsEnabled || paused) return;
-    const id = setInterval(() => setChars((c) => (c >= full.length ? c : c + 2)), 24);
+    const spd = asRecord(customize(theme).widgets).terminalSpeed; const id = setInterval(() => setChars((c) => (c >= full.length ? c : c + 2)), typeof spd === 'number' ? spd : 24);
     return () => clearInterval(id);
   }, [reduce, theme.animationsEnabled, paused, full.length]);
   if (!(theme.terminalEnabled ?? true)) return null;
   return (
     <div className="terminal mt-10" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
-      <div className="terminal-bar" aria-hidden><span /><span /><span /><em>aranyan@portfolio</em></div>
+      <div className="terminal-bar" aria-hidden><span /><span /><span /><em>{String(asRecord(customize(theme).widgets).terminalTitle || 'aranyan@portfolio')}</em></div>
       <pre aria-label={full}>{full.slice(0, chars)}<span aria-hidden className="terminal-caret">▌</span></pre>
     </div>
   );
@@ -512,14 +562,14 @@ function Skills({ site, edit }: { site: SiteData; edit?: EditContext }) {
   const showWheel = (theme.skillsWheelEnabled ?? true) && !reduce;
   const categories = useMemo(() => [...new Set(skills.map((sk) => sk.category))], [skills]);
   return (
-    <section id="skills" className="site-section section-dark" data-section="skills" style={{ paddingBlock: 'var(--section-spacing)', ...sectionStyle(theme, 'skills', { dark: true }), '--layout-width': 'var(--container)' } as CSSProperties}>
+    <section id="skills" className="site-section section-dark" data-section="skills" style={{ paddingBlock: 'var(--section-pad, var(--section-spacing))', ...sectionStyle(theme, 'skills', { dark: true }), '--layout-width': 'var(--container)' } as CSSProperties}>
       <Container>
         <SectionHeading eyebrow="Skills" title="What I work with" theme={theme} sectionId="skills" edit={edit} />
         {skills.length === 0 ? (
           <p className="mt-8 border p-8 text-center" style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}>Skills will appear here soon.</p>
         ) : showWheel ? (
           <>
-            <SkillCube theme={theme} labels={categories} />
+            {asRecord(customize(theme).widgets).cubeEnabled !== false && <SkillCube theme={theme} labels={categories} />}
             <SkillsWheel categories={categories} skills={skills} theme={theme} />
             <div className="skills-panels mt-14 grid gap-5 sm:grid-cols-2">
               {categories.map((category, i) => {
@@ -557,6 +607,7 @@ function Skills({ site, edit }: { site: SiteData; edit?: EditContext }) {
             ))}
           </div>
         )}
+        {asRecord(customize(theme).widgets).graphEnabled !== false && String(asRecord(customize(theme).graphs).placement || 'skills') === 'skills' && (
         <div className="mt-16 grid w-full min-w-0 gap-10 lg:grid-cols-2">
           <div className="min-w-0">
             <h3 className="eyebrow">Skills per category</h3>
@@ -569,7 +620,7 @@ function Skills({ site, edit }: { site: SiteData; edit?: EditContext }) {
               data={[...new Set(site.projects.filter(isVisibleItem).map((p) => p.category))]
                 .map((c) => ({ label: c, value: site.projects.filter(isVisibleItem).filter((p) => p.category === c).length }))} />
           </div>
-        </div>
+        </div>)}
       </Container>
     </section>
   );
@@ -585,7 +636,7 @@ function Projects({ site, edit }: { site: SiteData; edit?: EditContext }) {
     .filter((p) => filter === 'All' || p.category === filter)
     .sort((a, b) => sort === 'az' ? a.title.localeCompare(b.title) : sort === 'za' ? b.title.localeCompare(a.title) : Number(b.featured) - Number(a.featured) || a.order - b.order);
   return (
-    <section id="projects" className="site-section" data-section="projects" style={{ paddingBlock: 'var(--section-spacing)' }}>
+    <section id="projects" className="site-section" data-section="projects" style={{ paddingBlock: 'var(--section-pad, var(--section-spacing))' }}>
       <Container>
         <div className="flex flex-wrap items-end justify-between gap-6">
           <SectionHeading eyebrow="Projects" title="Selected projects" theme={theme} sectionId="projects" edit={edit} />
@@ -638,7 +689,7 @@ function Experience({ site, edit }: { site: SiteData; edit?: EditContext }) {
     </div>
   );
   return (
-    <section id="experience" className="site-section" data-section="experience" style={{ paddingBlock: 'var(--section-spacing)' }}>
+    <section id="experience" className="site-section" data-section="experience" style={{ paddingBlock: 'var(--section-pad, var(--section-spacing))' }}>
       <Container>
         <SectionHeading eyebrow="Leadership" title="Leadership & event organisation" theme={theme} sectionId="experience" edit={edit} />
         <div className="journey mt-10" tabIndex={0} role="region" aria-label="Journey timeline — scroll horizontally"
@@ -679,7 +730,7 @@ function Certifications({ site, edit }: { site: SiteData; edit?: EditContext }) 
     return () => window.removeEventListener('keydown', onKey);
   }, [selected]);
   return (
-    <section id="certifications" className="site-section" data-section="certifications" style={{ paddingBlock: 'var(--section-spacing)', '--layout-width': 'var(--container)' } as CSSProperties}>
+    <section id="certifications" className="site-section" data-section="certifications" style={{ paddingBlock: 'var(--section-pad, var(--section-spacing))', '--layout-width': 'var(--container)' } as CSSProperties}>
       <Container>
         <SectionHeading eyebrow="Certificates" title="Certificates" theme={theme} sectionId="certifications" edit={edit} />
         {certificates.length === 0 ? (
@@ -740,7 +791,9 @@ function Contact({ site, preview, edit }: { site: SiteData; preview?: boolean; e
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (preview) { setState({ kind: 'error', text: 'Preview mode — publish and use the live site to send messages.' }); return; }
-    const form = new FormData(e.currentTarget);
+    if (state.kind === 'sending') return;
+    const formEl = e.currentTarget;
+    const form = new FormData(formEl);
     setState({ kind: 'sending' });
     try {
       const r = await apiFetch<{ message: string }>('/api/contact', {
@@ -751,13 +804,13 @@ function Contact({ site, preview, edit }: { site: SiteData; preview?: boolean; e
         }),
       });
       setState({ kind: 'ok', text: r.message }); setBurst(Date.now()); dispatchSuccessSound();
-      e.currentTarget.reset();
+      formEl.reset();
     } catch (err) {
       setState({ kind: 'error', text: err instanceof Error ? err.message : 'Could not send. Please email me directly.' });
     }
   };
   return (
-    <section id="contact" className="site-section section-dark" data-section="contact" style={{ paddingBlock: 'var(--section-spacing)', ...sectionStyle(theme, 'contact', { dark: true }), '--layout-width': 'var(--container)' } as CSSProperties}>
+    <section id="contact" className="site-section section-dark" data-section="contact" style={{ paddingBlock: 'var(--section-pad, var(--section-spacing))', ...sectionStyle(theme, 'contact', { dark: true }), '--layout-width': 'var(--container)' } as CSSProperties}>
       <Container className="grid min-w-0 gap-12 lg:grid-cols-[0.9fr_1.1fr]">
         <div>
           <SectionHeading eyebrow="Contact" title={content.contact.heading} theme={theme} sectionId="contact" edit={edit} />
@@ -802,14 +855,14 @@ function Contact({ site, preview, edit }: { site: SiteData; preview?: boolean; e
                 <input name="name" required minLength={2} maxLength={120} className="input mt-2" placeholder="Jane Recruiter" autoComplete="name" />
               </label>
               <label className="block text-sm font-medium">Email
-                <input name="email" type="email" required maxLength={200} className="input mt-2" placeholder="you@company.com" autoComplete="email" />
+                <input name="email" type="email" required maxLength={200} className="input mt-2" placeholder="you@company.com" autoComplete="email" inputMode="email" enterKeyHint="next" />
               </label>
             </div>
             <label className="mt-5 block text-sm font-medium">Subject
               <input name="subject" maxLength={200} className="input mt-2" placeholder="Internship opportunity" />
             </label>
             <label className="mt-5 block text-sm font-medium">Message
-              <textarea name="message" required minLength={10} maxLength={5000} rows={5} className="input mt-2 resize-y" placeholder="Tell me about the role or project…" />
+              <textarea name="message" required minLength={10} maxLength={5000} rows={5} className="input mt-2 resize-y" placeholder="Tell me about the role or project…" enterKeyHint="send" />
             </label>
             <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
             <div className="mt-6">
@@ -918,9 +971,9 @@ function Shelf({ site, edit }: { site: SiteData; edit?: EditContext }) {
   const items: AnyRecord[] = Array.isArray(raw) ? raw.map(asRecord).filter(isVisibleItem) : [];
   return (
     <section id="shelf" className="site-section" data-section="shelf"
-      style={{ paddingBlock: 'var(--section-spacing)', ...sectionStyle(theme, 'shelf'), '--layout-width': 'var(--container)' } as CSSProperties}>
+      style={{ paddingBlock: 'var(--section-pad, var(--section-spacing))', ...sectionStyle(theme, 'shelf'), '--layout-width': 'var(--container)' } as CSSProperties}>
       <Container>
-        <SectionHeading eyebrow="Shelf" title="On my shelf" theme={theme} sectionId="shelf" edit={edit} />
+        <SectionHeading eyebrow="Shelf" title={String(asRecord(customize(theme).widgets).shelfHeading || 'On my shelf')} theme={theme} sectionId="shelf" edit={edit} />
         {items.length === 0 ? (
           <p className="mt-8 border border-dashed p-8 text-center" style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}>
             The shelf is empty for now — books, tools and things I am learning from will land here.
@@ -987,7 +1040,9 @@ function Guestbook({ site, preview, edit }: { site: SiteData; preview?: boolean;
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (preview) { setState({ kind: 'error', text: 'Preview mode — publish and use the live site to sign the guestbook.' }); return; }
-    const form = new FormData(e.currentTarget);
+    if (state.kind === 'sending') return;
+    const formEl = e.currentTarget;
+    const form = new FormData(formEl);
     setState({ kind: 'sending' });
     try {
       const r = await apiFetch<{ message?: string }>('/api/guestbook', {
@@ -995,16 +1050,16 @@ function Guestbook({ site, preview, edit }: { site: SiteData; preview?: boolean;
         body: JSON.stringify({ name: form.get('name'), message: form.get('message'), website: form.get('website') || '' }),
       });
       setBurst(Date.now()); dispatchSuccessSound(); setState({ kind: 'ok', text: r.message || 'Thanks for signing — your note is awaiting approval and will appear here once approved.' });
-      e.currentTarget.reset();
+      formEl.reset();
     } catch (err) {
       setState({ kind: 'error', text: err instanceof Error ? err.message : 'Could not sign the guestbook. Please try again.' });
     }
   };
   return (
     <section id="guestbook" className="site-section" data-section="guestbook"
-      style={{ paddingBlock: 'var(--section-spacing)', ...sectionStyle(theme, 'guestbook'), '--layout-width': 'var(--container)' } as CSSProperties}>
+      style={{ paddingBlock: 'var(--section-pad, var(--section-spacing))', ...sectionStyle(theme, 'guestbook'), '--layout-width': 'var(--container)' } as CSSProperties}>
       <Container>
-        <SectionHeading eyebrow="Guestbook" title="Leave a note" theme={theme} sectionId="guestbook" edit={edit} />
+        <SectionHeading eyebrow="Guestbook" title={String(asRecord(customize(theme).widgets).guestbookHeading || 'Leave a note')} theme={theme} sectionId="guestbook" edit={edit} />
         <div className="mt-10 grid w-full min-w-0 gap-10 lg:grid-cols-[1.1fr_0.9fr]">
           <div>
             {notes.length === 0 ? (
@@ -1039,7 +1094,7 @@ function Guestbook({ site, preview, edit }: { site: SiteData; preview?: boolean;
                 <input name="name" required minLength={2} maxLength={80} className="input mt-2" placeholder="Your name" autoComplete="name" />
               </label>
               <label className="mt-5 block text-sm font-medium">Message
-                <textarea name="message" required minLength={2} maxLength={500} rows={4} className="input mt-2 resize-y" placeholder="Say hello…" />
+                <textarea name="message" required minLength={2} maxLength={500} rows={4} className="input mt-2 resize-y" placeholder="Say hello…" enterKeyHint="send" />
               </label>
               <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
               <button type="submit" disabled={state.kind === 'sending'}
@@ -1069,6 +1124,25 @@ function Guestbook({ site, preview, edit }: { site: SiteData; preview?: boolean;
 /* ------------------------------------------------------------------ */
 /* Section composition                                                 */
 /* ------------------------------------------------------------------ */
+function GraphBlock({ site }: { site: SiteData }) {
+  const g = asRecord(customize(site.theme).graphs);
+  if (g.enabled === false) return null;
+  const source = String(g.source || 'skills');
+  const countBy = (items: { category?: string; type?: string; issuer?: string }[], key: 'category'|'type'|'issuer') =>
+    [...new Set(items.map((i) => String(i[key] || 'Other')))].map((c) => ({ label: c, value: items.filter((i) => String(i[key] || 'Other') === c).length }));
+  const data = source === 'projects' ? countBy(site.projects.filter(isVisibleItem), 'category')
+    : source === 'certificates' ? countBy(site.certificates.filter(isVisibleItem), 'issuer')
+    : source === 'experience' ? countBy(site.experience.filter(isVisibleItem), 'type')
+    : source === 'guestbook' ? [{ label: 'Approved notes', value: (Array.isArray((site as AnyRecord).guestbook) ? (site as AnyRecord).guestbook.length : 0) }]
+    : countBy(site.skills.filter(isVisibleItem), 'category');
+  // views/messages are private admin counts: charted in admin Graphs, never public.
+  return (
+    <Container className="py-10">
+      <h3 className="eyebrow">{String(g.title || 'At a glance')}</h3>
+      <BarChart3D theme={site.theme} title={String(g.title || 'Chart')} data={data} />
+    </Container>
+  );
+}
 type Renderer = (site: SiteData, preview: boolean, edit: EditContext) => ReactElement;
 const SECTION_RENDERERS: Record<string, Renderer> = {
   hero: (site, preview, edit) => <Hero site={site} preview={preview} edit={edit} />,
@@ -1104,12 +1178,12 @@ export function SiteView({ site, preview, onSelectElement, onSelectSection }: Si
     ? [...site.content.sectionsOrder]
     : ['hero', 'about', 'now', 'skills', 'projects', 'experience', 'certifications', 'contact'];
   // Shelf: only when data is present (empty array still shows its empty state).
-  if (Array.isArray((site as AnyRecord).shelf) && !baseOrder.includes('shelf') && !hidden.has('shelf')) {
+  if (asRecord(customize(theme).widgets).shelfEnabled !== false && Array.isArray((site as AnyRecord).shelf) && !baseOrder.includes('shelf') && !hidden.has('shelf')) {
     const at = baseOrder.indexOf('contact');
     baseOrder.splice(at >= 0 ? at : baseOrder.length, 0, 'shelf');
   }
   // Guestbook: after contact by default, unless ordered/hidden/disabled.
-  if (!baseOrder.includes('guestbook') && !hidden.has('guestbook') && settings.guestbookEnabled !== false) {
+  if (!baseOrder.includes('guestbook') && !hidden.has('guestbook') && settings.guestbookEnabled !== false && asRecord(customize(theme).widgets).guestbookEnabled !== false) {
     baseOrder.push('guestbook');
   }
   // Custom sections not named in the order: after their anchor, else before contact.
@@ -1141,7 +1215,7 @@ export function SiteView({ site, preview, onSelectElement, onSelectSection }: Si
         <div key={id}>
           {marqueeOn && id === marqueeBefore && (
             <div className="marquee-strip" aria-hidden>
-              <Marquee theme={theme} items={MARQUEE_ITEMS} />
+              <Marquee theme={theme} items={String(asRecord(customize(theme).widgets).marqueeText || '').split(',').map((x) => x.trim()).filter(Boolean).length ? String(asRecord(customize(theme).widgets).marqueeText).split(',').map((x) => x.trim()).filter(Boolean) : MARQUEE_ITEMS} />
             </div>
           )}
           <div
@@ -1159,11 +1233,12 @@ export function SiteView({ site, preview, onSelectElement, onSelectSection }: Si
               <div aria-hidden className="tpl-section-layer"><span /><span /><span /></div>
             )}
             {renderSection(id)}
+            {String(asRecord(customize(theme).graphs).placement || 'skills') === id && id !== 'skills' && <GraphBlock site={site} />}
           </div>
         </div>
       ))}
       {marqueeOn && order.length === 0 && (
-        <div className="marquee-strip" aria-hidden><Marquee theme={theme} items={MARQUEE_ITEMS} /></div>
+        <div className="marquee-strip" aria-hidden><Marquee theme={theme} items={String(asRecord(customize(theme).widgets).marqueeText || '').split(',').map((x) => x.trim()).filter(Boolean).length ? String(asRecord(customize(theme).widgets).marqueeText).split(',').map((x) => x.trim()).filter(Boolean) : MARQUEE_ITEMS} /></div>
       )}
     </div>
   );
@@ -1290,6 +1365,7 @@ export default function Home({ site, onSelectElement, onSelectSection }: {
   const navEnabled = settings.navEnabled !== false && settings.showNav !== false;
   const footerText = String(settings.footerText || settings.footer || '');
   const resume = resumeSettings(site);
+  const cz = customize(site.theme); const chrome = asRecord(cz.chrome); const widgets = asRecord(cz.widgets); const czMobile = asRecord(cz.mobile);
 
   // SEO / document settings from theme.seo + theme.settings (no photo OG).
   useEffect(() => {
@@ -1354,18 +1430,18 @@ export default function Home({ site, onSelectElement, onSelectSection }: {
       <AmbientBackground theme={site.theme} />
       <CustomCursor theme={site.theme} />
       <ScrollProgress theme={site.theme} />
-      <SoundToggle floating site={site} on={soundOn} setOn={setSoundOn} volume={soundVol} setVolume={setSoundVol} />
-      <EasterEgg />
-      <KeyboardShortcuts navigate={navigate} />
+      {chrome.showFloatingSound !== false && <span className={czMobile.hideFloatingSound ? 'hide-floating-sound-mobile' : undefined}><SoundToggle floating site={site} on={soundOn} setOn={setSoundOn} volume={soundVol} setVolume={setSoundVol} /></span>}
+      {widgets.easterEggEnabled !== false && <EasterEgg />}
+      {widgets.shortcutsEnabled !== false && <KeyboardShortcuts navigate={navigate} />}
       <a href="#about" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-[var(--ink)] focus:px-4 focus:py-2 focus:text-[var(--paper)]">
         Skip to content
       </a>
       {navEnabled && (
-        <header className="site-header fixed inset-x-0 top-0 z-50 border-b backdrop-blur-xl"
+        <header className={`site-header fixed inset-x-0 top-0 z-50 backdrop-blur-xl${chrome.navBorder === false ? '' : ' border-b'}`}
           style={{ borderColor: 'var(--border)', background: 'color-mix(in srgb, var(--bg) 82%, transparent)' }}>
           <Container>
             <nav className="site-nav flex items-center justify-between py-3.5" aria-label="Primary">
-              <a href="#hero" aria-label="Back to top" className="brand-mark" />
+              {chrome.showBrandMark !== false ? <a href="#hero" aria-label="Back to top" className="brand-mark" /> : <span />}
               <div className="hidden items-center gap-7 text-sm md:flex">
                 {NAV.map(([label, href]) => (
                   <a key={href} href={href} aria-current={active === href ? 'true' : undefined}
@@ -1380,10 +1456,10 @@ export default function Home({ site, onSelectElement, onSelectSection }: {
                     )}
                   </a>
                 ))}
-                <SoundToggle site={site} on={soundOn} setOn={setSoundOn} volume={soundVol} setVolume={setSoundVol} />
-                <Magnetic theme={site.theme}>
+                {chrome.showNavSound !== false && <SoundToggle site={site} on={soundOn} setOn={setSoundOn} volume={soundVol} setVolume={setSoundVol} />}
+                {chrome.showNavContact !== false && <Magnetic theme={site.theme}>
                   <a href="#contact" className="btn-primary px-4 py-2 text-[14px]">Contact Me</a>
-                </Magnetic>
+                </Magnetic>}
               </div>
               <div className="flex items-center gap-2 md:hidden">
                 <SoundToggle site={site} on={soundOn} setOn={setSoundOn} volume={soundVol} setVolume={setSoundVol} />
@@ -1410,20 +1486,20 @@ export default function Home({ site, onSelectElement, onSelectSection }: {
       <PrintResume site={site} />
       {settings.showFooter !== false && (
         <footer className="site-footer relative z-10 border-t" style={{ borderColor: 'var(--border)', background: 'color-mix(in srgb, var(--bg-2) 72%, transparent)' }}>
-          <Container className="flex flex-col items-center justify-between gap-4 py-10 text-sm sm:flex-row">
+          <Container className="flex flex-col items-center justify-between gap-4 text-sm sm:flex-row" >
             {asRecord(themeAny(site.theme).threeD).footerMonogram !== false && (
               <span aria-hidden className="footer-monogram font-heading">AT.</span>
             )}
-            <p style={{ color: 'var(--muted)' }} data-editable="footer.text">
+            <p style={{ color: 'var(--muted)', textAlign: (chrome.footerAlign as any) || 'left' }} data-editable="footer.text">
               {footerText || `© ${new Date().getFullYear()} Aranyan T.`}
               {resumeIn(site, 'footer') && (
                 <> · <a href={assetUrl(resume.url)} download className="text-link">{resume.buttonText}</a></>
               )}
-              {' · '}<button type="button" onClick={() => window.print()} className="text-link">Print résumé</button>
-              {' · '}<span>{'Press '}<kbd className="shortcut-key">?</kbd>{' for shortcuts'}</span>
+              {chrome.showPrintResume !== false && <>{' · '}<button type="button" onClick={() => window.print()} className="text-link">Print résumé</button></>}
+              {chrome.showShortcutsHint !== false && <>{' · '}<span>{'Press '}<kbd className="shortcut-key">?</kbd>{' for shortcuts'}</span></>}
             </p>
             <div className="flex items-center gap-3">
-              <SoundToggle site={site} on={soundOn} setOn={setSoundOn} volume={soundVol} setVolume={setSoundVol} />
+              {chrome.showFooterSound !== false && <SoundToggle site={site} on={soundOn} setOn={setSoundOn} volume={soundVol} setVolume={setSoundVol} />}
               <a href={site.content.hero.github} target="_blank" rel="noreferrer" aria-label="GitHub" className="btn-ghost p-2.5"><Github size={16} /></a>
               <a href={site.content.hero.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn" className="btn-ghost p-2.5"><Linkedin size={16} /></a>
               <a href={`mailto:${site.content.hero.email}`} aria-label="Email" className="btn-ghost p-2.5"><Mail size={16} /></a>

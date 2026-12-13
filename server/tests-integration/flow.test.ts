@@ -324,3 +324,35 @@ describe('first-run setup + auto-seed (no manual seed)', () => {
     delete process.env.ADMIN_EMAIL;
   });
 });
+
+describe('guestbook + form validation flows', () => {
+  it('rejects invalid contact and honeypot without saving', async () => {
+    expect((await request(app).post('/api/contact').send({ name: 'A', email: 'nope', message: 'hi' })).status).toBe(400);
+    expect((await request(app).post('/api/contact').send({
+      name: 'Bot', email: 'b@example.com', message: 'spam spam spam', website: 'http://spam.example',
+    })).status).toBe(400);
+  });
+  it('guestbook: submit pending → admin approve → public; reject hides', async () => {
+    const res = await request(app).post('/api/guestbook').send({ name: 'Visitor One', message: 'Great portfolio!' });
+    expect(res.status).toBe(201); expect(res.body.status).toBe('pending');
+    let pub = await request(app).get('/api/guestbook');
+    expect(pub.body.entries.some((e: any) => e.name === 'Visitor One')).toBe(false);
+    await agent.post('/api/admin/login').send({ email: 'aranyan098@gmail.com', password: 'a-long-password' });
+    const admin = await agent.get('/api/admin/guestbook');
+    const entry = admin.body.entries.find((e: any) => e.name === 'Visitor One');
+    expect(entry).toBeTruthy(); expect(admin.body.pending).toBeGreaterThanOrEqual(1);
+    const approve = await agent.patch(`/api/admin/guestbook/${entry._id}`).send({ status: 'approved' });
+    expect(approve.status).toBe(200);
+    pub = await request(app).get('/api/guestbook');
+    expect(pub.body.entries.some((e: any) => e.name === 'Visitor One')).toBe(true);
+    const site = await request(app).get('/api/public/site');
+    expect(site.body.guestbook.some((e: any) => e.name === 'Visitor One')).toBe(true);
+    await agent.patch(`/api/admin/guestbook/${entry._id}`).send({ status: 'rejected' });
+    pub = await request(app).get('/api/guestbook');
+    expect(pub.body.entries.some((e: any) => e.name === 'Visitor One')).toBe(false);
+  });
+  it('rejects invalid guestbook submissions', async () => {
+    expect((await request(app).post('/api/guestbook').send({ name: 'A', message: '' })).status).toBe(400);
+    expect((await request(app).post('/api/guestbook').send({ name: 'Bot', message: 'spam', website: 'x' })).status).toBe(400);
+  });
+});

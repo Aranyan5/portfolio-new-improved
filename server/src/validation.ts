@@ -338,6 +338,66 @@ export const templateLibrarySchema = z.object({
   }).passthrough().optional(),
 }).passthrough();
 
+
+/** Deep customisation (theme.customize): hero/cards/chrome/widgets/sections/mobile/rotation. */
+const bool = z.boolean().optional();
+const numr = (lo:number,hi:number)=>z.number().min(lo).max(hi).optional();
+export const customizeSchema = z.object({
+  hero: z.object({
+    showEyebrow: bool, showName: bool, showHeadline: bool, showSubheadline: bool,
+    showIntro: bool, showAvailability: bool, showButtons: bool, showSocials: bool,
+    nameFirst: bool, align: z.enum(['left','center']).optional(),
+    minHeight: numr(0,100), topPadding: numr(0,240), gap: numr(0,120),
+    idCardSize: numr(220,420), idCardRadius: numr(0,48), flipDuration: numr(200,1600),
+    flipSpring: numr(0,1), auraInHero: bool, blendBlur: numr(0,12),
+  }).passthrough().optional(),
+  cards: z.object({
+    projectRadius: numr(0,48), skillRadius: numr(0,48), certRadius: numr(0,48),
+    timelineRadius: numr(0,48), contactRadius: numr(0,48), shelfRadius: numr(0,48),
+    shadow: numr(0,1), borderWidth: numr(0,4), padding: numr(8,48),
+    hoverLift: numr(0,24), glass: numr(0,1), chipRadius: numr(0,999),
+  }).passthrough().optional(),
+  chrome: z.object({
+    navHeight: numr(40,120), navBlur: numr(0,40), navOpacity: numr(0,1),
+    navBorder: bool, showNavSound: bool, showFloatingSound: bool, showFooterSound: bool,
+    showNavContact: bool, footerAlign: z.enum(['left','center','right']).optional(),
+    footerPadding: numr(0,120), showShortcutsHint: bool, showPrintResume: bool, showBrandMark: bool,
+  }).passthrough().optional(),
+  widgets: z.object({
+    guestbookEnabled: bool, guestbookHeading: shortText(120).optional(), shelfEnabled: bool,
+    shelfHeading: shortText(120).optional(), terminalSpeed: numr(4,120), terminalTitle: shortText(80).optional(),
+    wheelSize: numr(260,640), marqueeText: z.string().max(400).optional(),
+    marqueeSize: numr(10,40), graphEnabled: bool, cubeEnabled: bool,
+    availabilityEnabled: bool, easterEggEnabled: bool, shortcutsEnabled: bool,
+  }).passthrough().optional(),
+  sections: boundedRecord(z.object({
+    padding: numr(0,240), headingScale: numr(0.6,1.8), eyebrowSpacing: numr(0,12),
+    align: z.enum(['left','center','right']).optional(), aura: bool,
+    bg: color.optional(), gradientFrom: color.optional(), gradientTo: color.optional(),
+    gradientAngle: numr(0,360),
+  }).passthrough(), 30).optional(),
+  mobile: z.object({
+    heroAlign: z.enum(['left','center']).optional(), idCardWidth: numr(200,420),
+    sectionSpacing: numr(24,220), hideBlend: bool, hideAura: bool,
+    hideFloatingSound: bool, baseFontSize: numr(11,22),
+  }).passthrough().optional(),
+  rotation: z.object({
+    wheelFriction: numr(0.8,0.999), wheelSnap: bool, wheelSnapStrength: numr(0,1),
+    wheelThrow: numr(0.2,3), autoRotateSpeed: numr(0,3),
+    flipSpring: numr(0,1), tiltSmoothing: numr(0.02,0.6),
+  }).passthrough().optional(),
+  transitionDuration: numr(0,2000),
+  graphs: z.object({
+    enabled: bool, type: z.enum(['bar3d','bar','line','area','donut']).optional(),
+    source: z.enum(['skills','projects','views','messages','guestbook','certificates','experience']).optional(),
+    placement: z.enum(['skills','projects','about','contact','none']).optional(),
+    title: shortText(120).optional(), height: numr(100,420), rotation: numr(-30,30),
+    showLabels: bool, showValues: bool, legend: bool, animation: bool,
+    colourMode: z.enum(['palette','accent','mono','custom']).optional(),
+    colours: z.array(color).max(8).optional(),
+  }).passthrough().optional(),
+}).passthrough();
+
 /** Validated Admin Studio design config. Unknown keys pass through for
  *  forward compatibility; every known control is range/enum checked. */
 export const themeSchema = z.object({
@@ -403,6 +463,7 @@ export const themeSchema = z.object({
   sound: soundSchema.optional(),
   templateLibrary: templateLibrarySchema.optional(),
   aura: auraSchema.optional(),
+  customize: customizeSchema.optional(),
   cursor: cursorSchema.optional(),
   layout: layoutSchema.optional(),
   seo: seoSchema.optional(),

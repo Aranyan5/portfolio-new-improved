@@ -91,7 +91,7 @@ export default function App() {
   const depth = (p: string) => (p.startsWith('/projects/') ? 2 : p.startsWith('/admin') ? 1 : 0);
   const direction = Math.sign(depth(location.pathname) - depth(prevPath.current)) || 1;
   prevPath.current = location.pathname;
-  const duration = scaledDuration(site.theme, (site.theme.transitionSpeed ?? 350) / 1000);
+  const czDur = (site.theme as any).customize?.transitionDuration; const duration = scaledDuration(site.theme, (typeof czDur === 'number' ? czDur : site.theme.transitionSpeed ?? 350) / 1000);
 
   return (
     <div style={themeVars(site.theme)} className={`min-h-screen btn-style-${site.theme.buttonStyle || 'solid'}`}>

@@ -218,6 +218,8 @@ export function themeVars(theme: Theme): CSSProperties {
         gradientTo: str(t.gradientTo, GRAPHITE.gradientTo),
       };
   const cursor = asRecord(t.cursor);
+  const cz = asRecord(t.customize); const czHero = asRecord(cz.hero); const czCards = asRecord(cz.cards);
+  const czChrome = asRecord(cz.chrome); const czWidgets = asRecord(cz.widgets); const czMobile = asRecord(cz.mobile);
   const threeD = asRecord(t.threeD);
   const layout = asRecord(t.layout);
   const rawButtonBg = legacy ? GRAPHITE.buttonBg : str(t.buttonBg, str(layout.buttonBg, core.text));
@@ -284,6 +286,33 @@ export function themeVars(theme: Theme): CSSProperties {
     '--cursor-color': legacy ? GRAPHITE.accent : (mapLegacyColor(str(cursor.color, ''), theme) || core.accent),
     '--cursor-outline': legacy ? GRAPHITE.accent2
       : (mapLegacyColor(str(cursor.outline, str(cursor.outlineColor, '')), theme) || core.accent2),
+    '--id-card-size': `${num(czHero.idCardSize, 300)}px`,
+    '--id-card-radius': `${num(czHero.idCardRadius, 20)}px`,
+    '--flip-duration': `${num(czHero.flipDuration, 720)}ms`,
+    '--hero-gap': `${num(czHero.gap, 48)}px`,
+    '--hero-top': `${num(czHero.topPadding, 128)}px`,
+    '--hero-min-height': czHero.minHeight ? `${num(czHero.minHeight, 0)}svh` : 'auto',
+    '--blend-blur': `${num(czHero.blendBlur, 1)}px`,
+    '--project-radius': `${num(czCards.projectRadius, num(t.cardRadius, 16))}px`,
+    '--skill-radius': `${num(czCards.skillRadius, num(t.cardRadius, 16))}px`,
+    '--cert-radius': `${num(czCards.certRadius, num(t.cardRadius, 16))}px`,
+    '--timeline-radius': `${num(czCards.timelineRadius, num(t.cardRadius, 16))}px`,
+    '--contact-radius': `${num(czCards.contactRadius, num(t.cardRadius, 16))}px`,
+    '--shelf-radius': `${num(czCards.shelfRadius, num(t.cardRadius, 16))}px`,
+    '--card-shadow-strength': String(num(czCards.shadow, num(t.shadowIntensity, 0.45))),
+    '--card-border-width': `${num(czCards.borderWidth, num(t.borderWidth, 1))}px`,
+    '--card-padding': `${num(czCards.padding, 24)}px`,
+    '--card-hover-lift': `${num(czCards.hoverLift, 6)}px`,
+    '--card-glass': String(num(czCards.glass, num(t.glassOpacity, 0.72))),
+    '--chip-radius': `${num(czCards.chipRadius, 999)}px`,
+    '--nav-height': `${num(czChrome.navHeight, 64)}px`,
+    '--nav-blur': `${num(czChrome.navBlur, 18)}px`,
+    '--nav-opacity': String(num(czChrome.navOpacity, 0.82)),
+    '--footer-padding': `${num(czChrome.footerPadding, 40)}px`,
+    '--wheel-size': `${num(czWidgets.wheelSize, 440)}px`,
+    '--marquee-size': `${num(czWidgets.marqueeSize, 15)}px`,
+    '--mobile-section-spacing': `${num(czMobile.sectionSpacing, 72)}px`,
+    '--mobile-id-width': `${num(czMobile.idCardWidth, 300)}px`,
     '--tilt-perspective': `${num(threeD.perspective, 1100)}px`,
     '--tilt-depth': `${num(threeD.depth, 0)}px`,
     '--tilt-duration': `${num(threeD.duration, 450)}ms`,
@@ -331,7 +360,8 @@ export function sectionStyle(theme: Theme, id: string, opts?: { dark?: boolean }
   const palette = resolvePalette(theme, asRecord(t.sectionPalettes)[id]);
   const colors = asRecord(asRecord(t.sectionColors)[id]);
   const merged: AnyRecord = { ...palette, ...colors };
-  const layoutSec = { ...asRecord(asRecord(t.layout).sections)[id], ...asRecord(asRecord(t.layout)[id]) };
+  const czSec = asRecord(asRecord(asRecord(t.customize).sections)[id]);
+  const layoutSec = { ...asRecord(asRecord(t.layout).sections)[id], ...asRecord(asRecord(t.layout)[id]), ...czSec };
   const style: AnyRecord = {};
   const legacy = isLegacyPalette(theme);
   const coreBg = legacy ? GRAPHITE.bg : str(t.bg, GRAPHITE.bg);
@@ -415,6 +445,12 @@ export function sectionStyle(theme: Theme, id: string, opts?: { dark?: boolean }
   if (layoutSec.margin != null) style.marginBlock = typeof layoutSec.margin === 'number' ? `${layoutSec.margin}px` : layoutSec.margin;
   if (layoutSec.maxWidth != null) style['--layout-width'] = typeof layoutSec.maxWidth === 'number' ? `${layoutSec.maxWidth}px` : layoutSec.maxWidth;
   if (layoutSec.width != null) style['--layout-width'] = typeof layoutSec.width === 'number' ? `${layoutSec.width}px` : layoutSec.width;
+  if (czSec.bg) { style.background = czSec.gradientFrom && czSec.gradientTo
+      ? `linear-gradient(${num(czSec.gradientAngle,135)}deg, ${czSec.gradientFrom}, ${czSec.gradientTo})`
+      : String(czSec.bg); style['--bg'] = String(czSec.bg); }
+  if (czSec.padding != null) style['--section-pad'] = `${num(czSec.padding, 96)}px`;
+  if (czSec.headingScale != null) style['--section-heading-scale'] = String(num(czSec.headingScale, 1));
+  if (czSec.eyebrowSpacing != null) style['--eyebrow-spacing'] = `${num(czSec.eyebrowSpacing, 3)}px`;
   const align = str(layoutSec.alignment, str(layoutSec.textAlign, str(merged.textAlign, '')));
   if (align) { style.textAlign = align; style['--text-align'] = align; }
   return style as CSSProperties;
@@ -1287,41 +1323,86 @@ export function SkillCube({ theme, labels }: { theme: Theme; labels: string[] })
   );
 }
 
-/** Dimensional column graph from real counts only. Labels sit in normal
- *  flow beneath each bar (reserved two-line height, never clipped or
- *  wrapped under the axis); the stage itself is not rotated, so nothing
- *  clips at the container edge. Accessible list alternative included. */
+/** Configurable chart from real counts only (theme.customize.graphs):
+ *  3D bar / flat bar / line / area / donut, labels, legend, colours,
+ *  height, rotation, animation. Accessible list alternative included. */
 export function BarChart3D({ data, theme, title }: {
   data: { label: string; value: number }[]; theme: Theme; title: string;
 }) {
   const td = asRecord(themeAny(theme).threeD);
-  if (td.graphEnabled === false || !data.length) return null;
+  const g = asRecord(asRecord(themeAny(theme).customize).graphs);
+  if (td.graphEnabled === false || g.enabled === false || !data.length) return null;
+  const type = String(g.type || (td.graphStyle === 'flat' ? 'bar' : 'bar3d'));
   const max = Math.max(1, ...data.map((d) => d.value));
-  const height = Math.min(340, Math.max(100, num(td.graphHeight, 180)));
-  const flat = td.performance === 'low' || td.graphStyle === 'flat';
-  const colours = td.graphColourMode === 'mono'
-    ? ['var(--text)'] : td.graphColourMode === 'accent'
-      ? ['var(--accent)'] : ['var(--accent)', 'var(--accent-2)', 'var(--accent-3, #B18C68)'];
-  return (
-    <figure className="bar3d" aria-label={title}>
-      <div className="bar3d-stage" role="img" aria-label={`${title}: ${data.map((d) => `${d.label} ${d.value}`).join(', ')}`}
-        style={{ minHeight: height }}>
-        {data.map((d, i) => (
-          <div key={d.label} className="bar3d-col" title={`${d.label}: ${d.value}`}>
-            <span className="bar3d-value">{d.value}</span>
-            <span className="bar3d-track">
-              <span className={`bar3d-bar${flat ? ' is-flat' : ''}`} style={{
-                height: `${Math.max(4, (d.value / max) * 100)}%`,
-                background: `linear-gradient(180deg, color-mix(in srgb, ${colours[i % colours.length]} 72%, #fff), ${colours[i % colours.length]})`,
-              }} />
-            </span>
-            <span className="bar3d-label">{d.label}</span>
-          </div>
-        ))}
-      </div>
-      <figcaption className="sr-only">
-        <ul>{data.map((d) => <li key={d.label}>{d.label}: {d.value}</li>)}</ul>
-      </figcaption>
+  const height = Math.min(420, Math.max(100, num(g.height, num(td.graphHeight, 200))));
+  const rotation = num(g.rotation, num(td.graphRotation, 0));
+  const custom = Array.isArray(g.colours) && g.colours.length ? g.colours.map(String) : null;
+  const colours = g.colourMode === 'custom' && custom ? custom
+    : g.colourMode === 'mono' || td.graphColourMode === 'mono' ? ['var(--text)']
+    : g.colourMode === 'accent' || td.graphColourMode === 'accent' ? ['var(--accent)']
+    : ['var(--accent)', 'var(--accent-2)', 'var(--accent-3, #B18C68)'];
+  const col = (i: number) => colours[i % colours.length];
+  const showLabels = g.showLabels !== false; const showValues = g.showValues !== false;
+  const legend = g.legend === true;
+  const wrap = (inner: ReactNode) => (
+    <figure className={`bar3d${g.animation !== false ? ' bar3d-animated' : ''}`} aria-label={title}
+      style={rotation ? { transform: `perspective(900px) rotateX(${rotation}deg)` } : undefined}>
+      <div role="img" aria-label={`${title}: ${data.map((d) => `${d.label} ${d.value}`).join(', ')}`}>{inner}</div>
+      {legend && <figcaption className="chart-legend">{data.map((d, i) => (
+        <span key={d.label}><i style={{ background: col(i) }} />{d.label}: {d.value}</span>))}</figcaption>}
+      <figcaption className="sr-only"><ul>{data.map((d) => <li key={d.label}>{d.label}: {d.value}</li>)}</ul></figcaption>
     </figure>
   );
+  if (type === 'line' || type === 'area') {
+    const W = 640; const H = 260; const pad = 34;
+    const pts = data.map((d, i) => [pad + (data.length === 1 ? (W - 2 * pad) / 2 : i * (W - 2 * pad) / (data.length - 1)),
+      H - pad - (d.value / max) * (H - 2 * pad)] as const);
+    const line = pts.map((pt) => pt.join(',')).join(' ');
+    return wrap(
+      <svg className="chart-svg" viewBox={`0 0 ${W} ${H}`} style={{ maxHeight: height }} aria-hidden>
+        {type === 'area' && <polygon points={`${pad},${H - pad} ${line} ${W - pad},${H - pad}`}
+          fill={col(1)} opacity={0.28} />}
+        <polyline points={line} fill="none" stroke={col(0)} strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
+        {pts.map(([x, y], i) => (
+          <g key={data[i].label}>
+            <circle cx={x} cy={y} r={5} fill={col(i)}><title>{data[i].label}: {data[i].value}</title></circle>
+            {showValues && <text x={x} y={y - 12} textAnchor="middle" fill="var(--text)" fontSize={13}>{data[i].value}</text>}
+            {showLabels && <text x={x} y={H - 8} textAnchor="middle" fill="var(--muted)" fontSize={12}>{data[i].label.slice(0, 16)}</text>}
+          </g>
+        ))}
+      </svg>);
+  }
+  if (type === 'donut') {
+    const total = Math.max(1, data.reduce((a, d) => a + d.value, 0));
+    const R = 84; const C = 2 * Math.PI * R; let acc = 0;
+    return wrap(
+      <svg className="chart-svg" viewBox="0 0 260 260" style={{ maxHeight: height, maxWidth: height, marginInline: 'auto' }} aria-hidden>
+        {data.map((d, i) => {
+          const frac = d.value / total; const dash = `${Math.max(0, frac * C - 3)} ${C}`;
+          const el = <circle key={d.label} cx={130} cy={130} r={R} fill="none" stroke={col(i)} strokeWidth={34}
+            strokeDasharray={dash} strokeDashoffset={-acc * C} transform="rotate(-90 130 130)">
+            <title>{d.label}: {d.value}</title></circle>;
+          acc += frac; return el;
+        })}
+        <text x={130} y={126} textAnchor="middle" fill="var(--text)" fontSize={30} fontWeight={700}>{total}</text>
+        <text x={130} y={150} textAnchor="middle" fill="var(--muted)" fontSize={12}>total</text>
+      </svg>);
+  }
+  const flat = type === 'bar' || td.performance === 'low';
+  return wrap(
+    <div className="bar3d-stage" style={{ minHeight: height }}>
+      {data.map((d, i) => (
+        <div key={d.label} className="bar3d-col" title={`${d.label}: ${d.value}`}>
+          {showValues && <span className="bar3d-value">{d.value}</span>}
+          <span className="bar3d-track">
+            <span className={`bar3d-bar${flat ? ' is-flat' : ''}`} style={{
+              height: `${Math.max(4, (d.value / max) * 100)}%`,
+              background: `linear-gradient(180deg, color-mix(in srgb, ${col(i)} 72%, #fff), ${col(i)})`,
+            }} />
+          </span>
+          {showLabels && <span className="bar3d-label">{d.label}</span>}
+        </div>
+      ))}
+    </div>);
 }
+export { BarChart3D as Chart };
