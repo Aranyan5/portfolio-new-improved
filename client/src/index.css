@@ -1331,3 +1331,33 @@ input,textarea,select{cursor:text} select{cursor:pointer}
 #skills .btn-ghost:hover { color: var(--text); border-color: var(--accent); }
 #skills .chip { color: var(--text); background: var(--bg-2); border-color: var(--border); }
 .bar3d-label, .bar3d-value { color: var(--text); }
+
+/* v13 barcode on the card itself, both faces, throughout flip.
+   Back face is rotateY(180deg) as a whole, so its contents (barcode
+   included) read correctly when flipped — never scaleX(-1) it. */
+.id-card-foot{flex:none;width:100%;box-sizing:border-box}
+.id-barcode{flex:0 0 auto;display:block;width:96px;height:28px;opacity:.9;
+  box-sizing:border-box;border-radius:3px;
+  box-shadow:0 0 0 3px #F3F4F2,0 0 0 4px rgba(11,14,18,.18)}
+.id-card-back{gap:6px;overflow:hidden}
+.id-card-back .id-card-name{margin-top:8px}
+.id-card-back .id-card-meta{margin-top:2px;line-height:1.42;overflow-wrap:anywhere}
+.id-card-back .id-card-foot{margin-top:auto;padding-top:10px}
+.id-card-face .id-card-foot span:last-child{text-align:right}
+
+/* v13 text alignment audit */
+h1,h2,h3,.font-heading{text-wrap:balance}
+p,li{text-wrap:pretty}
+.btn-primary,.btn-ghost{display:inline-flex;align-items:center;justify-content:center;
+  text-align:center;line-height:1.25;vertical-align:middle}
+.btn-primary svg,.btn-ghost svg{flex:none}
+.card,.project-card,.glass{text-align:left}
+label{display:block;text-align:left}
+.input,textarea.input,select.input{text-align:left}
+.site-footer{text-align:center}
+@media(min-width:640px){.site-footer{text-align:left}}
+.id-card{text-align:left}
+.id-card-band span:first-child{text-align:left}
+.eyebrow{text-align:left}
+.hero-align-center .eyebrow,.hero-mobile-center .eyebrow{text-align:center}
+.bar3d-label,.chart-legend{text-align:center}
