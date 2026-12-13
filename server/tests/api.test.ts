@@ -3,7 +3,7 @@ import request from 'supertest';
 import type { Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { contactSchema, loginSchema, setupSchema, changePasswordSchema, projectSchema, themeSchema, contentSchema, guestbookSchema, guestbookPatchSchema, pageViewSchema, shelfSchema } from '../src/validation';
-import { normalizeTheme, V3_THEME } from '../src/design';
+import { markThemeAdminSaved, normalizeTheme, V3_THEME } from '../src/design';
 import { hashPassword, verifyPassword, requireAdmin, signAdminToken, COOKIE_NAME } from '../src/auth';
 import { createApp, parseGithubRepo, fetchGithubStats, clearGithubStatsCache, guestbookStatusFromPatch, pageViewKey } from '../src/app';
 
@@ -143,7 +143,7 @@ describe('deep graphite design config (designVersion 8)', () => {
   it('accepts a valid Admin Studio theme with graphite defaults', () => {
     expect(themeSchema.safeParse({ ...V3_THEME }).success).toBe(true);
     expect(V3_THEME.designVersion).toBe(8);
-    expect(V3_THEME.colorPreset).toBe('deep-graphite');
+    expect(V3_THEME.colorPreset).toBe('graphite-3d');
     expect(V3_THEME.bg).toBe('#0B0E12');
     expect(V3_THEME.bgSecondary).toBe('#131820');
     expect(V3_THEME.sectionBg).toBe('#131820');
@@ -279,7 +279,7 @@ describe('deep graphite design config (designVersion 8)', () => {
     };
     const t = normalizeTheme(dbTheme);
     expect(t.designVersion).toBe(8);
-    expect(t.colorPreset).toBe('deep-graphite');
+    expect(t.colorPreset).toBe('graphite-3d');
     expect(t.bg).toBe('#0B0E12');
     expect(t.bgSecondary).toBe('#131820');
     expect(t.sectionBg).toBe('#131820');
@@ -310,7 +310,7 @@ describe('deep graphite design config (designVersion 8)', () => {
     expect(t.photoUrl).toBe('/api/files/abc'); // photo editor choices kept
     expect(t.photoZoom).toBe(2);
     expect(t.sectionSpacing).toBe(96); // layout choices kept
-    expect(t.containerWidth).toBe(1100);
+    expect(t.containerWidth).toBe(1400); // migration widens container
     expect((t.threeD as any).enabled).toBe(true);
     expect((t.threeD as any).graphStyle).toBe('flat');
     expect((t.threeD as any).perspective).toBe(1200); // other 3D choices kept
@@ -338,7 +338,7 @@ describe('deep graphite design config (designVersion 8)', () => {
       sectionSpacing: 96,
     });
     expect(t.designVersion).toBe(8);
-    expect(t.colorPreset).toBe('deep-graphite');
+    expect(t.colorPreset).toBe('graphite-3d');
     expect(t.bg).toBe('#0B0E12');
     expect(t.bgSecondary).toBe('#131820');
     expect(t.sectionBg).toBe('#131820');
@@ -377,27 +377,67 @@ describe('deep graphite design config (designVersion 8)', () => {
       expect((t.scene3d as any).objects).toHaveLength(6);
     }
   });
-  it('preserves truly custom colours and choices, gaining scene3d/sound defaults', () => {
+  it('migrates unmarked custom colours once (no admin-save marker)', () => {
     const t = normalizeTheme({
       designVersion: 7, bg: '#123123', accent: '#FF0000', text: '#FEFEFE', card: '#0A0A0A',
       idCardEnabled: true, imageBlendEnabled: true, particlesEnabled: false,
     });
     expect(t.designVersion).toBe(8);
-    expect(t.bg).toBe('#123123');
-    expect(t.accent).toBe('#FF0000');
-    expect(t.text).toBe('#FEFEFE');
-    expect(t.card).toBe('#0A0A0A');
-    expect(t.buttonBg).toBe('#FF0000'); // derived from the custom accent
-    expect(t.idCardEnabled).toBe(true); // custom choices are not forced off
-    expect(t.imageBlendEnabled).toBe(true);
-    expect(t.particlesEnabled).toBe(false);
+    expect(t.colorPreset).toBe('graphite-3d');
+    expect(t.bg).toBe('#0B0E12');
+    expect(t.accent).toBe('#B6C2CE');
+    expect(t.idCardEnabled).toBe(false);
+    expect(t.imageBlendEnabled).toBe(false);
     expect((t.scene3d as any).enabled).toBe(true);
     expect((t.scene3d as any).objects).toHaveLength(6);
     expect(t.sound).toEqual({ enabled: false, theme: 'minecraft', defaultVolume: 0.4, ambient: false, uiSounds: true, customUrls: { click: '', hover: '', transition: '', success: '', ambient: '' }, volumes: { click: 1, hover: 1, transition: 1, success: 1, ambient: 1 } });
   });
-  it('preserves a deliberate V8 Paper & Ink preset choice', () => {
+  it('regression: exact live modern-editorial payload migrates to graphite', () => {
+    for (const designVersion of [7, 8]) {
+      const t = normalizeTheme({
+        designVersion, colorPreset: 'modern-editorial',
+        bg: '#0F172A', bgSecondary: '#1E293B', sectionBg: '#1E293B',
+        accent: '#F0B429', accent2: '#38BDF8', accent3: '#F0B429',
+        text: '#F8FAFC', muted: '#94A3B8', card: '#1E293B', border: '#334155',
+        buttonBg: '#F0B429', buttonText: '#0F172A', hoverColor: '#FBBF24',
+        gradientFrom: '#0F172A', gradientTo: '#F0B429',
+        idCardEnabled: true, imageBlendEnabled: true, containerWidth: 1200,
+        layout: { sectionWidth: 1200, alignment: 'left' },
+      });
+      expect(t.designVersion).toBe(8);
+      expect(t.colorPreset).toBe('graphite-3d');
+      expect(t.bg).toBe('#0B0E12');
+      expect(t.accent).toBe('#B6C2CE');
+      expect(t.accent2).toBe('#728CA5');
+      expect(t.idCardEnabled).toBe(false);
+      expect(t.imageBlendEnabled).toBe(false);
+      expect(t.containerWidth).toBe(1400);
+      expect((t.layout as any).sectionWidth).toBe(1400);
+      expect(t.themeUpdatedByAdminAt).toBeUndefined();
+    }
+    // Explicit admin save stamps the marker; that choice then survives reads.
+    const saved = markThemeAdminSaved(
+      { designVersion: 8, colorPreset: 'modern-editorial', bg: '#0F172A', accent: '#F0B429', idCardEnabled: true },
+      new Date('2026-12-13T16:30:00.000Z'),
+    );
+    expect(saved.themeUpdatedByAdminAt).toBe('2026-12-13T16:30:00.000Z');
+    const reread = normalizeTheme(saved);
+    expect(reread.colorPreset).toBe('modern-editorial');
+    expect(reread.bg).toBe('#0F172A');
+    expect(reread.idCardEnabled).toBe(true);
+    // Publish of a never-saved legacy draft migrates, then stamps.
+    const published = markThemeAdminSaved(
+      { designVersion: 8, colorPreset: 'modern-editorial', bg: '#0F172A', accent: '#F0B429', idCardEnabled: true },
+      new Date('2026-12-13T16:30:00.000Z'), true,
+    );
+    expect(published.colorPreset).toBe('graphite-3d');
+    expect(published.bg).toBe('#0B0E12');
+    expect(published.idCardEnabled).toBe(false);
+    expect(published.themeUpdatedByAdminAt).toBe('2026-12-13T16:30:00.000Z');
+  });
+  it('preserves a deliberate V8 Paper & Ink preset choice saved by admin', () => {
     const t = normalizeTheme({
-      designVersion: 8, colorPreset: 'paper-ink',
+      designVersion: 8, colorPreset: 'paper-ink', themeUpdatedByAdminAt: '2026-12-13T16:00:00.000Z',
       bg: '#F4EFE6', accent: '#B63A1F', text: '#1A1D21', card: '#FFFDF8',
       idCardEnabled: true, imageBlendEnabled: true,
     });

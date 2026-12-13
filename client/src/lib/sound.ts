@@ -45,11 +45,13 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 
 
 export function configureSound(cfg: SoundConfig | undefined | null): void {
   if (!cfg || typeof cfg !== 'object') return;
-  const theme = (['minecraft', 'minimal', 'ambient', 'custom', 'off'].includes(String(cfg.theme))
+  const theme = (['minecraft', 'minimal', 'ambient', 'custom'].includes(String(cfg.theme))
     ? cfg.theme : 'minecraft') as SoundTheme;
   config = {
     theme,
-    enabled: cfg.enabled !== false && theme !== 'off',
+    // Visitor opt-in is the gate (off by default, no autoplay); admin
+    // enabled/theme-off no longer hides the toggle — theme falls back.
+    enabled: true,
     defaultVolume: clamp01(typeof cfg.defaultVolume === 'number' ? cfg.defaultVolume : config.defaultVolume),
     ambient: cfg.ambient !== false,
     uiSounds: cfg.uiSounds !== false,

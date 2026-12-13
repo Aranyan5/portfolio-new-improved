@@ -142,7 +142,9 @@ export const PAPER_INK_THEME = {
 export const GRAPHITE_THEME = {
   ...PAPER_INK_THEME,
   designVersion: 8,
-  colorPreset: 'deep-graphite',
+  colorPreset: 'graphite-3d',
+  containerWidth: 1400,
+  layout: { ...PAPER_INK_THEME.layout, sectionWidth: 1400, containerWidth: 1400, width: 1400 },
   bg: '#0B0E12', bgSecondary: '#131820', sectionBg: '#131820',
   accent: '#B6C2CE', accent2: '#728CA5', accent3: '#B18C68',
   text: '#F3F4F2', muted: '#A8B0B9', card: '#1B222C', elevated: '#232C38', border: '#2A333F',
@@ -309,36 +311,56 @@ const graphite = GRAPHITE_THEME as unknown as Record<string, unknown>;
 export function normalizeTheme(input: unknown): Record<string, unknown> {
   const theme = (isPlainObject(input) ? input : {}) as Record<string, unknown>;
   const version = Number(theme.designVersion) || 0;
-  if (version >= 8) {
+  const preset = typeof theme.colorPreset === 'string' ? theme.colorPreset.trim().toLowerCase() : '';
+  const explicitAdminSave = typeof theme.themeUpdatedByAdminAt === 'string'
+    && theme.themeUpdatedByAdminAt.trim().length > 0
+    && !Number.isNaN(Date.parse(theme.themeUpdatedByAdminAt));
+  // One-time graphite migration. Themes stored before the admin-save marker
+  // existed cannot prove they were deliberately chosen after designVersion 8
+  // (the live DB held modern-editorial #0F172A/#F0B429 with no marker), so
+  // any unmarked theme that is not already graphite migrates — regardless of
+  // its stored version or preset. Once the admin saves/publishes, the server
+  // stamps themeUpdatedByAdminAt and that choice is preserved forever.
+  const graphiteColours = normColor(theme.bg) === normColor(GRAPHITE_THEME.bg)
+    && normColor(theme.accent) === normColor(GRAPHITE_THEME.accent);
+  const needsMigration = !explicitAdminSave
+    && (version < 8 || preset !== 'graphite-3d' || !graphiteColours);
+  if (!needsMigration) {
     return deepMergeTheme(graphite, theme);
   }
-
-  const migrated: Record<string, unknown> = { ...theme, designVersion: 8 };
-
-  if (knownPaletteFamily(theme)) {
-    for (const key of PALETTE_REPLACE_KEYS) migrated[key] = graphite[key];
-    migrated.colorPreset = 'deep-graphite';
-    const cursor = isPlainObject(theme.cursor) ? theme.cursor : {};
-    migrated.cursor = { ...cursor, color: GRAPHITE_THEME.cursor.color, outline: GRAPHITE_THEME.cursor.outline };
-    const threeD = isPlainObject(theme.threeD) ? theme.threeD : {};
-    migrated.threeD = { ...threeD, enabled: true, graphStyle: 'flat' };
-    migrated.scene3d = structuredClone(DEFAULT_SCENE3D);
-    return deepMergeTheme(graphite, migrated);
-  }
-
-  // Truly custom colours: keep them (and idCard/blend/effects choices).
-  // Studio colour fields that did not exist when the theme was saved are
-  // derived from the custom palette instead of forcing graphite silver.
-  if (typeof migrated.accent === 'string' && migrated.accent) {
-    if (migrated.buttonBg === undefined) migrated.buttonBg = migrated.accent;
-    if (migrated.hoverColor === undefined) migrated.hoverColor = migrated.accent;
-    const cursor = isPlainObject(theme.cursor) ? theme.cursor : undefined;
-    if (!cursor || (cursor.color === undefined && cursor.outline === undefined)) {
-      migrated.cursor = { ...(cursor ?? {}), color: migrated.accent, outline: migrated.accent };
-    }
-  }
-  if (migrated.sectionBg === undefined && typeof migrated.bgSecondary === 'string') {
-    migrated.sectionBg = migrated.bgSecondary;
-  }
+  const migrated: Record<string, unknown> = { ...theme, designVersion: 8, colorPreset: 'graphite-3d' };
+  for (const key of PALETTE_REPLACE_KEYS) migrated[key] = graphite[key];
+  migrated.containerWidth = 1400;
+  const layout = isPlainObject(theme.layout) ? theme.layout : {};
+  migrated.layout = { ...layout, sectionWidth: 1400, containerWidth: 1400, width: 1400 };
+  const cursor = isPlainObject(theme.cursor) ? theme.cursor : {};
+  migrated.cursor = { ...cursor, color: GRAPHITE_THEME.cursor.color, outline: GRAPHITE_THEME.cursor.outline };
+  const threeD = isPlainObject(theme.threeD) ? theme.threeD : {};
+  migrated.threeD = { ...threeD, enabled: true, graphStyle: 'flat' };
+  migrated.scene3d = structuredClone(DEFAULT_SCENE3D);
+  const seo = isPlainObject(theme.seo) ? theme.seo : {};
+  migrated.seo = {
+    ...seo,
+    title: 'Aranyan T. — Curious by Nature. Built to Create.',
+    ogTitle: 'Aranyan T. — Curious by Nature. Built to Create.',
+  };
+  delete migrated.themeUpdatedByAdminAt;
   return deepMergeTheme(graphite, migrated);
+}
+
+/** Stamp an explicit admin save/publish so future reads preserve the
+ *  admin's deliberate theme instead of re-running the graphite migration. */
+export function markThemeAdminSaved(
+  input: unknown, now = new Date(), migrateFirst = false,
+): Record<string, unknown> {
+  // Draft save: the submitted theme is the admin's explicit choice, so it is
+  // preserved as-is (only missing fields filled). Publish of a never-saved
+  // legacy draft migrates first, then stamps.
+  const raw = (isPlainObject(input) ? input : {}) as Record<string, unknown>;
+  const theme = migrateFirst ? normalizeTheme(raw) : deepMergeTheme(graphite, raw);
+  return {
+    ...theme,
+    designVersion: Math.max(8, Number(theme.designVersion) || 8),
+    themeUpdatedByAdminAt: now.toISOString(),
+  };
 }

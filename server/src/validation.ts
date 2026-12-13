@@ -294,6 +294,7 @@ const layoutSchema = z.object({
  *  forward compatibility; every known control is range/enum checked. */
 export const themeSchema = z.object({
   designVersion: z.number().int().min(1).max(99).optional(),
+  themeUpdatedByAdminAt: z.string().datetime().optional(),
   colorPreset: shortText(80).optional(), typographyPreset: shortText(80).optional(),
   fontFamily: font.optional(), headingFont: font.optional(),
   displayFont: font.optional(), navFont: font.optional(), buttonFont: font.optional(),

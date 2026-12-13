@@ -163,7 +163,11 @@ const norm = (v: unknown) => (typeof v === 'string' ? v.trim().toLowerCase() : '
 /** True when the stored theme is a retired pre-v8 palette that must become graphite. */
 export function isLegacyPalette(theme: Theme): boolean {
   const t = themeAny(theme);
-  if (num(t.designVersion, 0) >= 8) return false; // deliberate v8 choice — respect it
+  // Explicit admin save after the graphite migration is deliberate — respect
+  // it. Unmarked themes (incl. live modern-editorial) migrate to graphite.
+  if (typeof t.themeUpdatedByAdminAt === 'string' && t.themeUpdatedByAdminAt) return false;
+  if (norm(t.colorPreset) !== 'graphite-3d') return true;
+  if (norm(t.bg) !== '#0b0e12' || norm(t.accent) !== '#b6c2ce') return true;
   const bg = norm(t.bg); const accent = norm(t.accent);
   if (OLD_PRESET_SIGNATURES.some(([b, a]) => b === bg && a === accent)) return true;
   if (OLD_PRESET_IDS.has(norm(t.colorPreset))) return true;
@@ -195,7 +199,7 @@ const OLD_COLOR_MAP: Record<string, string> = {
 };
 export const mapLegacyColor = (value: unknown, theme?: Theme): string | undefined => {
   if (typeof value !== 'string' || !value.trim()) return undefined;
-  if (theme && num(themeAny(theme).designVersion, 0) >= 8) return value;
+  if (theme && typeof themeAny(theme).themeUpdatedByAdminAt === 'string' && themeAny(theme).themeUpdatedByAdminAt) return value;
   return OLD_COLOR_MAP[norm(value)] || value;
 };
 
@@ -225,7 +229,7 @@ export function themeVars(theme: Theme): CSSProperties {
   const headingFont = str(t.headingFont, "'Space Grotesk', 'Inter', system-ui, sans-serif");
   const bodyFont = str(t.fontFamily, "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif");
   const align = str(t.textAlign, str(layout.alignment, str(layout.textAlign, '')));
-  const layoutWidth = num(layout.width, num(layout.containerWidth, num(t.containerWidth, 1200)));
+  const layoutWidth = legacy ? 1400 : num(layout.width, num(layout.containerWidth, num(t.containerWidth, 1400)));
   const gradientAngle = num(t.gradientAngle, 135);
   const gradient = legacy
     ? `linear-gradient(${gradientAngle}deg, ${GRAPHITE.gradientFrom}, ${GRAPHITE.gradientTo})`
@@ -251,11 +255,11 @@ export function themeVars(theme: Theme): CSSProperties {
     '--shadow-color': shadowColor,
     '--radius': `${num(t.cardRadius, 16)}px`,
     '--section-spacing': `${num(layout.sectionSpacing, num(t.sectionSpacing, 112))}px`,
-    '--container': `${num(t.containerWidth, 1200)}px`, '--layout-width': `${layoutWidth}px`,
+    '--container': `${legacy ? 1400 : num(t.containerWidth, 1400)}px`, '--layout-width': `${layoutWidth}px`,
     '--layout-padding-x': `${num(layout.paddingX, num(layout.padding, 0))}px`,
     '--layout-margin-y': `${num(layout.marginY, num(layout.margin, 0))}px`,
     '--layout-gap': `${num(layout.gap, num(layout.gridGap, 24))}px`,
-    '--layout-margin-inline': align === 'left' ? '0 auto' : align === 'right' ? 'auto 0' : 'auto',
+    '--layout-margin-inline': 'auto', // container always centred; alignment is text-only
     '--heading-font': headingFont, '--display-font': str(t.displayFont, headingFont),
     '--nav-font': str(t.navFont, bodyFont), '--button-font': str(t.buttonFont, bodyFont),
     '--glass-opacity': String(num(t.glassOpacity, 0.82)), '--blur': `${num(t.blurIntensity, 14)}px`,
@@ -305,7 +309,7 @@ function resolvePalette(theme: Theme, ref: unknown): AnyRecord {
     const found = asRecord(palettes)[ref as string];
     if (found) return { ...asRecord(asRecord(found).colors), ...asRecord(found) };
   }
-  const v8 = num(themeAny(theme).designVersion, 0) >= 8;
+  const v8 = typeof themeAny(theme).themeUpdatedByAdminAt === 'string' && !!themeAny(theme).themeUpdatedByAdminAt;
   if (ref === 'paper' || ref === 'paper-ink' || ref === 'light') {
     return v8 ? { ...PAPER_TOKENS } : { ...GRAPHITE };
   }
@@ -405,7 +409,7 @@ export function sectionStyle(theme: Theme, id: string, opts?: { dark?: boolean }
   if (btnBg) style['--button-text'] = ensureContrast(btnText || str(t.buttonText, GRAPHITE.buttonText), btnBg);
   set('--hover-color', 'hoverColor', 'hover'); set('--shadow-color', 'shadowColor');
   set('--gradient-from', 'gradientFrom'); set('--gradient-to', 'gradientTo');
-  if (merged.gradient && num(t.designVersion, 0) >= 8) style.background = String(merged.gradient);
+  if (merged.gradient && typeof t.themeUpdatedByAdminAt === 'string' && t.themeUpdatedByAdminAt) style.background = String(merged.gradient);
   if (layoutSec.padding != null) style.paddingBlock = typeof layoutSec.padding === 'number' ? `${layoutSec.padding}px` : layoutSec.padding;
   if (layoutSec.paddingX != null) style.paddingInline = typeof layoutSec.paddingX === 'number' ? `${layoutSec.paddingX}px` : layoutSec.paddingX;
   if (layoutSec.margin != null) style.marginBlock = typeof layoutSec.margin === 'number' ? `${layoutSec.margin}px` : layoutSec.margin;
@@ -826,7 +830,7 @@ export function Container({ children, className = '', style }: {
 }) {
   return (
     <div className={`mx-auto w-full min-w-0 px-5 sm:px-8 ${className}`}
-      style={{ maxWidth: 'min(100%, var(--layout-width, var(--container)))', marginInline: 'var(--layout-margin-inline, auto)', boxSizing: 'border-box', ...style }}>
+      style={{ maxWidth: 'min(100%, var(--layout-width, var(--container, 1400px)))', marginInline: 'auto', boxSizing: 'border-box', ...style }}>
       {children}
     </div>
   );

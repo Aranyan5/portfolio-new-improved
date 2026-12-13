@@ -1140,7 +1140,7 @@ function SoundToggle({ site, on, setOn, volume, setVolume }: {
 }) {
   const cfg = asRecord(themeAny(site.theme).sound);
   useEffect(() => { configureSound(cfg); }, [site.theme]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (cfg.enabled === false || cfg.theme === 'off' || !soundAvailable()) return null;
+  if (!soundAvailable()) return null; // always visible; visitor opt-in is the gate, off by default
   const persist = (v: number) => {
     try { window.localStorage.setItem('portfolio-sound', JSON.stringify({ volume: v })); } catch { /* ignore */ }
   };
@@ -1154,8 +1154,9 @@ function SoundToggle({ site, on, setOn, volume, setVolume }: {
       <button type="button" onClick={toggle} aria-pressed={on}
         aria-label={on ? 'Turn sound off' : 'Turn sound on'}
         title={on ? 'Sound on' : 'Sound off'}
-        className="btn-ghost inline-flex p-2.5">
+        className="btn-ghost inline-flex items-center gap-1.5 px-2.5 py-2 text-[13px] font-medium">
         {on ? <Volume2 size={16} /> : <VolumeX size={16} />}
+        <span>{on ? 'Sound on' : 'Sound off'}</span>
       </button>
       <span className="sound-popover" role="group" aria-label="Sound volume">
         <label className="sound-volume-label" >Volume</label>
@@ -1356,7 +1357,8 @@ export default function Home({ site, onSelectElement, onSelectSection }: {
               {' · '}<button type="button" onClick={() => window.print()} className="text-link">Print résumé</button>
               {' · '}<span>{'Press '}<kbd className="shortcut-key">?</kbd>{' for shortcuts'}</span>
             </p>
-            <div className="flex gap-3">
+            <div className="flex items-center gap-3">
+              <SoundToggle site={site} on={soundOn} setOn={setSoundOn} volume={soundVol} setVolume={setSoundVol} />
               <a href={site.content.hero.github} target="_blank" rel="noreferrer" aria-label="GitHub" className="btn-ghost p-2.5"><Github size={16} /></a>
               <a href={site.content.hero.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn" className="btn-ghost p-2.5"><Linkedin size={16} /></a>
               <a href={`mailto:${site.content.hero.email}`} aria-label="Email" className="btn-ghost p-2.5"><Mail size={16} /></a>

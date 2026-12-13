@@ -1748,7 +1748,7 @@ export default function Admin() {
           <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
             <Slider label="Section spacing (px)" min={24} max={220} step={4} value={Number(getT('sectionSpacing', 112))}
               onChange={(v) => setTMany([['sectionSpacing', v], ['layout.sectionSpacing', v], ['layout.sectionPadding', v]])} />
-            <Slider label="Container width (px)" min={720} max={1600} step={20} value={Number(getT('containerWidth', 1200))}
+            <Slider label="Container width (px)" min={720} max={1600} step={20} value={Number(getT('containerWidth', 1400))}
               onChange={(v) => setTMany([['containerWidth', v], ['layout.containerWidth', v], ['layout.width', v], ['layout.sectionWidth', v]])} />
             <Slider label="Card radius (px)" min={0} max={48} step={1} value={Number(getT('cardRadius', 16))}
               onChange={(v) => setTMany([['cardRadius', v], ['layout.cardRadius', v]])} />

@@ -17,7 +17,7 @@ import { defaultContent, defaultTheme } from './seedData.js';
 import {
   contactSchema, loginSchema, setupSchema, changePasswordSchema, projectSchema, skillSchema, experienceSchema, certificateSchema, draftSchema, themeSchema, contentSchema, filePatchSchema, uploadMetaSchema, guestbookSchema, guestbookPatchSchema, shelfSchema, pageViewSchema, zodError,
 } from './validation.js';
-import { normalizeTheme } from './design.js';
+import { markThemeAdminSaved, normalizeTheme } from './design.js';
 import { ensureSeeded } from './bootstrap.js';
 import { COOKIE_NAME, cookieOptions, hashPassword, requireAdmin, signAdminToken, verifyPassword, type AdminRequest } from './auth.js';
 
@@ -63,7 +63,10 @@ function normalizeContent(input: unknown): Record<string, any> {
   const content = structuredClone((input && typeof input === 'object' ? input : {}) as Record<string, any>);
   const fresh = defaultContent as Record<string, any>;
   content.hero = { ...fresh.hero, ...(content.hero || {}) };
-  if (content.hero.subheadline === OLD_CONTENT_DEFAULTS.subheadline) content.hero.subheadline = fresh.hero.subheadline;
+  const OLD_HEADLINES = new Set(['Aranyan T.', 'Aranyan T', 'Building Intelligent Systems. Creating Meaningful Digital Experiences.', 'Building Intelligent Systems', 'Building intelligent systems.']);
+  if (!content.hero.headline || OLD_HEADLINES.has(String(content.hero.headline).trim())) content.hero.headline = fresh.hero.headline;
+  if (content.hero.subheadline === OLD_CONTENT_DEFAULTS.subheadline
+    || OLD_HEADLINES.has(String(content.hero.subheadline || '').trim())) content.hero.subheadline = fresh.hero.subheadline;
   if (typeof content.hero.intro === 'string' && content.hero.intro.startsWith('I study Computer Science and Engineering, specialising in Big Data Analytics, at SRM in Tiruchirappalli. Most of my time goes')) {
     content.hero.intro = fresh.hero.intro;
   }
@@ -383,7 +386,7 @@ export function createApp() {
 
   app.put('/api/admin/draft/theme', requireAdmin, wrap(async (req, res) => {
     const { data } = draftSchema.parse(req.body);
-    const validated = normalizeTheme(themeSchema.parse(data));
+    const validated = markThemeAdminSaved(themeSchema.parse(data));
     const doc = await getSingleton(ThemeConfig, defaultTheme);
     doc.draft = validated; await doc.save();
     res.json({ ok: true, draftTheme: doc.draft });
@@ -395,7 +398,7 @@ export function createApp() {
       getSingleton(PortfolioContent, defaultContent),
       getSingleton(ThemeConfig, defaultTheme),
     ]);
-    content.published = content.draft; theme.published = theme.draft;
+    content.published = content.draft; theme.draft = markThemeAdminSaved(theme.draft, new Date(), true); theme.published = theme.draft;
     await Promise.all([content.save(), theme.save()]);
     const version = await snapshot('published');
     const publishedAt = new Date().toISOString();
@@ -415,7 +418,7 @@ export function createApp() {
       getSingleton(ThemeConfig, defaultTheme),
     ]);
     content.draft = snap.content; content.published = snap.content;
-    theme.draft = snap.theme; theme.published = snap.theme;
+    theme.draft = normalizeTheme(snap.theme); theme.published = normalizeTheme(snap.theme);
     await Promise.all([content.save(), theme.save()]);
     const strip = (rows: Record<string, unknown>[]) => rows.map(({ _id, __v, createdAt, updatedAt, ...rest }) => rest);
     await Promise.all([Project.deleteMany({}), Skill.deleteMany({}), Experience.deleteMany({}), Certificate.deleteMany({})]);
